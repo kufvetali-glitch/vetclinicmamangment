@@ -3,7 +3,7 @@
   "appName": "إدارة العيادة البيطرية الذكي",
   "webDir": "dist",
   "server": {
-    "url": "https://vetcare-pro-18--0xddl5bb.preview.emergentagent.com",
+    "url": "https://vetcare-pro-npvk.onrender.com",
     "androidScheme": "https",
     "cleartext": false
   },
