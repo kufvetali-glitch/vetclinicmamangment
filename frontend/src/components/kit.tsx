@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { useCol } from "@/lib/localdb";
 import { fileToDataUrl } from "@/lib/format";
 import type { Rec } from "@/lib/types";
+import { OwnerCombo, resolveNewOwners } from "@/components/OwnerCombo";
 
 export function PageHeader({ title, subtitle, icon, actions }: { title: string; subtitle?: string; icon?: ReactNode; actions?: ReactNode }) {
   return (
@@ -199,7 +200,7 @@ export function FieldInput({ f, value, onChange, testid }: { f: FieldDef; value:
         {Object.entries(f.options ?? {}).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
       </select>
     );
-    case "owner": return <OwnerSelect value={v} onChange={onChange} testid={testid} />;
+    case "owner": return <OwnerCombo value={value} onChange={onChange} testid={testid} />;
     case "animal": return <AnimalSelect value={v} onChange={(id, a) => onChange(id, a)} testid={testid} />;
     case "image": return <ImageField value={v} onChange={onChange} testid={testid} />;
     case "number": return <Input type="number" step="any" inputMode="decimal" value={v} onChange={(e) => onChange(e.target.value === "" ? "" : Number(e.target.value))} data-testid={testid} />;
@@ -217,7 +218,12 @@ export function FormDialog({ open, onOpenChange, title, fields, initial, onSubmi
     const miss = fields.find((f) => f.required && (vals[f.name] === undefined || vals[f.name] === ""));
     if (miss) return toast.error(`الحقل مطلوب: ${miss.label}`);
     setBusy(true);
-    try { await onSubmit(vals); onOpenChange(false); } finally { setBusy(false); }
+    try {
+      const r = await resolveNewOwners(fields, vals);
+      if (r.problem) return void toast.error(r.problem);
+      await onSubmit(r.vals);
+      onOpenChange(false);
+    } finally { setBusy(false); }
   };
   return (
     <Dialog open={open} onOpenChange={(o: boolean) => onOpenChange(o)}>
