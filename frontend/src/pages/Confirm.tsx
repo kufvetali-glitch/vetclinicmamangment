@@ -1,4 +1,5 @@
 // Public page an owner opens from a reminder link — no login; the token in the URL is the only key.
+import { Logo } from "@/components/Logo";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { CalendarCheck, CalendarClock, CalendarX, PawPrint } from "lucide-react";
@@ -27,7 +28,7 @@ export default function ConfirmPage({ token }: { token: string }) {
     <div className="grid min-h-dvh place-items-center bg-background p-4">
       <div className="w-full max-w-md rounded-2xl border bg-card p-6 shadow-sm animate-rise" data-testid="confirm-page">
         <div className="mb-4 flex items-center gap-3">
-          <div className="grid size-11 place-items-center rounded-xl bg-primary text-white"><PawPrint className="size-5" /></div>
+          <Logo className="size-11" />
           <div><p className="font-heading font-semibold" data-testid="confirm-clinic">{d?.clinic_name ?? "إدارة العيادة البيطرية الذكي"}</p><p className="text-xs text-muted-foreground" dir="ltr">{d?.clinic_phone}</p></div>
         </div>
         {q.isLoading && <p className="text-sm text-muted-foreground">جارٍ التحميل…</p>}

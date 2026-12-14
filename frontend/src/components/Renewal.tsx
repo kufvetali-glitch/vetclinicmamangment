@@ -1,6 +1,7 @@
 // Renewal: in-app banner (last 7 days / expired screen) and the public page behind the email's "renew" button.
+import { Logo } from "@/components/Logo";
 import { useMutation } from "@tanstack/react-query";
-import { CalendarClock, PawPrint, Send } from "lucide-react";
+import { CalendarClock, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { apiPost, errorText } from "@/lib/api";
@@ -40,7 +41,7 @@ export default function RenewPage({ token }: { token: string }) {
   return (
     <div className="grid min-h-dvh place-items-center bg-background p-4">
       <div className="w-full max-w-sm rounded-2xl border bg-card p-8 text-center shadow-sm" data-testid="renew-page">
-        <div className="mx-auto mb-3 grid size-12 place-items-center rounded-xl bg-primary text-white"><PawPrint className="size-6" /></div>
+        <Logo className="mx-auto mb-3 size-12" />
         <h1 className="text-xl font-semibold">تجديد اشتراك العيادة</h1>
         {m.isSuccess ? <p className="mt-3 text-sm text-emerald-700" data-testid="renew-done">{m.data.detail}. ستتواصل معك إدارة المنصة قريباً.</p>
           : m.isError ? <p className="mt-3 text-sm text-rose-600" data-testid="renew-error">{errorText(m.error)}</p>

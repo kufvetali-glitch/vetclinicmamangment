@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
+import { Logo } from "@/components/Logo";
 import { Link } from "react-router-dom";
-import { CloudOff, HeartPulse, KeyRound, PawPrint, ShieldCheck, Syringe } from "lucide-react";
+import { CloudOff, HeartPulse, KeyRound, ShieldCheck, Syringe } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -19,7 +20,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         <div className="pointer-events-none absolute -left-24 -top-24 size-96 rounded-full bg-primary/40 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-32 right-0 size-96 rounded-full bg-sky-500/20 blur-3xl" />
         <div className="relative flex items-center gap-3">
-          <div className="grid size-12 place-items-center rounded-xl bg-primary"><PawPrint className="size-6" /></div>
+          <Logo className="size-12 drop-shadow-lg" />
           <div>
             <p className="font-heading text-xl font-semibold">إدارة العيادة البيطرية الذكي</p>
             <p className="text-sm text-slate-400">نظام إدارة العيادات البيطرية في العراق</p>
@@ -47,7 +48,7 @@ export function AuthSwitch({ mode }: { mode: "sign-in" | "sign-up" }) {
   );
   return (
     <div className="mb-4 w-full max-w-[400px]" data-testid="auth-switch">
-      <div className="flex items-center gap-2 lg:hidden"><div className="grid size-9 place-items-center rounded-lg bg-primary text-white"><PawPrint className="size-5" /></div><p className="font-heading font-semibold">إدارة العيادة البيطرية الذكي</p></div>
+      <div className="flex items-center gap-2 lg:hidden"><Logo className="size-9" /><p className="font-heading font-semibold">إدارة العيادة البيطرية الذكي</p></div>
       <div className="mt-3 flex gap-1 rounded-xl bg-muted p-1">{tab("sign-in", "تسجيل الدخول")}{tab("sign-up", "إنشاء حساب جديد")}</div>
       {mode === "sign-up" ? (
         <ol className="mt-3 grid gap-1 text-xs text-muted-foreground" data-testid="auth-signup-steps">
@@ -66,7 +67,7 @@ export function Splash() {
   return (
     <div className="grid min-h-dvh place-items-center" data-testid="app-splash">
       <div className="flex flex-col items-center gap-3 text-muted-foreground">
-        <div className="grid size-14 animate-pulse place-items-center rounded-2xl bg-primary text-white"><PawPrint className="size-7" /></div>
+        <Logo className="size-14 animate-pulse" />
         <p className="text-sm">جارٍ التحميل…</p>
       </div>
     </div>

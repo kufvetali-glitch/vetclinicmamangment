@@ -1,7 +1,7 @@
 /* Offline app shell: every same-origin GET (except /api) is cached as it is fetched,
    served network-first, and navigations fall back to the cached index so the app
    opens without internet after its first load. Data lives in IndexedDB, not here. */
-const CACHE = "vetpro-shell-v2";
+const CACHE = "vetpro-shell-v3";
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/", "/manifest.webmanifest", "/icon-192.png"])).catch(() => null));

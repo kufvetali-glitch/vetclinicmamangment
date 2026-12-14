@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { Logo } from "@/components/Logo";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -81,7 +82,7 @@ function Brand({ compact }: { compact: boolean }) {
   return (
     <div className={cn("flex items-center gap-3 border-b border-white/10 px-4 py-4", compact && "justify-center px-2")}>
       {c.logo ? <img src={c.logo} alt="" className="size-10 rounded-lg bg-white object-cover" /> : (
-        <div className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary text-white"><PawPrint className="size-5" /></div>
+        <Logo className="size-10" />
       )}
       {!compact && (
         <div className="min-w-0">
