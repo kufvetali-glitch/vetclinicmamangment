@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">إدارة العيادة البيطرية الذكي</string>
+    <string name="title_activity_main">إدارة العيادة البيطرية الذكي</string>
+    <string name="package_name">iq.vetpro.clinic</string>
+    <string name="custom_url_scheme">iq.vetpro.clinic</string>
+</resources>

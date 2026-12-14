@@ -1,0 +1,245 @@
+{
+  "project_name": "نظام بيطري بلس - VetClinic Pro Iraq",
+  "app_type": "saas_app / medical_clinic_dashboard (PWA, RTL, Offline-First)",
+  "language_and_locale": {
+    "direction": "rtl",
+    "primary_language": "ar",
+    "country_context": "Iraq (IQ)",
+    "currency": "د.ع (IQD)",
+    "currency_format": "125,000 د.ع",
+    "date_format": "YYYY/MM/DD (Gregorian with Arabic Month Names)"
+  },
+  "typography": {
+    "font_family_primary": "IBM Plex Sans Arabic, 'IBM Plex Sans', system-ui, -apple-system, sans-serif",
+    "font_family_mono": "'IBM Plex Mono', 'Geist Mono', monospace",
+    "font_family_heading": "IBM Plex Sans Arabic, 'IBM Plex Sans', sans-serif",
+    "import_source": "@fontsource/ibm-plex-sans",
+    "scale_px": {
+      "display": 48,
+      "h1": 36,
+      "h2": 28,
+      "h3": 22,
+      "body": 16,
+      "caption": 14
+    },
+    "typesetting_rules": {
+      "headings": "font-bold tracking-normal leading-snug",
+      "body": "leading-relaxed text-base font-normal",
+      "labels_overlines": "text-xs font-semibold tracking-wider text-muted-foreground uppercase",
+      "numbers_and_currency": "font-sans font-semibold tabular-nums"
+    }
+  },
+  "colors": {
+    "emotional_archetype": "ARCHETYPE 1: ORGANIC & CLINICAL HEALTH (Trust, Medical Precision, Calm Healing)",
+    "theme_strategy": "Light mode default with rich high-contrast medical teal-emerald (#0F766E), deep slate text, and customizable CSS variables for user theme builder",
+    "surfaces": [
+      {
+        "name": "page",
+        "kind": "solid",
+        "bg": "#F8FAFC",
+        "on_bg": "#0F172A",
+        "on_bg_muted": "#475569"
+      },
+      {
+        "name": "panel",
+        "kind": "solid",
+        "bg": "#FFFFFF",
+        "on_bg": "#0F172A",
+        "on_bg_muted": "#64748B",
+        "roles": {
+          "border": "#E2E8F0",
+          "hover_bg": "#F1F5F9"
+        }
+      },
+      {
+        "name": "sidebar",
+        "kind": "solid",
+        "bg": "#0F172A",
+        "on_bg": "#F8FAFC",
+        "on_bg_muted": "#94A3B8",
+        "roles": {
+          "active_item_bg": "#0F766E",
+          "active_item_text": "#FFFFFF",
+          "hover_item_bg": "#1E293B",
+          "border": "#334155"
+        }
+      },
+      {
+        "name": "header_glass",
+        "kind": "glass",
+        "contrast_against": "#F1F5F9",
+        "guarantee": "backdrop-blur-md bg-white/90 border-b border-slate-200 shadow-sm",
+        "on_bg": "#0F172A",
+        "on_bg_muted": "#475569"
+      },
+      {
+        "name": "inverse",
+        "kind": "solid",
+        "bg": "#0F172A",
+        "on_bg": "#F8FAFC",
+        "on_bg_muted": "#CBD5E1"
+      },
+      {
+        "name": "badge_success",
+        "kind": "solid",
+        "bg": "#DCFCE7",
+        "on_bg": "#166534",
+        "on_bg_muted": "#15803D"
+      },
+      {
+        "name": "badge_warning",
+        "kind": "solid",
+        "bg": "#FEF3C7",
+        "on_bg": "#92400E",
+        "on_bg_muted": "#B45309"
+      },
+      {
+        "name": "badge_danger",
+        "kind": "solid",
+        "bg": "#FEE2E2",
+        "on_bg": "#991B1B",
+        "on_bg_muted": "#B91C1C"
+      },
+      {
+        "name": "badge_info",
+        "kind": "solid",
+        "bg": "#E0F2FE",
+        "on_bg": "#075985",
+        "on_bg_muted": "#0369A1"
+      },
+      {
+        "name": "medical_file_header",
+        "kind": "solid",
+        "bg": "#0F766E",
+        "on_bg": "#FFFFFF",
+        "on_bg_muted": "#CCFBF1"
+      },
+      {
+        "name": "sync_status_offline",
+        "kind": "solid",
+        "bg": "#EA580C",
+        "on_bg": "#FFFFFF",
+        "on_bg_muted": "#FFEDD5"
+      },
+      {
+        "name": "sync_status_online",
+        "kind": "solid",
+        "bg": "#15803D",
+        "on_bg": "#FFFFFF",
+        "on_bg_muted": "#DCFCE7"
+      }
+    ],
+    "accent": "#0F766E",
+    "on_accent": "#FFFFFF",
+    "secondary_accent": "#0284C7",
+    "on_secondary_accent": "#FFFFFF",
+    "chart_palette": [
+      "#0F766E",
+      "#0284C7",
+      "#D97706",
+      "#8B5CF6",
+      "#10B981",
+      "#EC4899",
+      "#6366F1"
+    ]
+  },
+  "entry_surfaces": {
+    "/": "RTL clinical command center — collapsible right sidebar, top sync/connection indicator bar, KPI stat cards top, medical visits & vaccination alert stream center, quick action modals floating right",
+    "/animals": "RTL animal registry — species filter tabs, high-density data grid with species badges and microchip icons, detailed slide-over medical record panel",
+    "/animals/:id": "Comprehensive animal medical chart — persistent header with animal photo/species/breed/microchip, tabbed dossier (visits, vaccine log, diagnoses, prescriptions, invoices, attachments)",
+    "/owners": "RTL client directory — search by governorate/phone, balance due badge, quick WhatsApp/Call trigger actions, linked animal cards",
+    "/vaccinations": "RTL immunization tracker — urgent overdue alerts bar, calendar scheduler, print-ready vaccination card generator",
+    "/visits": "Clinical examination desk — SOAP format (complaint, exam, vitals, diagnosis, lab tests, rx builder, follow-up scheduler)",
+    "/invoices": "IQD billing suite — sequential invoice generator with line items, tax/discount, cash/partial/unpaid status tags, print invoice template",
+    "/inventory": "Pharmacy & supplies stockroom — expiry date countdowns, min-stock warning banners, purchase/sale movement log",
+    "/sync": "PWA offline sync hub — pending upload queue, conflict resolution manager, local IndexedDB storage meter",
+    "/settings": "Clinic identity & theme builder — clinic logo upload, Iraqi governorate/district selector, primary/secondary color picker, staff permission matrix",
+    "/reports": "Analytical intelligence — daily/monthly P&L in IQD, disease diagnosis frequency, client ledger export to PDF/Excel"
+  },
+  "layout_and_navigation": {
+    "direction": "rtl",
+    "desktop_shell": "Right sidebar (w-64 collapsible to w-20), sticky glass topbar (h-16) with Clinic Brand, Search, Sync Pill, Notifications, User Menu, and Quick New Visit CTA",
+    "mobile_shell": "Top app bar with clinic logo + sync indicator, bottom 5-item touch navigation bar (Dashboard, Animals, Visits, Billing, More Drawer)",
+    "grid_structure": "Mode B high-density data grid for clinical records, Mode A asymmetric hero cards for dashboard KPIs and alerts",
+    "card_radius": "rounded-xl border border-slate-200/80 shadow-sm bg-white overflow-hidden",
+    "container_padding": "p-4 sm:p-6 lg:p-8"
+  },
+  "offline_pwa_indicators": {
+    "sync_pill_states": {
+      "online_synced": "bg-emerald-50 text-emerald-700 border-emerald-200 with green pulsing dot and text 'متصل - متزامن'",
+      "offline_mode": "bg-amber-50 text-amber-800 border-amber-200 with orange icon and text 'وضع غير متصل (محلي)'",
+      "syncing": "bg-sky-50 text-sky-700 border-sky-200 with spinning sync icon and text 'جاري المزامنة...'",
+      "conflicts_pending": "bg-rose-50 text-rose-700 border-rose-200 with alert icon and text 'تنبيه تعارض في البيانات'"
+    },
+    "storage_system": "IndexedDB local store with auto-replication to FastAPI backend when navigator.onLine is true"
+  },
+  "image_urls": [
+    {
+      "category": "veterinarian_examination",
+      "description": "Professional vet examination of cat on clinic table",
+      "image_url": "https://images.unsplash.com/photo-1733783489145-f3d3ee7a9ccf?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Njd8MHwxfHNlYXJjaHw0fHx2ZXRlcmluYXJpYW4lMjBleGFtaW5hdGlvbiUyMGRvZyUyMGNhdHxlbnwwfHx8fDE3OTU1MzUxNDd8MA&ixlib=rb-4.1.0&q=85"
+    },
+    {
+      "category": "clinic_patient_dog",
+      "description": "Veterinary clinical checkup for dog patient",
+      "image_url": "https://images.pexels.com/photos/39550290/pexels-photo-39550290.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940"
+    },
+    {
+      "category": "veterinarian_large_animals",
+      "description": "Veterinary vaccination and treatment of horse",
+      "image_url": "https://images.pexels.com/photos/12344101/pexels-photo-12344101.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940"
+    },
+    {
+      "category": "livestock_farm_care",
+      "description": "Cattle and livestock veterinary inspection",
+      "image_url": "https://images.unsplash.com/photo-1720295729726-35197d1fe325?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzNTl8MHwxfHNlYXJjaHwzfHx2ZXRlcmluYXJpYW4lMjBleGFtaW5hdGlvbiUyMGRvZyUyMGNhdHxlbnwwfHx8fDE3OTU1MzUxNDd8MA&ixlib=rb-4.1.0&q=85"
+    }
+  ],
+  "species_catalog": [
+    {"id": "cat", "name_ar": "قطط", "icon": "Cat", "badge_color": "bg-purple-50 text-purple-700 border-purple-200"},
+    {"id": "dog", "name_ar": "كلاب", "icon": "Dog", "badge_color": "bg-blue-50 text-blue-700 border-blue-200"},
+    {"id": "cow", "name_ar": "أبقار", "icon": "Beef", "badge_color": "bg-amber-50 text-amber-700 border-amber-200"},
+    {"id": "sheep", "name_ar": "أغنام", "icon": "Shield", "badge_color": "bg-emerald-50 text-emerald-700 border-emerald-200"},
+    {"id": "goat", "name_ar": "ماعز", "icon": "ShieldAlert", "badge_color": "bg-teal-50 text-teal-700 border-teal-200"},
+    {"id": "horse", "name_ar": "خيول", "icon": "Zap", "badge_color": "bg-orange-50 text-orange-700 border-orange-200"},
+    {"id": "camel", "name_ar": "جمال / إبل", "icon": "Compass", "badge_color": "bg-yellow-50 text-yellow-800 border-yellow-200"},
+    {"id": "poultry", "name_ar": "دواجن", "icon": "Egg", "badge_color": "bg-rose-50 text-rose-700 border-rose-200"},
+    {"id": "pigeon", "name_ar": "حمام وطيوار", "icon": "Feather", "badge_color": "bg-sky-50 text-sky-700 border-sky-200"},
+    {"id": "bird", "name_ar": "طيور زينة", "icon": "Feather", "badge_color": "bg-indigo-50 text-indigo-700 border-indigo-200"},
+    {"id": "rabbit", "name_ar": "أرانب", "icon": "Heart", "badge_color": "bg-pink-50 text-pink-700 border-pink-200"}
+  ],
+  "iraq_governorates": [
+    "بغداد", "البصرة", "نينوى (الموصل)", "أربيل", "السليمانية", "دهوك", "كركوك",
+    "الأنبار", "ديالى", "صلاح الدين", "بابل (الحلة)", "كربلاء المقدسة", "النجف الأشرف",
+    "واسط (الكوت)", "القادسية (الديوانية)", "ميسان (العمارة)", "ذي قار (الناصرية)", "المثنى (السماوة)"
+  ],
+  "motion": {
+    "page_transition": "initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}",
+    "tab_switch": "transition: background-color 0.15s ease, color 0.15s ease",
+    "modal_dialog": "initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.15 }}",
+    "toast_notification": "slide in from bottom-right (RTL viewport convention: bottom-left/bottom-right)"
+  },
+  "accessibility": {
+    "wcag_level": "WCAG AA (APCA checked)",
+    "minimum_contrast_ratio": "4.5:1 for body and data text, 3.0:1 for large headers",
+    "focus_states": "focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 outline-none",
+    "rtl_direction_rule": "dir='rtl' explicitly set on html/body element; flex and margin properties use logical spacing (ms-*, me-*, ps-*, pe-*)",
+    "screen_readers": "aria-label on all icon-only buttons (WhatsApp, Call, Print, Delete, Edit, Sync, Filter)"
+  },
+  "instructions_to_main_agent": [
+    "1. RTL & Arabic UI: Set `<html dir='rtl' lang='ar'>` in `frontend/index.html`. Ensure all layouts respect RTL (sidebar on the right, content on the left, chevron icons flipped).",
+    "2. Currency & Numbers: Always format currency with 'د.ع' (Iraqi Dinar) or 'IQD'. Use Arabic names for species, medical terms, and governorates.",
+    "3. Offline & Sync Center: Implement full offline resilience using IndexedDB / localStorage with automatic queueing of visits, animals, and invoices. Header must feature a prominent Connection/Sync status pill.",
+    "4. Medical Record Tabs: The Animal Medical Profile (`/animals/:id`) must be rich and clinical with tabs for: الزيارات والفحوصات (Visits), جدول اللقاحات (Vaccines), التشخيصات والأدوية (Diagnoses & Rx), الفواتير والمدفوعات (Invoices), المرفقات والأشعة (Attachments).",
+    "5. Print Templates: Build dedicated clean, printable layouts for Prescriptions (الوصفة الطبية), Invoices (فاتورة كشف وحساب), and Vaccination Passports (دفتر التلقيح البيطري).",
+    "6. Theme Customization: Settings page must allow vet to pick Primary Color (Default: Deep Medical Teal #0F766E), Secondary Color, Clinic Name, Logo, and Dark/Light toggle, dynamically updating CSS variables.",
+    "7. Data Attributes: Provide `data-testid` attributes on all buttons, form fields, table rows, and filters for reliable automated testing."
+  ],
+  "UNIVERSAL GUIDELINES FOR MAIN AGENT": [
+    "Avoid generic AI slop. Build high-density medical clinical interfaces with clear typography and robust data tables.",
+    "Never use dark gradients or pure black (#000000). Use deep navy slate (#0F172A) and clinical teal (#0F766E).",
+    "Maintain high spacing hierarchy with p-4 to p-8 containers and clean 1px slate-200 borders.",
+    "Use Sonner for toast notifications placed at bottom-right.",
+    "Ensure all dialogs, select dropdowns, and date pickers use Shadcn base-nova components styled with RTL direction."
+  ]
+}

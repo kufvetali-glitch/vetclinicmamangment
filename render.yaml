@@ -1,0 +1,24 @@
+# Render.com blueprint: New → Blueprint → choose this repository.
+services:
+  - type: web
+    name: vetcare-pro
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/
+    envVars:
+      - key: MONGO_URL
+        sync: false
+      - key: DB_NAME
+        value: vet_clinic
+      - key: APP_TZ
+        value: Asia/Baghdad
+      - key: CORS_ORIGINS
+        value: "*"
+      - key: CLERK_PUBLISHABLE_KEY
+        sync: false
+      - key: CLERK_SECRET_KEY
+        sync: false
+      - key: PLATFORM_ADMIN_EMAILS
+        sync: false
+      - key: EMERGENT_EMAIL_KEY
+        sync: false

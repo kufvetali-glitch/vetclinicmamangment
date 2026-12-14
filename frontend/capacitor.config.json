@@ -1,0 +1,11 @@
+{
+  "appId": "iq.vetpro.clinic",
+  "appName": "إدارة العيادة البيطرية الذكي",
+  "webDir": "dist",
+  "server": {
+    "url": "https://vetcare-pro-18--0xddl5bb.preview.emergentagent.com",
+    "androidScheme": "https",
+    "cleartext": false
+  },
+  "android": { "allowMixedContent": false }
+}

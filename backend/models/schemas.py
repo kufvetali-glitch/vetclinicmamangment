@@ -1,0 +1,464 @@
+from typing import Any, Literal, Optional
+
+from pydantic import BaseModel, Field
+
+
+class Member(BaseModel):
+    id: str
+    user_id: Optional[str] = None
+    clinic_id: str
+    email: str
+    first_name: str = ""
+    second_name: str = ""
+    surname: str = ""
+    phone: str = ""
+    avatar: str = ""
+    role: str
+    permissions: list[str] = []
+    status: str
+    prefs: dict[str, Any] = {}
+    created_at: str = ""
+
+
+class CardBlock(BaseModel):
+    """One element of the vaccine card, positioned in % of the page; fs = font size in % of page width."""
+    x: float
+    y: float
+    w: float
+    h: float
+    fs: float = 2
+    show: bool = True
+
+
+class VaccineCardDesign(BaseModel):
+    template: Literal["classic", "modern", "minimal"] = "classic"
+    primary: str = "#0f766e"
+    accent: str = "#f59e0b"
+    title: str = "شهادة تطعيم"
+    footer: str = ""
+    show_logo: bool = True
+    hidden_fields: list[str] = []
+    layouts: dict[str, dict[str, CardBlock]] = {}  # size → block key → block (missing = default layout)
+
+
+class ExpirySettings(BaseModel):
+    days: int = Field(default=30, ge=1, le=365)
+    email: bool = True
+
+
+class ExpiryRunOut(BaseModel):
+    sent: int
+    items: int
+    recipients: list[str] = []
+
+
+class SheetsStatus(BaseModel):
+    connected: bool
+    enabled_here: bool
+    claimed_elsewhere: bool
+    url: str = ""
+    last_sync: str = ""
+    last_rows: int = 0
+
+
+class SheetsSyncOut(BaseModel):
+    url: str
+    rows: int
+    logged: bool
+    last_sync: str
+
+
+class Clinic(BaseModel):
+    id: str
+    name: str
+    governorate: str = ""
+    district: str = ""
+    address: str = ""
+    phone: str = ""
+    logo: str = ""
+    created_at: str = ""
+    vaccine_card: Optional[VaccineCardDesign] = None
+    expiry: Optional[ExpirySettings] = None
+    status: str = "active"
+    expires_at: str = ""
+    plan_name: str = ""
+    renew_token: str = ""
+
+
+class ShareOut(BaseModel):
+    token: str
+    created_at: str
+
+
+class PublicVaccine(BaseModel):
+    vaccine_name: str = ""
+    manufacturer: str = ""
+    batch: str = ""
+    dose: str = ""
+    given_date: str = ""
+    next_due: str = ""
+    vet_name: str = ""
+
+
+class PublicAnimalInfo(BaseModel):
+    id: str
+    name: str = ""
+    code: str = ""
+    species: str = ""
+    breed: str = ""
+    sex: str = ""
+    birth_date: str = ""
+    estimated_age: str = ""
+    color: str = ""
+    weight: str = ""
+    microchip: str = ""
+    photo: str = ""
+
+
+class PublicClinic(BaseModel):
+    name: str
+    phone: str = ""
+    address: str = ""
+    logo: str = ""
+    vaccine_card: Optional[VaccineCardDesign] = None
+
+
+class PublicAnimal(BaseModel):
+    clinic: PublicClinic
+    animal: PublicAnimalInfo
+    owner_name: str = ""
+    owner_phone: str = ""
+    vaccines: list[PublicVaccine] = []
+    follow_ups: list[str] = []
+
+
+class PublicFamilyAnimal(BaseModel):
+    animal: PublicAnimalInfo
+    vaccines: list[PublicVaccine] = []
+
+
+class PublicFamily(BaseModel):
+    clinic: PublicClinic
+    owner_name: str = ""
+    owner_phone: str = ""
+    owner_address: str = ""
+    animals: list[PublicFamilyAnimal] = []
+
+
+class MeOut(BaseModel):
+    user_id: str
+    email: str
+    member: Optional[Member] = None
+    clinic: Optional[Clinic] = None
+    permissions: list[str] = []
+    platform_admin: bool = False
+    account_state: str = "active"
+    features: dict[str, bool] = {}
+
+
+class FeatureDef(BaseModel):
+    key: str
+    label: str
+    description: str = ""
+    builtin: bool = False
+
+
+class FeatureIn(BaseModel):
+    key: str = Field(pattern=r"^[a-z][a-z0-9_]{1,30}$")
+    label: str = Field(min_length=2, max_length=60)
+    description: str = Field(default="", max_length=200)
+
+
+class AdminEntry(BaseModel):
+    email: str
+    root: bool = False
+    added_by: str = ""
+    created_at: str = ""
+
+
+class AdminIn(BaseModel):
+    email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+class AdminClinic(BaseModel):
+    id: str
+    name: str
+    governorate: str = ""
+    phone: str = ""
+    created_at: str = ""
+    status: str = "active"
+    state: str = "active"
+    expires_at: str = ""
+    features: dict[str, bool] = {}
+    owner_email: str = ""
+    owner_name: str = ""
+    members: int = 0
+    animals: int = 0
+    invoices: int = 0
+    plan_name: str = ""
+    renewal_pending: bool = False
+
+
+class Plan(BaseModel):
+    id: str
+    name: str
+    days: int
+    price: int = 0
+    description: str = ""
+    features: dict[str, bool] = {}
+
+
+class PlanIn(BaseModel):
+    name: str = Field(min_length=2, max_length=40)
+    days: int = Field(ge=1, le=3650)
+    price: int = Field(default=0, ge=0, le=1_000_000_000)
+    description: str = Field(default="", max_length=200)
+    features: dict[str, bool] = {}
+
+
+class PlanStat(BaseModel):
+    plan_id: str
+    plan_name: str
+    price: int = 0
+    days: int = 0
+    active: int = 0
+    total: int = 0
+    value: int = 0  # active clinics × plan price
+
+
+class ExpiringClinic(BaseModel):
+    id: str
+    name: str
+    owner_email: str = ""
+    plan_name: str = ""
+    expires_at: str
+    days_left: int
+    price: int = 0
+    renewal_pending: bool = False
+
+
+class AdminStats(BaseModel):
+    month: str
+    total: int
+    by_state: dict[str, int]
+    by_plan: list[PlanStat]
+    new_this_month: int
+    active_value: int
+    expiring: list[ExpiringClinic]
+    expiring_value: int
+    expired_this_month: int
+
+
+class RenewalRequest(BaseModel):
+    id: str
+    clinic_id: str
+    clinic_name: str = ""
+    requested_by: str = ""
+    at: str
+    status: str = "pending"
+
+
+class PlatformAuditEntry(BaseModel):
+    id: str
+    at: str
+    admin: str
+    action: str
+    target: str = ""
+    target_name: str = ""
+    detail: str = ""
+
+
+class AdminOverview(BaseModel):
+    clinics: list[AdminClinic]
+    admins: list[AdminEntry]
+    features: list[FeatureDef]
+    plans: list[Plan] = []
+    renewals: list[RenewalRequest] = []
+    me: str
+
+
+class AdminClinicPatch(BaseModel):
+    status: Optional[Literal["active", "pending", "suspended"]] = None
+    expires_at: Optional[str] = Field(default=None, pattern=r"^(\d{4}-\d{2}-\d{2})?$")
+    features: Optional[dict[str, bool]] = None
+
+
+class AdminMemberPatch(BaseModel):
+    role: Optional[Literal["owner", "admin", "vet", "receptionist", "accountant"]] = None
+    permissions: Optional[list[str]] = None
+    status: Optional[Literal["active", "disabled"]] = None
+
+
+class AdminOk(BaseModel):
+    ok: bool = True
+    detail: str = ""
+
+
+class OnboardingIn(BaseModel):
+    first_name: str = Field(min_length=1)
+    second_name: str = ""
+    surname: str = Field(min_length=1)
+    phone: str = Field(min_length=5)
+    clinic_name: str = Field(min_length=2)
+    governorate: str = Field(min_length=1)
+    district: str = ""
+    address: str = ""
+    logo: str = ""
+
+
+class ProfileIn(BaseModel):
+    first_name: str = Field(min_length=1)
+    second_name: str = ""
+    surname: str = ""
+    phone: str = ""
+    avatar: str = ""
+
+
+class PrefsIn(BaseModel):
+    prefs: dict[str, Any]
+
+
+class ClinicIn(BaseModel):
+    name: str = Field(min_length=2)
+    governorate: str = ""
+    district: str = ""
+    address: str = ""
+    phone: str = ""
+    logo: str = ""
+
+
+class StaffIn(BaseModel):
+    email: str = Field(min_length=5)
+    first_name: str = Field(min_length=1)
+    surname: str = ""
+    phone: str = ""
+    role: Literal["admin", "vet", "receptionist", "accountant"]
+    permissions: Optional[list[str]] = None
+
+
+class StaffPatch(BaseModel):
+    role: Optional[Literal["admin", "vet", "receptionist", "accountant"]] = None
+    permissions: Optional[list[str]] = None
+    status: Optional[Literal["active", "disabled"]] = None
+
+
+class Change(BaseModel):
+    change_id: str
+    collection: str
+    id: str
+    op: Literal["upsert", "delete"] = "upsert"
+    base_version: int = 0
+    data: dict[str, Any] = {}
+
+
+class PushIn(BaseModel):
+    device_id: str
+    changes: list[Change]
+
+
+class ChangeResult(BaseModel):
+    change_id: str
+    id: str
+    collection: str
+    status: Literal["applied", "conflict", "forbidden", "error"]
+    message: str = ""
+    record: Optional[dict[str, Any]] = None
+
+
+class PushOut(BaseModel):
+    results: list[ChangeResult]
+
+
+class PullOut(BaseModel):
+    seq: int
+    records: dict[str, list[dict[str, Any]]]
+
+
+class Conflict(BaseModel):
+    id: str
+    collection: str
+    record_id: str
+    code: str = ""
+    device_id: str = ""
+    user_name: str = ""
+    created_at: str
+    local_data: dict[str, Any]
+    server_data: dict[str, Any]
+    resolved: bool = False
+
+
+class ResolveIn(BaseModel):
+    resolution: Literal["server", "mine"]
+
+
+class RemindersIn(BaseModel):
+    enabled: bool = True
+    days: list[int] = [7, 3, 1]
+    email: bool = True
+    whatsapp: bool = False
+    whatsapp_ready: bool = False  # read-only: provider keys present on the server
+
+
+class ConfirmInfo(BaseModel):
+    clinic_name: str
+    clinic_phone: str = ""
+    animal_name: str
+    what: str
+    target_date: str
+    status: Literal["none", "confirmed", "declined", "reschedule"]
+    note: str = ""
+
+
+class ConfirmIn(BaseModel):
+    action: Literal["confirmed", "declined", "reschedule"]
+    note: str = Field(default="", max_length=300)
+
+
+class ReminderLog(BaseModel):
+    id: str
+    channel: str = "email"
+    response: str = "none"
+    response_note: str = ""
+    kind: str
+    record_id: str
+    animal_id: str = ""
+    animal_name: str = ""
+    owner_name: str = ""
+    email: str = ""
+    target_date: str
+    days_before: int
+    status: Literal["pending", "sent", "failed"]
+    error: str = ""
+    sent_at: str
+
+
+class ReminderRunOut(BaseModel):
+    sent: int
+    failed: int
+    skipped: int
+
+
+class CalendarStatus(BaseModel):
+    connected: bool
+    enabled_here: bool
+    claimed_elsewhere: bool
+    last_sync: str = ""
+    synced: int = 0
+    failed: int = 0
+
+
+class CalendarSyncOut(BaseModel):
+    synced: int
+    failed: int
+
+
+class AuditEntry(BaseModel):
+    id: str
+    at: str
+    user_name: str = ""
+    action: str
+    collection: str
+    record_id: str = ""
+    code: str = ""
+    device_id: str = ""
+    detail: str = ""
