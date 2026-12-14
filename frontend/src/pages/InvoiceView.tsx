@@ -108,7 +108,7 @@ export default function InvoiceView() {
         </div>
       </div>
       <InvoiceDoc inv={inv} d={d} />
-      <Dialog open={pay} onOpenChange={(o: boolean) => setPay(o)}>
+      <Dialog guarded open={pay} onOpenChange={(o: boolean) => setPay(o)}>
         <DialogContent data-testid="payment-form">
           <DialogHeader><DialogTitle>تسجيل دفعة — المتبقي {iqd(t.remaining)}</DialogTitle></DialogHeader>
           <div className="grid gap-3">

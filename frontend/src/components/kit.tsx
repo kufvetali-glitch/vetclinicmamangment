@@ -4,7 +4,7 @@ import { ArrowDownUp, Camera, Search, X } from "lucide-react";
 import { motion } from "motion/react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogCancelButton, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -226,7 +226,7 @@ export function FormDialog({ open, onOpenChange, title, fields, initial, onSubmi
     } finally { setBusy(false); }
   };
   return (
-    <Dialog open={open} onOpenChange={(o: boolean) => onOpenChange(o)}>
+    <Dialog guarded open={open} onOpenChange={(o: boolean) => onOpenChange(o)}>
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-2xl" data-testid={testid}>
         <DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -239,7 +239,7 @@ export function FormDialog({ open, onOpenChange, title, fields, initial, onSubmi
           ))}
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} data-testid={`${testid}-cancel`}>إلغاء</Button>
+          <DialogCancelButton data-testid={`${testid}-cancel`}>إلغاء</DialogCancelButton>
           <Button onClick={submit} disabled={busy} data-testid={`${testid}-submit`}>{submitLabel}</Button>
         </DialogFooter>
       </DialogContent>

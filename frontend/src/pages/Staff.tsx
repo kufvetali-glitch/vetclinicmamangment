@@ -67,7 +67,7 @@ export default function Staff() {
         </table>
         {!members.length && <Empty text={q.isLoading ? "جارٍ التحميل…" : "لا يوجد موظفون"} />}
       </div>
-      <Dialog open={open} onOpenChange={(o: boolean) => setOpen(o)}>
+      <Dialog guarded open={open} onOpenChange={(o: boolean) => setOpen(o)}>
         <DialogContent data-testid="staff-invite-form">
           <DialogHeader><DialogTitle>إضافة موظف</DialogTitle></DialogHeader>
           <div className="grid gap-3 sm:grid-cols-2">

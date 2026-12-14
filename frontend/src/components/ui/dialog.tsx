@@ -7,8 +7,76 @@ import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { XIcon } from "lucide-react"
 
-function Dialog({ ...props }: DialogPrimitive.Root.Props) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />
+/** For data-entry dialogs: closing only through the X / Cancel buttons, and only after the user confirms. */
+type CloseGuard = { ask: boolean; setAsk: (v: boolean) => void; close: () => void }
+const CloseGuardCtx = React.createContext<CloseGuard | null>(null)
+
+function Dialog({
+  guarded = false,
+  onOpenChange,
+  ...props
+}: DialogPrimitive.Root.Props & { guarded?: boolean }) {
+  const [ask, setAsk] = React.useState(false)
+  const lastDetails = React.useRef<DialogPrimitive.Root.ChangeEventDetails | null>(null)
+  if (!guarded) {
+    return <DialogPrimitive.Root data-slot="dialog" onOpenChange={onOpenChange} {...props} />
+  }
+  const guard: CloseGuard = {
+    ask,
+    setAsk,
+    close: () => {
+      setAsk(false)
+      onOpenChange?.(false, lastDetails.current as DialogPrimitive.Root.ChangeEventDetails)
+    },
+  }
+  return (
+    <CloseGuardCtx.Provider value={guard}>
+      <DialogPrimitive.Root
+        data-slot="dialog"
+        disablePointerDismissal
+        onOpenChange={(open, details) => {
+          if (open) return onOpenChange?.(open, details)
+          // Clicks outside, Esc and focus leaving never close an entry form; the X asks first.
+          if (details.reason !== "close-press") return details.cancel()
+          details.cancel()
+          lastDetails.current = details
+          setAsk(true)
+        }}
+        {...props}
+      />
+    </CloseGuardCtx.Provider>
+  )
+}
+
+/** Cancel button for a guarded dialog: asks before closing (falls back to onClick elsewhere). */
+function DialogCancelButton({ onClick, ...props }: React.ComponentProps<typeof Button>) {
+  const guard = React.useContext(CloseGuardCtx)
+  return <Button variant="outline" {...props} onClick={(e) => (guard ? guard.setAsk(true) : onClick?.(e))} />
+}
+
+function ConfirmClose() {
+  const guard = React.useContext(CloseGuardCtx)
+  if (!guard) return null
+  return (
+    <DialogPrimitive.Root open={guard.ask} onOpenChange={(o) => !o && guard.setAsk(false)}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Backdrop className="fixed inset-0 z-[60] bg-black/30" />
+        <DialogPrimitive.Popup
+          data-testid="confirm-close"
+          className="fixed top-1/2 left-1/2 z-[60] grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-3 rounded-xl bg-popover p-5 text-sm shadow-xl ring-1 ring-foreground/10 outline-none sm:max-w-sm"
+        >
+          <DialogPrimitive.Title className="font-heading text-base font-semibold">إغلاق النافذة؟</DialogPrimitive.Title>
+          <DialogPrimitive.Description className="text-muted-foreground">
+            البيانات التي أدخلتها ولم تحفظها ستُفقد.
+          </DialogPrimitive.Description>
+          <div className="mt-1 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button variant="outline" onClick={() => guard.setAsk(false)} data-testid="confirm-close-stay">متابعة الإدخال</Button>
+            <Button variant="destructive" onClick={guard.close} data-testid="confirm-close-yes">نعم، أغلق</Button>
+          </div>
+        </DialogPrimitive.Popup>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
+  )
 }
 
 function DialogTrigger({ ...props }: DialogPrimitive.Trigger.Props) {
@@ -59,20 +127,21 @@ function DialogContent({
         {...props}
       >
         {children}
+        <ConfirmClose />
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
             render={
               <Button
                 variant="ghost"
-                className="absolute top-2 right-2"
+                className="absolute top-2 end-2"
                 size="icon-sm"
               />
             }
           >
             <XIcon
             />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">إغلاق</span>
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Popup>
@@ -148,6 +217,7 @@ function DialogDescription({
 
 export {
   Dialog,
+  DialogCancelButton,
   DialogClose,
   DialogContent,
   DialogDescription,

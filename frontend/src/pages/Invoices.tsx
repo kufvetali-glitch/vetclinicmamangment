@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { FileSpreadsheet, Package, Plus, Receipt, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogCancelButton, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AnimalSelect, DataTable, OwnerSelect, PageHeader, PendingDot, Pill, type Column } from "@/components/kit";
@@ -72,7 +72,7 @@ export function InvoiceDialog({ open, onOpenChange, initial, mode = "clinic" }: 
   };
   const ownerRx = d.prescriptions.filter((r) => !v.animal_id || r.animal_id === v.animal_id);
   return (
-    <Dialog open={open} onOpenChange={(o: boolean) => onOpenChange(o)}>
+    <Dialog guarded open={open} onOpenChange={(o: boolean) => onOpenChange(o)}>
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-4xl" data-testid="invoice-form">
         <DialogHeader><DialogTitle>{isP ? "فاتورة منتجات — بيع مباشر من المخزون" : "فاتورة / عملية بيع جديدة"}</DialogTitle></DialogHeader>
         {isP ? (
@@ -132,7 +132,7 @@ export function InvoiceDialog({ open, onOpenChange, initial, mode = "clinic" }: 
         </div>
         <Input placeholder="ملاحظات" value={v.notes ?? ""} onChange={(e) => setV((s) => ({ ...s, notes: e.target.value }))} data-testid="invoice-form-notes" />
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} data-testid="invoice-form-cancel">إلغاء</Button>
+          <DialogCancelButton data-testid="invoice-form-cancel">إلغاء</DialogCancelButton>
           <Button onClick={submit} disabled={busy} data-testid="invoice-form-submit">إنشاء الفاتورة</Button>
         </DialogFooter>
       </DialogContent>

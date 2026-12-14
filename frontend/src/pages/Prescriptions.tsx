@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { Pill as PillIcon, Plus, Printer, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogCancelButton, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -48,7 +48,7 @@ export function PrescriptionDialog({ open, onOpenChange, initial }: { open: bool
       <Input type={type} value={String(items[i][k] ?? "")} onChange={(e) => setItem(i, k, type === "number" ? (e.target.value === "" ? "" : Number(e.target.value)) : e.target.value)} data-testid={`rx-item-${i}-${k}`} className="h-8" /></div>
   );
   return (
-    <Dialog open={open} onOpenChange={(o: boolean) => onOpenChange(o)}>
+    <Dialog guarded open={open} onOpenChange={(o: boolean) => onOpenChange(o)}>
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-4xl" data-testid="prescription-form">
         <DialogHeader><DialogTitle>{initial.id ? "تعديل الوصفة" : "وصفة طبية جديدة"}</DialogTitle></DialogHeader>
         <div className="grid gap-3 sm:grid-cols-4">
@@ -81,7 +81,7 @@ export function PrescriptionDialog({ open, onOpenChange, initial }: { open: bool
           <Button variant="outline" size="sm" onClick={() => setItems((s) => [...s, blank()])} data-testid="rx-add-item"><Plus className="size-4" />إضافة دواء</Button>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} data-testid="prescription-form-cancel">إلغاء</Button>
+          <DialogCancelButton data-testid="prescription-form-cancel">إلغاء</DialogCancelButton>
           <Button onClick={submit} data-testid="prescription-form-submit">حفظ الوصفة</Button>
         </DialogFooter>
       </DialogContent>

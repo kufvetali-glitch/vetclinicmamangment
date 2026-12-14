@@ -32,7 +32,7 @@ function AttachmentDialog({ open, onOpenChange, animal, visits }: { open: boolea
     onOpenChange(false);
   };
   return (
-    <Dialog open={open} onOpenChange={(o: boolean) => onOpenChange(o)}>
+    <Dialog guarded open={open} onOpenChange={(o: boolean) => onOpenChange(o)}>
       <DialogContent data-testid="attachment-form">
         <DialogHeader><DialogTitle>رفع مرفق طبي</DialogTitle></DialogHeader>
         <div className="grid gap-3">
