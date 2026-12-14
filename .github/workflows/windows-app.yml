@@ -1,0 +1,40 @@
+# Builds the Windows app (installer + portable) and attaches it to a GitHub Release.
+# Run it from the Actions tab, or push a tag such as v1.0.1.
+name: Windows app
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VetCare-Pro-Windows
+          path: |
+            desktop/dist/*.exe
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'windows-latest' }}
+          name: VetCare Pro for Windows
+          body: |
+            نسخة ويندوز من «إدارة العيادة البيطرية الذكي» — تتزامن مع الموقع https://vetcare-pro-npvk.onrender.com
+            - VetCare-Pro-Setup: ملف تثبيت (يضيف اختصاراً على سطح المكتب).
+            - VetCare-Pro-Portable: يعمل مباشرة دون تثبيت.
+          files: desktop/dist/*.exe

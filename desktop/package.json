@@ -1,0 +1,47 @@
+{
+  "name": "vetcare-pro-desktop",
+  "productName": "إدارة العيادة البيطرية الذكي",
+  "version": "1.0.0",
+  "description": "VetCare Pro for Windows — syncs with the web app",
+  "main": "main.js",
+  "author": "VetCare Pro",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis portable --x64"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "iq.vetpro.clinic.desktop",
+    "productName": "VetCare Pro",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "config.json",
+      "offline.html",
+      "build/icon.png"
+    ],
+    "win": {
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "إدارة العيادة البيطرية الذكي",
+      "artifactName": "VetCare-Pro-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "VetCare-Pro-Portable-${version}.${ext}"
+    }
+  }
+}
