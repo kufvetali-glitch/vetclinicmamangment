@@ -1,6 +1,7 @@
 """Owner share links: staff create a revocable token for an animal; anyone with the link sees a read-only summary
 (basic data + vaccines + upcoming follow-ups) and can print the clinic's vaccine card. No prices or clinical notes.
-The same animal link is the QR printed on cards and booklets, which strangers can scan: never return the owner's phone or address there."""
+The same animal link is the QR printed on cards and booklets, which strangers can scan: never return the owner's address there,
+and the phone only when the clinic turned it on."""
 
 import secrets
 
@@ -10,7 +11,7 @@ from lib.auth import audit, now_iso, require_perm
 from lib.dates import today_iso
 from lib.db import db
 from lib.platform import require_feature
-from models.schemas import PublicAnimal, PublicAnimalInfo, PublicClinic, PublicFamily, PublicFamilyAnimal, PublicVaccine, ShareOut, SharesIn, SharesOut
+from models.schemas import PublicAnimal, PublicAnimalInfo, PublicClinic, PublicFamily, PublicFamilyAnimal, PublicPageDesign, PublicVaccine, ShareOut, SharesIn, SharesOut
 
 router = APIRouter()
 LIVE = {"deleted": {"$ne": True}}
@@ -31,6 +32,31 @@ def _pub_animal(a: dict) -> PublicAnimalInfo:
 
 def _pub_vax(v: dict) -> PublicVaccine:
     return PublicVaccine(**{k: _s(v.get(k)) for k in PublicVaccine.model_fields})
+
+
+def _apply_public_design(p: PublicAnimal) -> PublicAnimal:
+    """Drop what the clinic hid on the QR page, so it is not in the response either."""
+    d = (p.clinic.vaccine_card and p.clinic.vaccine_card.public) or PublicPageDesign()
+    hidden = set(d.hidden_fields)
+    off = {s.key for s in d.sections if not s.show}
+    for k in hidden & {"code", "species", "breed", "sex", "color", "weight", "microchip"}:
+        setattr(p.animal, k, "")
+    if {"age", "birth_date"} <= hidden:  # the age is worked out from the birth date
+        p.animal.birth_date = p.animal.estimated_age = ""
+    if "photo" in off:
+        p.animal.photo = ""
+    if "owner" in hidden:
+        p.owner_name = ""
+    if not d.show_owner_phone:
+        p.owner_phone = ""
+    if "upcoming" in off:
+        p.follow_ups = []
+    if {"vaccines", "upcoming", "print"} <= off:
+        p.vaccines = []
+    for v in p.vaccines:
+        for k in hidden & {"manufacturer", "batch", "vet_name"}:
+            setattr(v, k, "")
+    return p
 
 
 async def _animal(member: dict, animal_id: str) -> dict:
@@ -93,12 +119,12 @@ async def public_animal(token: str):
     owner = await db.owners.find_one({"id": a.get("owner_id"), "clinic_id": cid}, {"_id": 0}) or {}
     vax = await db.vaccinations.find({"animal_id": a["id"], "clinic_id": cid, **LIVE}, {"_id": 0}).sort("given_date", -1).to_list(200)
     visits = await db.visits.find({"animal_id": a["id"], "clinic_id": cid, "follow_up": {"$gte": today_iso()}, **LIVE}, {"_id": 0, "follow_up": 1}).to_list(50)
-    return PublicAnimal(
+    return _apply_public_design(PublicAnimal(
         clinic=_pub_clinic(clinic), animal=_pub_animal(a),
-        owner_name=_s(owner.get("full_name")),
+        owner_name=_s(owner.get("full_name")), owner_phone=_s(owner.get("phone")),
         vaccines=[_pub_vax(v) for v in vax],
         follow_ups=sorted(v["follow_up"] for v in visits),
-    )
+    ))
 
 
 @router.post("/owners/{owner_id}/share", response_model=ShareOut)

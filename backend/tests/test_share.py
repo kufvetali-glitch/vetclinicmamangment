@@ -85,12 +85,51 @@ def test_family_page_gives_each_animal_its_own_link(call):
 
 
 BOOKLET = {"cover_title": "دفتر", "page_title": "لقاحات", "rows": 5, "line": "dashed", "fill": False,
+           "scale": 1.1, "head": True, "foot": False, "write_lines": True, "line_color": "#112233", "head_bg": "", "head_color": "",
            "fields": [{"key": "label", "label": "الليبل", "w": 40, "show": True}]}
 
 
 def test_booklet_design_is_saved(call):
     assert call("vet", "PUT", "/clinic/vaccine-card", {"booklet": BOOKLET}).status_code == 200
     assert call("vet", "GET", "/me").json()["clinic"]["vaccine_card"]["booklet"] == BOOKLET
+
+
+def _save(call, **design):
+    return call("vet", "PUT", "/clinic/vaccine-card", design).status_code
+
+
+def test_hidden_on_qr_page_is_not_sent(call):
+    token = _tokens(call, "a1")["a1"]
+    page = {"hidden_fields": ["weight", "owner"], "sections": [{"key": "photo", "show": False}, {"key": "info"}]}
+    assert _save(call, public=page) == 200
+    body = call(None, "GET", f"/public/animal/{token}").json()
+    assert (body["animal"]["weight"], body["animal"]["photo"], body["owner_name"], body["owner_phone"]) == ("", "", "", "")
+    assert body["animal"]["name"] == "بوبي" and body["vaccines"]
+
+
+def test_owner_phone_only_when_the_clinic_turns_it_on(call):
+    token = _tokens(call, "a1")["a1"]
+    assert _save(call, public={"show_owner_phone": True}) == 200
+    r = call(None, "GET", f"/public/animal/{token}")
+    assert r.json()["owner_phone"] == "07701234567" and "شارع 14" not in r.text
+    assert _save(call, public={}) == 200
+    assert "07701234567" not in call(None, "GET", f"/public/animal/{token}").text
+
+
+def test_element_and_theme_choices_are_saved(call):
+    block = {"x": 1, "y": 2, "w": 30, "h": 10, "fs": 3, "show": True, "color": "#ff0000", "bg": "", "align": "end", "bold": True, "text": "نص"}
+    assert _save(call, layouts={"idfront": {"text1": block}}, themes={"id": {"primary": "#123456"}}, labels={"code": "رقم"}) == 200
+    card = call("vet", "GET", "/me").json()["clinic"]["vaccine_card"]
+    assert card["layouts"]["idfront"]["text1"] == block
+    assert (card["themes"]["id"]["primary"], card["themes"]["id"]["accent"], card["labels"]) == ("#123456", None, {"code": "رقم"})
+
+
+@pytest.mark.parametrize("bad", [
+    {"bg": "url(x)"}, {"stamp": "https://evil.example/x.png"}, {"themes": {"id": {"primary": "red"}}},
+    {"layouts": {"a4": {"text1": {"x": 0, "y": 0, "w": 1, "h": 1, "color": "red;"}}}}, {"public": {"sections": [{"key": "owner_phone"}]}},
+])
+def test_bad_design_is_refused(call, bad):
+    assert _save(call, **bad) == 422
 
 
 @pytest.mark.parametrize("bad", [{"rows": 0}, {"rows": 99}, {"line": "x"}, {"fields": [{"key": "phone", "label": "", "w": 10}]}])

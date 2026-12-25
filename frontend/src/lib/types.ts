@@ -36,6 +36,43 @@ export interface CardBlock {
   h: number;
   fs: number;
   show: boolean;
+  /** "" or missing = the template's own */
+  color?: string;
+  bg?: string;
+  align?: "" | "start" | "center" | "end";
+  bold?: boolean;
+  /** replaces the element's own wording */
+  text?: string;
+}
+
+/** What the booklet and the ID may set apart from the one-page card; null or missing follows the card. */
+export interface CardTheme {
+  template?: VaccineCardDesign["template"] | null;
+  primary?: string | null;
+  accent?: string | null;
+  bg?: string | null;
+  show_logo?: boolean | null;
+  hidden_fields?: string[] | null;
+  labels?: Record<string, string> | null;
+}
+
+export type PublicSectionKey = "clinic" | "photo" | "info" | "upcoming" | "vaccines" | "note" | "print";
+export interface PublicSection {
+  key: PublicSectionKey;
+  label: string;
+  show: boolean;
+}
+export interface PublicPageDesign {
+  primary: string;
+  bg: string;
+  card: string;
+  scale: number;
+  photo_h: number;
+  note: string;
+  show_owner_phone: boolean;
+  hidden_fields: string[];
+  labels: Record<string, string>;
+  sections: PublicSection[];
 }
 
 export type BookletFieldKey = "date" | "label" | "next" | "sign";
@@ -50,6 +87,13 @@ export interface BookletDesign {
   page_title: string;
   rows: number;
   line: "solid" | "dashed" | "dotted";
+  scale: number;
+  head: boolean;
+  foot: boolean;
+  write_lines: boolean;
+  line_color: string;
+  head_bg: string;
+  head_color: string;
   fill: boolean;
   fields: BookletField[];
 }
@@ -65,6 +109,11 @@ export interface VaccineCardDesign {
   hidden_fields: string[];
   layouts: Record<string, Record<string, CardBlock>>;
   booklet?: BookletDesign | null;
+  bg: string;
+  labels: Record<string, string>;
+  stamp: string;
+  themes: Partial<Record<"book" | "id", CardTheme>>;
+  public?: PublicPageDesign | null;
 }
 
 export type Section = "home" | "animals" | "visits" | "vax" | "bills" | "more" | "admin";
@@ -183,6 +232,7 @@ export interface PublicAnimal {
   clinic: PublicClinic;
   animal: PublicAnimalInfo;
   owner_name: string;
+  owner_phone: string;
   vaccines: PublicVaccine[];
   follow_ups: string[];
 }

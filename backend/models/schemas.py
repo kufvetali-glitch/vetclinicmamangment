@@ -20,6 +20,11 @@ class Member(BaseModel):
     created_at: str = ""
 
 
+HexColor = Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]
+OptColor = Annotated[str, Field(pattern=r"^(#[0-9a-fA-F]{6})?$")]  # "" = the template's own colour
+FieldLabels = Annotated[dict[str, Annotated[str, Field(max_length=40)]], Field(max_length=40)]
+
+
 class CardBlock(BaseModel):
     """One element of the vaccine card, positioned in % of the page; fs = font size in % of page width."""
     x: float
@@ -28,6 +33,42 @@ class CardBlock(BaseModel):
     h: float
     fs: float = 2
     show: bool = True
+    color: OptColor = ""
+    bg: OptColor = ""
+    align: Literal["", "start", "center", "end"] = ""
+    bold: bool = False
+    text: str = Field(default="", max_length=200)  # replaces the element's own wording
+
+
+class CardTheme(BaseModel):
+    """What the booklet and the ID may set apart from the one-page card; a missing value follows the card."""
+    template: Optional[Literal["classic", "modern", "minimal"]] = None
+    primary: Optional[HexColor] = None
+    accent: Optional[HexColor] = None
+    bg: Optional[OptColor] = None
+    show_logo: Optional[bool] = None
+    hidden_fields: Optional[list[str]] = None
+    labels: Optional[FieldLabels] = None
+
+
+class PublicSection(BaseModel):
+    key: Literal["clinic", "photo", "info", "upcoming", "vaccines", "note", "print"]
+    label: str = Field(default="", max_length=60)
+    show: bool = True
+
+
+class PublicPageDesign(BaseModel):
+    """The page behind the QR. What is hidden here is also left out of the public API response."""
+    primary: OptColor = ""
+    bg: OptColor = ""
+    card: OptColor = ""
+    scale: float = Field(default=1, ge=0.8, le=1.4)
+    photo_h: int = Field(default=320, ge=120, le=520)
+    note: str = Field(default="", max_length=500)
+    show_owner_phone: bool = False  # strangers can scan the QR, so only on the clinic's explicit choice
+    hidden_fields: list[str] = []
+    labels: FieldLabels = {}
+    sections: list[PublicSection] = Field(default=[], max_length=7)  # in page order; empty = the app's default
 
 
 class BookletField(BaseModel):
@@ -44,6 +85,13 @@ class BookletDesign(BaseModel):
     page_title: str = Field(default="سجل اللقاحات", max_length=60)
     rows: int = Field(default=4, ge=1, le=8)
     line: Literal["solid", "dashed", "dotted"] = "solid"
+    scale: float = Field(default=1, ge=0.6, le=1.6)  # font size
+    head: bool = True
+    foot: bool = True
+    write_lines: bool = True
+    line_color: OptColor = ""
+    head_bg: OptColor = ""
+    head_color: OptColor = ""
     fill: bool = True  # print the recorded vaccines; off = empty fields for stickers and handwriting
     fields: list[BookletField] = Field(default=[], max_length=4)  # empty = the app's default columns
 
@@ -59,9 +107,13 @@ class VaccineCardDesign(BaseModel):
     hidden_fields: list[str] = []
     layouts: dict[str, dict[str, CardBlock]] = {}  # size → block key → block (missing = default layout)
     booklet: Optional[BookletDesign] = None
+    bg: OptColor = ""
+    labels: FieldLabels = {}  # field key → the clinic's own name for it
+    stamp: str = Field(default="", max_length=700_000, pattern=r"^(data:image/(png|jpeg);base64,[A-Za-z0-9+/=]+)?$")
+    themes: dict[Literal["book", "id"], CardTheme] = {}
+    public: Optional[PublicPageDesign] = None
 
 
-HexColor = Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]
 MenuName = Annotated[str, Field(min_length=1, max_length=24)]
 Section = Literal["home", "animals", "visits", "vax", "bills", "more", "admin"]
 
@@ -169,6 +221,7 @@ class PublicAnimal(BaseModel):
     clinic: PublicClinic
     animal: PublicAnimalInfo
     owner_name: str = ""
+    owner_phone: str = ""  # only when the clinic turned it on
     vaccines: list[PublicVaccine] = []
     follow_ups: list[str] = []
 
