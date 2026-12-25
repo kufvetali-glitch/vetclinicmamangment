@@ -28,6 +28,9 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - uses: gradle/actions/setup-gradle@v4 # the wrapper jar is not in the repository
+        with:
+          gradle-version: "8.11.1"
       - run: yarn install --frozen-lockfile
       - run: yarn build
       - run: npx cap sync android
@@ -37,12 +40,12 @@ jobs:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
-          cd android && chmod +x gradlew
+          cd android
           version=$(sed -n 's/.*versionName "\(.*\)".*/\1/p' app/build.gradle)
           mkdir -p "$GITHUB_WORKSPACE/out"
           if [ -n "$KEYSTORE" ]; then
             echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/vetcare.jks"
-            ./gradlew --no-daemon assembleRelease \
+            gradle --no-daemon assembleRelease \
               -Pandroid.injected.signing.store.file="$RUNNER_TEMP/vetcare.jks" \
               -Pandroid.injected.signing.store.password="$PASSWORD" \
               -Pandroid.injected.signing.key.alias=vetcare \
@@ -50,7 +53,7 @@ jobs:
             cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/out/VetCare-Pro-$version.apk"
             echo "signed=true" >> "$GITHUB_OUTPUT"
           else
-            ./gradlew --no-daemon assembleRelease
+            gradle --no-daemon assembleRelease
             cp app/build/outputs/apk/release/app-release-unsigned.apk "$GITHUB_WORKSPACE/out/VetCare-Pro-$version-unsigned.apk"
             echo "signed=false" >> "$GITHUB_OUTPUT"
           fi
