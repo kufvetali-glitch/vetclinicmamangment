@@ -39,11 +39,10 @@ class BookletField(BaseModel):
 
 
 class BookletDesign(BaseModel):
-    """Printable vaccine booklet: a fixed cover (layouts "book"/"bookcard") + 7 ruled vaccine pages."""
+    """Printable vaccine booklet: a fixed cover (layout "book") + 7 ruled vaccine pages."""
     cover_title: str = Field(default="دفتر اللقاح", max_length=60)
     page_title: str = Field(default="سجل اللقاحات", max_length=60)
     rows: int = Field(default=4, ge=1, le=8)
-    card_rows: int = Field(default=2, ge=1, le=3)
     line: Literal["solid", "dashed", "dotted"] = "solid"
     fill: bool = True  # print the recorded vaccines; off = empty fields for stickers and handwriting
     fields: list[BookletField] = Field(default=[], max_length=4)  # empty = the app's default columns
@@ -54,6 +53,7 @@ class VaccineCardDesign(BaseModel):
     primary: str = "#0f766e"
     accent: str = "#f59e0b"
     title: str = "شهادة تطعيم"
+    id_title: str = Field(default="بطاقة تعريف حيوان", max_length=60)
     footer: str = ""
     show_logo: bool = True
     hidden_fields: list[str] = []

@@ -5,7 +5,7 @@ import { IdCard, Palette, Printer, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { CARD_SIZES, VaccineCardView, designOf, type CardSize } from "@/components/VaccineCard";
+import { CARD_SIZES, PrintableCard, designOf, isIdCard, type CardSize } from "@/components/VaccineCard";
 import { BOOKLET_FORMATS, BookletSheets, type BookletFormat } from "@/components/VaccineBooklet";
 import { apiPost, errorText } from "@/lib/api";
 import { cardData } from "@/lib/card";
@@ -21,7 +21,7 @@ export function VaxCardButton({ animal }: { animal: Rec }) {
   const d = useData();
   const nav = useNavigate();
   const [open, setOpen] = useState(false);
-  const [kind, setKind] = useState<"booklet" | "card">("booklet");
+  const [kind, setKind] = useState<"booklet" | "id" | "card">("booklet");
   const [size, setSize] = useState<CardSize>("a4");
   const [format, setFormat] = useState<BookletFormat>("fold5");
   const ids = useMemo(() => (open ? [animal.id] : []), [open, animal.id]);
@@ -36,8 +36,8 @@ export function VaxCardButton({ animal }: { animal: Rec }) {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader><DialogTitle>طباعة دفتر أو كارت اللقاح — {animal.name}</DialogTitle></DialogHeader>
-          <div className="flex gap-1.5">{([["booklet", "دفتر اللقاح (واجهة + 7 صفحات)"], ["card", "كارت بصفحة واحدة"]] as const).map(([k, l]) => (
-            <button key={k} type="button" onClick={() => setKind(k)} data-testid={`vaxcard-kind-${k}`} className={cn(choice(kind === k), "flex-1 text-center")}>{l}</button>
+          <div className="flex gap-1.5">{([["booklet", "دفتر اللقاح (واجهة + 7 صفحات)"], ["id", "هوية (بطاقة بنكية)"], ["card", "كارت بصفحة واحدة"]] as const).map(([k, l]) => (
+            <button key={k} type="button" onClick={() => { setKind(k); if (k !== "booklet") setSize(k === "id" ? "card" : "a4"); }} data-testid={`vaxcard-kind-${k}`} className={cn(choice(kind === k), "flex-1 text-center")}>{l}</button>
           ))}</div>
           {kind === "booklet" ? (
             <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">{(Object.keys(BOOKLET_FORMATS) as BookletFormat[]).map((k) => (
@@ -46,7 +46,7 @@ export function VaxCardButton({ animal }: { animal: Rec }) {
               </button>
             ))}</div>
           ) : (
-            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">{(Object.keys(CARD_SIZES) as CardSize[]).map((k) => (
+            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">{(Object.keys(CARD_SIZES) as CardSize[]).filter((k) => isIdCard(k) === (kind === "id")).map((k) => (
               <button key={k} type="button" onClick={() => setSize(k)} data-testid={`vaxcard-size-${k}`} className={choice(size === k)}>
                 {CARD_SIZES[k].label}<span className={hint(size === k)}>{CARD_SIZES[k].hint}</span>
               </button>
@@ -56,10 +56,10 @@ export function VaxCardButton({ animal }: { animal: Rec }) {
           {share.problem && <p className="text-xs text-destructive" data-testid="vaxcard-qr-problem">{share.problem}</p>}
           <div className="max-h-[45vh] overflow-auto rounded-xl bg-muted/60 p-3">
             {kind === "booklet" ? (
-              <div className={cn("mx-auto", BOOKLET_FORMATS[format].arrange === "fold" ? "max-w-[560px]" : format === "card" ? "max-w-[400px]" : "max-w-[340px]")}><BookletSheets design={design} format={format} data={data} /></div>
+              <div className={cn("mx-auto", BOOKLET_FORMATS[format].arrange === "fold" ? "max-w-[560px]" : "max-w-[340px]")}><BookletSheets design={design} format={format} data={data} /></div>
             ) : (
-              <div className={cn("mx-auto shadow", size === "a6" ? "max-w-[600px]" : size === "card" ? "max-w-[440px]" : "max-w-[340px]")}>
-                <VaccineCardView design={design} size={size} data={data} style={{ width: "100%" }} testid="vaxcard-preview" />
+              <div className={cn("mx-auto", size !== "card" && "shadow", size === "a6" ? "max-w-[600px]" : size === "card" ? "max-w-[440px]" : "max-w-[340px]")}>
+                <PrintableCard design={design} size={size} data={data} testid="vaxcard-preview" />
               </div>
             )}
           </div>

@@ -110,9 +110,10 @@ APK not buildable in this pod (aarch64; Android aapt2 is x86_64-only).
   Admin tab "الملخص والإيرادات" (default tab); "تجديد" on an expiring row opens that clinic's manage dialog.
 
 ## Vaccine booklet and public QR
-- Booklet `components/VaccineBooklet.tsx`: fixed cover (VaccineCardView with layout `book` / `bookcard`) + 7 ruled pages (date, vaccine label, next dose,
-  vet signature). `/print/booklet/:animalId?size=a4|a5|fold5|fold6|card|cards`. Folded formats are imposed for a right-hand (Arabic) spine, duplex on the short edge.
+- Booklet `components/VaccineBooklet.tsx`: fixed cover (VaccineCardView with layout `book`) + 7 ruled pages (date, vaccine label, next dose,
+  vet signature). `/print/booklet/:animalId?size=a4|a5|fold5|fold6`. Folded formats are imposed for a right-hand (Arabic) spine, duplex on the short edge.
 - Design in `clinic.vaccine_card.booklet` (titles, rows per page, line style, fill recorded vaccines or blank, column names/widths/order); edited in Settings → `card`.
+- Bank-card size is a two-faced animal ID (layouts `idfront` / `idback`; `/print/vaxcard/:id?size=card|cardA4`, also `/print/card/:id`; sheets use the front).
 - Every printed QR opens `/p/:token`, no login. Tokens: POST `/api/animals/shares {ids}` (`lib/share.ts`, cached on the device for offline printing).
   Without a token the QR is left out, a warning shows and auto-print is held.
 - GET `/api/public/animal/{token}` never returns the owner's phone or address (strangers can scan it), only the name.

@@ -3,7 +3,7 @@ import { useParams, useSearchParams } from "react-router-dom";
 import { Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/kit";
-import { CARD_SIZES, PageSize, VaccineCardView, designOf, useQr, type CardSize, type CardVaccine } from "@/components/VaccineCard";
+import { CARD_SIZES, PageSize, PrintableCard, VaccineCardView, designOf, useQr, type CardSize, type CardVaccine } from "@/components/VaccineCard";
 import { BOOKLET_FORMATS, BookletSheets, isBookletFormat } from "@/components/VaccineBooklet";
 import { ReceiptDoc } from "@/components/Receipt";
 import { FamilyCard, type FamilyAnimal } from "@/components/FamilyCard";
@@ -47,38 +47,6 @@ function AnimalBox({ a, owner }: { a: Rec; owner?: Rec }) {
   );
 }
 
-function QrCard({ a, owner, url, compact }: { a: Rec; owner?: Rec; url: string; compact?: boolean }) {
-  const { me } = useSession();
-  const c = me.clinic!;
-  const qr = useQr(url);
-  return (
-    <div className="flex flex-col items-center gap-4">
-      <div className="flex h-[54mm] w-[85.6mm] overflow-hidden rounded-[3mm] border-2 border-teal-700 bg-white text-slate-900" style={{ printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }} data-testid="qr-card">
-        <div className="flex flex-1 flex-col justify-between p-[3mm]">
-          <div className="flex items-center gap-[2mm]">
-            {c.logo && <img src={c.logo} alt="" className="size-[8mm] rounded object-cover" />}
-            <p className="truncate text-[9pt] font-bold text-teal-800">{c.name}</p>
-          </div>
-          <div className="flex items-center gap-[2.5mm]">
-            {a.photo && <img src={a.photo} alt="" className="size-[14mm] rounded-[2mm] object-cover" />}
-            <div className="min-w-0">
-              <p className="truncate text-[13pt] font-bold leading-tight" data-testid="qr-card-name">{a.name}</p>
-              <p className="font-mono text-[9pt]" data-testid="qr-card-code">{a.code ?? ""}</p>
-              <p className="text-[8pt] text-slate-600">{SPECIES[a.species]}{a.breed ? ` · ${a.breed}` : ""}</p>
-            </div>
-          </div>
-          <p className="truncate text-[7.5pt] text-slate-600">المربي: {owner?.full_name ?? "—"} · <span dir="ltr">{owner?.phone ?? ""}</span></p>
-        </div>
-        <div className="flex w-[30mm] flex-col items-center justify-center bg-teal-700 p-[2mm] text-white">
-          {qr && <img src={qr} alt="QR" className="size-[24mm] rounded bg-white p-[1mm]" data-testid="qr-card-image" />}
-          <p className="mt-[1mm] text-center text-[6.5pt] leading-tight">امسح لعرض معلومات الحيوان ولقاحاته</p>
-        </div>
-      </div>
-      {!compact && <p className="text-xs text-slate-500 no-print" dir="ltr" data-testid="qr-card-url">{url}</p>}
-    </div>
-  );
-}
-
 export default function PrintPage() {
   const { kind, id } = useParams();
   const [sp] = useSearchParams();
@@ -99,12 +67,12 @@ export default function PrintPage() {
   let body: React.ReactNode = <Empty text="جارٍ التحميل…" />;
   let how = "";
   let bare = false; // exact-size pages (vaccine card, receipts) print edge to edge
-  if (kind === "vaxcard") {
+  if (kind === "vaxcard" || kind === "card") { // "card" = the animal file's ID button
     const a = d.animals.find((x) => x.id === id);
-    const cs: CardSize = size in CARD_SIZES ? (size as CardSize) : "a4";
+    const cs: CardSize = kind === "card" ? "card" : size in CARD_SIZES ? (size as CardSize) : "a4";
     const S = CARD_SIZES[cs];
     bare = true;
-    if (a) body = <><PageSize w={S.w} h={S.h} /><VaccineCardView design={designOf(me.clinic?.vaccine_card)} size={cs} data={cardData(a, d.owners, d.vaccinations, me.clinic, share.url(a.id))} style={{ width: `${S.w}mm`, height: `${S.h - 0.5}mm` }} /></>;
+    if (a) body = <><PageSize w={S.w} h={S.h} /><PrintableCard print design={designOf(me.clinic?.vaccine_card)} size={cs} data={cardData(a, d.owners, d.vaccinations, me.clinic, share.url(a.id))} testid="vaccine-card" /></>;
   }
   if (kind === "booklet") {
     const a = d.animals.find((x) => x.id === id);
@@ -156,11 +124,10 @@ export default function PrintPage() {
     const list = ids.map((x) => d.animals.find((a) => a.id === x)).filter(Boolean) as Rec[];
     if (list.length) body = (
       <div className="grid grid-cols-2 justify-items-center gap-x-[6mm] gap-y-[4mm]" data-testid="qr-cards-sheet">
-        {list.map((a) => <div key={a.id} className="break-inside-avoid"><QrCard a={a} owner={d.owners.find((o) => o.id === a.owner_id)} url={share.url(a.id)} compact /></div>)}
+        {list.map((a) => <div key={a.id} className="break-inside-avoid"><VaccineCardView design={designOf(me.clinic?.vaccine_card)} size="idfront" data={cardData(a, d.owners, d.vaccinations, me.clinic, share.url(a.id))} style={{ width: "85.6mm", height: "54mm" }} testid="qr-card" /></div>)}
       </div>
     );
   }
-  if (kind === "card") { const a = d.animals.find((x) => x.id === id); if (a) body = <QrCard a={a} owner={d.owners.find((o) => o.id === a.owner_id)} url={share.url(a.id)} />; }
   if (kind === "invoice") {
     const inv = d.invoices.find((i) => i.id === id);
     if (inv && (size === "80" || size === "58")) { bare = true; body = <ReceiptDoc inv={inv} d={d} paper={size === "80" ? 80 : 58} />; }

@@ -8,7 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Panel } from "@/components/kit";
-import { ANIMAL_FIELDS, BLOCKS, CARD_SIZES, TEMPLATES, VAX_COLS, VaccineCardView, designOf, layoutFor, type BlockKey, type CardSize, type LayoutKey } from "@/components/VaccineCard";
+import { ANIMAL_FIELDS, BLOCKS, CARD_SIZES, isIdCard, TEMPLATES, VAX_COLS, VaccineCardView, designOf, layoutFor, type BlockKey, type CardSize, type LayoutKey } from "@/components/VaccineCard";
 import { BookletCover, BookletPage, FIELD_NAMES, bookletOf } from "@/components/VaccineBooklet";
 import { apiPut, errorText } from "@/lib/api";
 import { cardData, sampleCard } from "@/lib/card";
@@ -18,8 +18,8 @@ import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import type { BookletDesign, BookletField, CardBlock, Clinic, VaccineCardDesign } from "@/lib/types";
 
-const COVERS = { book: { label: "A4 و A5 والمطوي", hint: "تصميم واحد لكل هذه المقاسات" }, bookcard: { label: "بطاقة بنكية", hint: "85.6 × 54 مم" } } as const;
-const PREVIEW_W: Record<LayoutKey, string> = { book: "max-w-[460px]", bookcard: "max-w-[520px]", a4: "max-w-[520px]", a5: "max-w-[520px]", a3: "max-w-[520px]", a6: "max-w-[760px]", card: "max-w-[600px]" };
+const FACES = { idfront: "وجه الهوية", idback: "ظهر الهوية" } as const;
+const PREVIEW_W: Record<LayoutKey, string> = { book: "max-w-[460px]", idfront: "max-w-[600px]", idback: "max-w-[600px]", a4: "max-w-[520px]", a5: "max-w-[520px]", a3: "max-w-[520px]", a6: "max-w-[760px]" };
 
 export default function CardDesigner() {
   const { me, offline } = useSession();
@@ -39,7 +39,7 @@ export default function CardDesigner() {
   });
   const set = (p: Partial<VaccineCardDesign>) => { setDesign((s) => ({ ...s, ...p })); setDirty(true); };
   const L = layoutFor(design, size);
-  const booklet = size === "book" || size === "bookcard" ? size : null;
+  const booklet = size === "book", id = size === "idfront" || size === "idback";
   const bk = bookletOf(design);
   const setBk = (p: Partial<BookletDesign>) => set({ booklet: { ...bk, ...p } });
   const setField = (i: number, p: Partial<BookletField>) => setBk({ fields: bk.fields.map((f, k) => (k === i ? { ...f, ...p } : f)) });
@@ -56,20 +56,21 @@ export default function CardDesigner() {
       actions={<Button onClick={() => save.mutate(design)} disabled={!dirty || save.isPending || offline} data-testid="card-design-save"><Save className="size-4" />حفظ التصميم</Button>}>
       <div className="grid gap-5 xl:grid-cols-[300px_1fr]">
         <div className="grid content-start gap-4 text-sm">
-          <div className="grid grid-cols-2 gap-1.5">
-            <button type="button" onClick={() => pick("book")} data-testid="design-kind-booklet" className={choice(!!booklet)}>دفتر اللقاح<span className={hint(!!booklet)}>واجهة + 7 صفحات</span></button>
-            <button type="button" onClick={() => pick("a4")} data-testid="design-kind-card" className={choice(!booklet)}>كارت اللقاح<span className={hint(!booklet)}>صفحة واحدة</span></button>
+          <div className="grid grid-cols-3 gap-1.5">
+            <button type="button" onClick={() => pick("book")} data-testid="design-kind-booklet" className={choice(booklet)}>دفتر اللقاح<span className={hint(booklet)}>واجهة + 7 صفحات</span></button>
+            <button type="button" onClick={() => pick("idfront")} data-testid="design-kind-id" className={choice(id)}>هوية<span className={hint(id)}>بطاقة بنكية</span></button>
+            <button type="button" onClick={() => pick("a4")} data-testid="design-kind-card" className={choice(!booklet && !id)}>كارت اللقاح<span className={hint(!booklet && !id)}>صفحة واحدة</span></button>
           </div>
-          <div>
-            <p className="mb-1.5 text-xs font-semibold text-muted-foreground">حجم الطباعة</p>
+          {!booklet && <div>
+            <p className="mb-1.5 text-xs font-semibold text-muted-foreground">{id ? "الجهة" : "حجم الطباعة"}</p>
             <div className="grid grid-cols-2 gap-1.5">
-              {booklet ? (["book", "bookcard"] as const).map((k) => (
-                <button key={k} type="button" onClick={() => pick(k)} data-testid={`card-size-${k}`} className={choice(size === k)}>{COVERS[k].label}<span className={hint(size === k)}>{COVERS[k].hint}</span></button>
-              )) : (Object.keys(CARD_SIZES) as CardSize[]).map((k) => (
+              {id ? (Object.keys(FACES) as (keyof typeof FACES)[]).map((k) => (
+                <button key={k} type="button" onClick={() => pick(k)} data-testid={`card-size-${k}`} className={choice(size === k)}>{FACES[k]}</button>
+              )) : (Object.keys(CARD_SIZES) as CardSize[]).filter((k): k is Exclude<CardSize, "card" | "cardA4"> => !isIdCard(k)).map((k) => (
                 <button key={k} type="button" onClick={() => pick(k)} data-testid={`card-size-${k}`} className={choice(size === k)}>{CARD_SIZES[k].label}<span className={hint(size === k)}>{CARD_SIZES[k].hint}</span></button>
               ))}
             </div>
-          </div>
+          </div>}
           <div>
             <p className="mb-1.5 text-xs font-semibold text-muted-foreground">القالب</p>
             <div className="flex gap-1.5">{TEMPLATES.map((t) => (
@@ -82,6 +83,7 @@ export default function CardDesigner() {
             <Label className="grid gap-1 text-xs">لون التمييز<Input type="color" className="h-9 p-1" value={design.accent} onChange={(e) => set({ accent: e.target.value })} data-testid="card-color-accent" /></Label>
           </div>
           {booklet ? <Label className="grid gap-1 text-xs">عنوان الواجهة<Input maxLength={60} value={bk.cover_title} onChange={(e) => setBk({ cover_title: e.target.value })} data-testid="booklet-cover-title" /></Label>
+            : id ? <Label className="grid gap-1 text-xs">عنوان الهوية<Input maxLength={60} value={design.id_title} onChange={(e) => set({ id_title: e.target.value })} data-testid="id-title" /></Label>
             : <Label className="grid gap-1 text-xs">عنوان الكارت<Input value={design.title} onChange={(e) => set({ title: e.target.value })} data-testid="card-title" /></Label>}
           <Label className="grid gap-1 text-xs">نص التذييل<Input value={design.footer} onChange={(e) => set({ footer: e.target.value })} data-testid="card-footer" /></Label>
           <label className="flex items-center gap-2"><Checkbox checked={design.show_logo} onCheckedChange={(c: boolean) => set({ show_logo: c })} data-testid="card-show-logo" />إظهار شعار العيادة</label>
@@ -90,8 +92,8 @@ export default function CardDesigner() {
             <div className="grid gap-3 rounded-lg border p-3" data-testid="booklet-pages-editor">
               <p className="text-xs font-semibold text-muted-foreground">صفحات اللقاح السبع</p>
               <Label className="grid gap-1 text-xs">عنوان الصفحة<Input maxLength={60} value={bk.page_title} onChange={(e) => setBk({ page_title: e.target.value })} data-testid="booklet-page-title" /></Label>
-              <Label className="grid gap-1 text-xs">عدد اللقاحات في الصفحة ({booklet === "book" ? bk.rows : bk.card_rows})
-                <input type="range" min={1} max={booklet === "book" ? 8 : 3} value={booklet === "book" ? bk.rows : bk.card_rows} onChange={(e) => setBk(booklet === "book" ? { rows: Number(e.target.value) } : { card_rows: Number(e.target.value) })} className="accent-primary" data-testid="booklet-rows" /></Label>
+              <Label className="grid gap-1 text-xs">عدد اللقاحات في الصفحة ({bk.rows})
+                <input type="range" min={1} max={8} value={bk.rows} onChange={(e) => setBk({ rows: Number(e.target.value) })} className="accent-primary" data-testid="booklet-rows" /></Label>
               <Label className="grid gap-1 text-xs">شكل الخطوط
                 <select className="field" value={bk.line} onChange={(e) => setBk({ line: e.target.value as BookletDesign["line"] })} data-testid="booklet-line"><option value="solid">متصل</option><option value="dashed">متقطع</option><option value="dotted">منقط</option></select></Label>
               <label className="flex items-center gap-2"><Checkbox checked={bk.fill} onCheckedChange={(c: boolean) => setBk({ fill: c })} data-testid="booklet-fill" />طباعة اللقاحات المسجلة (ألغِه لدفتر فارغ)</label>
@@ -111,7 +113,7 @@ export default function CardDesigner() {
           )}
 
           <div className="rounded-lg border p-3">
-            <p className="mb-2 text-xs font-semibold text-muted-foreground">{booklet ? "عناصر الواجهة" : `العناصر (${CARD_SIZES[size as CardSize].label})`}</p>
+            <p className="mb-2 text-xs font-semibold text-muted-foreground">{booklet ? "عناصر الواجهة" : id ? `عناصر ${FACES[size]}` : `العناصر (${CARD_SIZES[size].label})`}</p>
             <div className="grid gap-1">{(Object.keys(BLOCKS) as BlockKey[]).map((k) => (
               <div key={k} className={cn("flex items-center gap-2 rounded-md px-1.5 py-1", sel === k && "bg-sky-50 dark:bg-sky-950")}>
                 <Checkbox checked={L[k].show} onCheckedChange={(c: boolean) => setBlock(k, { ...L[k], show: c })} data-testid={`card-block-toggle-${k}`} />
@@ -143,12 +145,12 @@ export default function CardDesigner() {
           <p className="mb-2 flex items-center gap-1.5 text-xs text-muted-foreground"><Move className="size-3.5" />اسحب أي عنصر لتحريكه، واسحب المربع الأزرق في زاويته لتغيير حجمه. المعاينة ببيانات {sample.animal.name}.</p>
           <div className="rounded-xl bg-muted/60 p-4">
             <div className={cn("mx-auto shadow-lg", PREVIEW_W[size])}>
-              {booklet ? <BookletCover design={design} layout={booklet} data={sample} style={{ width: "100%" }} testid="card-preview" editor={{ selected: sel, onSelect: setSel, onChange: setBlock }} />
+              {booklet ? <BookletCover design={design} data={sample} style={{ width: "100%" }} testid="card-preview" editor={{ selected: sel, onSelect: setSel, onChange: setBlock }} />
                 : <VaccineCardView design={design} size={size} data={sample} style={{ width: "100%" }} testid="card-preview" editor={{ selected: sel, onSelect: setSel, onChange: setBlock }} />}
             </div>
             {booklet && <>
               <p className="mb-2 mt-5 text-center text-xs text-muted-foreground">الصفحة الأولى من صفحات اللقاح السبع</p>
-              <div className={cn("mx-auto shadow-lg", PREVIEW_W[size])}><BookletPage design={design} layout={booklet} data={sample} n={1} style={{ width: "100%" }} /></div>
+              <div className={cn("mx-auto shadow-lg", PREVIEW_W[size])}><BookletPage design={design} data={sample} n={1} style={{ width: "100%" }} /></div>
             </>}
           </div>
           {dirty && <p className="mt-2 text-xs text-amber-700" data-testid="card-design-unsaved">لديك تعديلات غير محفوظة</p>}

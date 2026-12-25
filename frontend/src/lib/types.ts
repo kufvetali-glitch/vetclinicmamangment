@@ -49,7 +49,6 @@ export interface BookletDesign {
   cover_title: string;
   page_title: string;
   rows: number;
-  card_rows: number;
   line: "solid" | "dashed" | "dotted";
   fill: boolean;
   fields: BookletField[];
@@ -60,6 +59,7 @@ export interface VaccineCardDesign {
   primary: string;
   accent: string;
   title: string;
+  id_title: string;
   footer: string;
   show_logo: boolean;
   hidden_fields: string[];

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarClock, ChevronDown, FileText, PawPrint, Printer, Syringe } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { CARD_SIZES, PageSize, VaccineCardView, designOf, type CardSize } from "@/components/VaccineCard";
+import { CARD_SIZES, PageSize, PrintableCard, designOf, type CardSize } from "@/components/VaccineCard";
 import { ApiError, apiGet } from "@/lib/api";
 import { cachedMe } from "@/lib/session";
 import { SEX, SPECIES, ageText, fmtDate, today } from "@/lib/format";
@@ -93,13 +93,13 @@ export default function PublicAnimalPage({ token }: { token: string }) {
                 className={cn("rounded-lg border px-3 py-1.5 text-sm transition-colors", size === k ? "border-primary bg-primary font-semibold text-primary-foreground" : "hover:bg-muted")}>{CARD_SIZES[k].label}</button>
             ))}</div>
             <div className="mb-3 rounded-xl bg-muted/60 p-3"><div className={cn("mx-auto shadow", size === "a6" ? "max-w-[640px]" : size === "card" ? "max-w-[480px]" : "max-w-[420px]")}>
-              <VaccineCardView design={design} size={size} data={data} style={{ width: "100%" }} testid="public-card" />
+              <PrintableCard design={design} size={size} data={data} testid="public-card" />
             </div></div>
             <Button onClick={() => window.print()} data-testid="public-print-card"><Printer className="size-4" />طباعة / حفظ PDF</Button>
           </section>
         )}
       </div>
-      <div className="hidden print:block"><VaccineCardView design={design} size={size} data={data} style={{ width: `${S.w}mm`, height: `${S.h - 0.5}mm` }} testid="public-card-print" /></div>
+      <div className="hidden print:block"><PrintableCard print design={design} size={size} data={data} testid="public-card-print" /></div>
     </div>
   );
 }

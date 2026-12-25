@@ -84,7 +84,7 @@ def test_family_page_gives_each_animal_its_own_link(call):
     assert got == _tokens(call, "a1", "a2")
 
 
-BOOKLET = {"cover_title": "دفتر", "page_title": "لقاحات", "rows": 5, "card_rows": 1, "line": "dashed", "fill": False,
+BOOKLET = {"cover_title": "دفتر", "page_title": "لقاحات", "rows": 5, "line": "dashed", "fill": False,
            "fields": [{"key": "label", "label": "الليبل", "w": 40, "show": True}]}
 
 
