@@ -8,7 +8,6 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { CARD_SIZES, PrintableCard, designOf, isIdCard, type CardSize } from "@/components/VaccineCard";
 import { LuxeSheets } from "@/components/LuxeBooklet";
 import { luxeData, luxeHow, luxeOf } from "@/lib/luxe";
-import { BOOKLET_FORMATS, BookletSheets, type BookletFormat } from "@/components/VaccineBooklet";
 import { apiPost, errorText } from "@/lib/api";
 import { cardData } from "@/lib/card";
 import { useData } from "@/lib/hooks";
@@ -23,9 +22,8 @@ export function VaxCardButton({ animal }: { animal: Rec }) {
   const d = useData();
   const nav = useNavigate();
   const [open, setOpen] = useState(false);
-  const [kind, setKind] = useState<"luxe" | "booklet" | "id" | "card">("luxe");
+  const [kind, setKind] = useState<"luxe" | "id" | "card">("luxe");
   const [size, setSize] = useState<CardSize>("a4");
-  const [format, setFormat] = useState<BookletFormat>("fold5");
   const ids = useMemo(() => (open ? [animal.id] : []), [open, animal.id]);
   const share = useShareUrls(ids);
   const design = designOf(me.clinic?.vaccine_card), luxe = luxeOf(design.luxe);
@@ -38,28 +36,19 @@ export function VaxCardButton({ animal }: { animal: Rec }) {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader><DialogTitle>طباعة دفتر أو كارت اللقاح — {animal.name}</DialogTitle></DialogHeader>
-          <div className="grid grid-cols-2 gap-1.5">{([["luxe", "دفتر اللقاحات"], ["booklet", "دفتر اللقاح البسيط (7 صفحات)"], ["id", "هوية (بطاقة بنكية)"], ["card", "كارت بصفحة واحدة"]] as const).map(([k, l]) => (
+          <div className="grid grid-cols-3 gap-1.5">{([["luxe", "دفتر اللقاحات"], ["id", "هوية (بطاقة بنكية)"], ["card", "كارت بصفحة واحدة"]] as const).map(([k, l]) => (
             <button key={k} type="button" onClick={() => { setKind(k); if (k === "id" || k === "card") setSize(k === "id" ? "card" : "a4"); }} data-testid={`vaxcard-kind-${k}`} className={cn(choice(kind === k), "flex-1 text-center")}>{l}</button>
           ))}</div>
-          {kind === "luxe" ? <p className="text-xs text-muted-foreground" data-testid="luxe-dialog-how">{luxeHow(luxe)}</p> : kind === "booklet" ? (
-            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">{(Object.keys(BOOKLET_FORMATS) as BookletFormat[]).map((k) => (
-              <button key={k} type="button" onClick={() => setFormat(k)} data-testid={`booklet-format-${k}`} className={choice(format === k)}>
-                {BOOKLET_FORMATS[k].label}<span className={hint(format === k)}>{BOOKLET_FORMATS[k].hint}</span>
-              </button>
-            ))}</div>
-          ) : (
+          {kind === "luxe" ? <p className="text-xs text-muted-foreground" data-testid="luxe-dialog-how">{luxeHow(luxe)}</p> : (
             <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">{(Object.keys(CARD_SIZES) as CardSize[]).filter((k) => isIdCard(k) === (kind === "id")).map((k) => (
               <button key={k} type="button" onClick={() => setSize(k)} data-testid={`vaxcard-size-${k}`} className={choice(size === k)}>
                 {CARD_SIZES[k].label}<span className={hint(size === k)}>{CARD_SIZES[k].hint}</span>
               </button>
             ))}</div>
           )}
-          {kind === "booklet" && <p className="text-xs text-muted-foreground" data-testid="booklet-how">{BOOKLET_FORMATS[format].how}</p>}
           {share.problem && <p className="text-xs text-destructive" data-testid="vaxcard-qr-problem">{share.problem}</p>}
           <div className="max-h-[45vh] overflow-auto rounded-xl bg-muted/60 p-3">
-            {kind === "luxe" ? <LuxeSheets design={luxe} data={luxeData(luxe, me.clinic, animal, { ...d, qrUrl: share.url(animal.id) })} /> : kind === "booklet" ? (
-              <div className={cn("mx-auto", BOOKLET_FORMATS[format].arrange === "fold" ? "max-w-[560px]" : "max-w-[340px]")}><BookletSheets design={design} format={format} data={data} /></div>
-            ) : (
+            {kind === "luxe" ? <LuxeSheets design={luxe} data={luxeData(luxe, me.clinic, animal, { ...d, qrUrl: share.url(animal.id) })} /> : (
               <div className={cn("mx-auto", size !== "card" && "shadow", size === "a6" ? "max-w-[600px]" : size === "card" ? "max-w-[440px]" : "max-w-[340px]")}>
                 <PrintableCard design={design} size={size} data={data} testid="vaxcard-preview" />
               </div>
@@ -67,7 +56,7 @@ export function VaxCardButton({ animal }: { animal: Rec }) {
           </div>
           <DialogFooter>
             {can("settings") && <Button variant="ghost" onClick={() => nav("/settings?tab=card")} data-testid="vaxcard-edit-design"><Palette className="size-4" />تعديل التصميم</Button>}
-            <Button onClick={() => window.open(kind === "luxe" ? `/print/luxe/${animal.id}` : kind === "booklet" ? `/print/booklet/${animal.id}?size=${format}` : `/print/vaxcard/${animal.id}?size=${size}`, "_blank")} data-testid="vaxcard-print"><Printer className="size-4" />طباعة</Button>
+            <Button onClick={() => window.open(kind === "luxe" ? `/print/luxe/${animal.id}` : `/print/vaxcard/${animal.id}?size=${size}`, "_blank")} data-testid="vaxcard-print"><Printer className="size-4" />طباعة</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

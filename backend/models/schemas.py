@@ -41,7 +41,7 @@ class CardBlock(BaseModel):
 
 
 class CardTheme(BaseModel):
-    """What the booklet and the ID may set apart from the one-page card; a missing value follows the card."""
+    """What the ID may set apart from the one-page card; a missing value follows the card."""
     template: Optional[Literal["classic", "modern", "minimal"]] = None
     primary: Optional[HexColor] = None
     accent: Optional[HexColor] = None
@@ -69,31 +69,6 @@ class PublicPageDesign(BaseModel):
     hidden_fields: list[str] = []
     labels: FieldLabels = {}
     sections: list[PublicSection] = Field(default=[], max_length=7)  # in page order; empty = the app's default
-
-
-class BookletField(BaseModel):
-    """One ruled column of the booklet's vaccine pages; w is relative to the other shown columns."""
-    key: Literal["date", "label", "next", "sign"]
-    label: str = Field(max_length=40)
-    w: float = Field(ge=5, le=80)
-    show: bool = True
-
-
-class BookletDesign(BaseModel):
-    """Printable vaccine booklet: a fixed cover (layout "book") + 7 ruled vaccine pages."""
-    cover_title: str = Field(default="دفتر اللقاح", max_length=60)
-    page_title: str = Field(default="سجل اللقاحات", max_length=60)
-    rows: int = Field(default=4, ge=1, le=8)
-    line: Literal["solid", "dashed", "dotted"] = "solid"
-    scale: float = Field(default=1, ge=0.6, le=1.6)  # font size
-    head: bool = True
-    foot: bool = True
-    write_lines: bool = True
-    line_color: OptColor = ""
-    head_bg: OptColor = ""
-    head_color: OptColor = ""
-    fill: bool = True  # print the recorded vaccines; off = empty fields for stickers and handwriting
-    fields: list[BookletField] = Field(default=[], max_length=4)  # empty = the app's default columns
 
 
 ImageData = Annotated[str, Field(max_length=700_000, pattern=r"^(data:image/(png|jpeg);base64,[A-Za-z0-9+/=]+)?$")]
@@ -151,6 +126,7 @@ class LuxeTable(BaseModel):
     source: Literal["vaccines", "visits", "blank"] = "blank"
     fill: bool = True
     ltr: bool = False  # columns run from left to right
+    heading: bool = False  # print the title above the table; it always names the list in the designer
     pages: int = Field(default=4, ge=1, le=20)
     rows: int = Field(default=4, ge=1, le=14)
     cols: list[LuxeCol] = Field(default=[], max_length=10)
@@ -175,6 +151,7 @@ class LuxeDesign(BaseModel):
     plumage: bool = False
     foot: bool = False
     hide: list[Literal["clinic", "animal"]] = Field(default=["clinic", "animal"], max_length=2)  # pages left out
+    logo: ImageData = ""  # for the booklet only; empty = the clinic's own picture
     clinic: dict[Literal["name", "name_en", "address", "address_en", "phone", "whatsapp", "facebook", "instagram"], Annotated[str, Field(max_length=160)]] = {}
     pages: dict[Literal["cover", "clinic", "animal", "cover_en"], LuxePage] = {}  # missing = the app's default page
     tables: list[LuxeTable] = Field(default=[], max_length=8)  # empty = the app's default tables
@@ -190,11 +167,10 @@ class VaccineCardDesign(BaseModel):
     show_logo: bool = True
     hidden_fields: list[str] = []
     layouts: dict[str, dict[str, CardBlock]] = {}  # size → block key → block (missing = default layout)
-    booklet: Optional[BookletDesign] = None
     bg: OptColor = ""
     labels: FieldLabels = {}  # field key → the clinic's own name for it
     stamp: str = Field(default="", max_length=700_000, pattern=r"^(data:image/(png|jpeg);base64,[A-Za-z0-9+/=]+)?$")
-    themes: dict[Literal["book", "id"], CardTheme] = {}
+    themes: dict[Literal["book", "id"], CardTheme] = {}  # "book" is only read from designs saved before the old booklet was removed
     public: Optional[PublicPageDesign] = None
     luxe: Optional[LuxeDesign] = None
 

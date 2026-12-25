@@ -18,9 +18,9 @@ export const CARD_SIZES: Record<CardSize, { label: string; hint: string; w: numb
 };
 const ID = { w: 85.6, h: 54 };
 export const isIdCard = (s: CardSize) => s === "card" || s === "cardA4";
-/** Pages a layout is designed for: one-page cards, the two faces of the bank-card-size ID, and the booklet cover. */
-export type LayoutKey = Exclude<CardSize, "card" | "cardA4"> | "idfront" | "idback" | "book";
-const PAGE_DIM: Record<LayoutKey, { w: number; h: number }> = { ...CARD_SIZES, idfront: ID, idback: ID, book: { w: 210, h: 297 } };
+/** Pages a layout is designed for: one-page cards and the two faces of the bank-card-size ID. */
+export type LayoutKey = Exclude<CardSize, "card" | "cardA4"> | "idfront" | "idback";
+const PAGE_DIM: Record<LayoutKey, { w: number; h: number }> = { ...CARD_SIZES, idfront: ID, idback: ID };
 export type BlockKey = "header" | "title" | "photo" | "animal" | "qr" | "owner" | "vaccines" | "next" | "footer" | "text1" | "text2" | "text3" | "stamp";
 export const BLOCKS: Record<BlockKey, string> = {
   header: "رأس العيادة", title: "العنوان", photo: "صورة الحيوان", animal: "بيانات الحيوان", qr: "رمز QR",
@@ -48,10 +48,6 @@ const DEFAULT_LAYOUTS: Record<LayoutKey, OwnLayout> = {
     header: b(52, 3, 46, 15, 2.1), title: b(52, 20, 46, 8, 2.8), photo: b(53, 31, 15, 22), animal: b(70, 31, 28, 30, 1.45), qr: b(54, 58, 13, 19),
     owner: b(70, 63, 28, 13, 1.4), vaccines: b(2, 3, 46, 72, 1.3), next: b(2, 77, 46, 9, 1.5), footer: b(52, 86, 46, 11, 1.2),
   },
-  book: {
-    header: b(0, 0, 100, 13, 3.4), title: b(8, 15.5, 84, 8, 6.5), photo: b(28, 25, 44, 27), animal: b(8, 54.5, 84, 18, 3), qr: b(37, 78, 26, 14),
-    owner: b(8, 73, 84, 4.5, 2.9), vaccines: b(5, 40, 90, 30, 1.55, false), next: b(8, 73, 84, 5, 2.4, false), footer: b(5, 92.5, 90, 5.5, 2.3),
-  },
   // the ID's face is the animal's information only; its back is only the QR that opens the information and the vaccine record
   idfront: {
     header: b(0, 0, 100, 18, 3.8), title: b(4, 19, 65, 7, 3), photo: b(72, 22, 25, 57), animal: b(4, 26, 65, 48, 2.8), qr: b(4, 28, 26, 50, 2.3, false),
@@ -71,9 +67,9 @@ export function layoutFor(d: VaccineCardDesign, size: LayoutKey): Record<BlockKe
   return { ...DEFAULT_LAYOUTS[size], ...EXTRA, ...((d.layouts?.[size] ?? {}) as Partial<Record<BlockKey, CardBlock>>) };
 }
 
-export const themeKey = (size: LayoutKey) => (size === "book" ? "book" as const : size === "idfront" || size === "idback" ? "id" as const : null);
-/** The design as the booklet or the ID shows it: its own choices over the card's. */
-export function themed(d: VaccineCardDesign, key: "book" | "id" | null): VaccineCardDesign {
+export const themeKey = (size: LayoutKey) => (size === "idfront" || size === "idback" ? "id" as const : null);
+/** The design as the ID shows it: its own choices over the card's. */
+export function themed(d: VaccineCardDesign, key: "id" | null): VaccineCardDesign {
   if (!key) return d;
   // the ID back is small, so it starts with the two dates only
   const base = key === "id" ? { ...d, hidden_fields: [...d.hidden_fields, "col_manufacturer", "col_batch", "col_vet_name"] } : d;
@@ -112,7 +108,6 @@ export function VaccineCardView({ design: whole, size, data, style, editor, test
   const L = layoutFor(design, size);
   const S = PAGE_DIM[size];
   const front = size === "idfront", id = front || size === "idback";
-  const unsigned = id || size === "book"; // the booklet is signed on its inner pages, the ID not at all
   const qr = useQr(data.qrUrl);
   const root = useRef<HTMLDivElement>(null);
   const hide = new Set(design.hidden_fields);
@@ -212,8 +207,8 @@ export function VaccineCardView({ design: whole, size, data, style, editor, test
       </div>
     ) : (
       <div className="flex h-full items-center justify-between gap-[4%] px-[4%]" style={paint("footer", { borderTop: `0.2cqw solid ${T === "modern" ? A : P}` })}>
-        <p className="min-w-0 flex-1 truncate opacity-80" style={{ textAlign: L.footer.align || (unsigned ? "center" : "start") }}>{L.footer.text || design.footer}</p>
-        {!unsigned && <p className="shrink-0">{name("sign", "توقيع الطبيب")}: ________</p>}
+        <p className="min-w-0 flex-1 truncate opacity-80" style={{ textAlign: L.footer.align || (id ? "center" : "start") }}>{L.footer.text || design.footer}</p>
+        {!id && <p className="shrink-0">{name("sign", "توقيع الطبيب")}: ________</p>}
       </div>
     ),
     text1: freeText("text1"), text2: freeText("text2"), text3: freeText("text3"),

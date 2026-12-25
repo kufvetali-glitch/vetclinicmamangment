@@ -4,7 +4,6 @@ import { Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/kit";
 import { CARD_SIZES, PageSize, PrintableCard, VaccineCardView, designOf, useQr, type CardSize, type CardVaccine } from "@/components/VaccineCard";
-import { BOOKLET_FORMATS, BookletSheets, isBookletFormat } from "@/components/VaccineBooklet";
 import { LuxeSheets } from "@/components/LuxeBooklet";
 import { luxeData, luxeHow, luxeOf } from "@/lib/luxe";
 import { ReceiptDoc } from "@/components/Receipt";
@@ -58,7 +57,7 @@ export default function PrintPage() {
   const ready = (kind === "luxe" && id === "blank") || d.animals.length > 0 || d.invoices.length > 0;
   // animals whose public QR this page prints
   const ids = useMemo<string[]>(() => {
-    if (kind === "vaxcard" || kind === "booklet" || (kind === "luxe" && id !== "blank") || kind === "info" || kind === "card") return id ? [id] : [];
+    if (kind === "vaxcard" || (kind === "luxe" && id !== "blank") || kind === "info" || kind === "card") return id ? [id] : [];
     if (kind === "cards") return JSON.parse(sessionStorage.getItem("vet.cards") || "[]");
     if (kind === "family") return d.animals.filter((a) => a.owner_id === id && a.status !== "archived").map((a) => a.id);
     return [];
@@ -75,60 +74,6 @@ export default function PrintPage() {
     const S = CARD_SIZES[cs];
     bare = true;
     if (a) body = <><PageSize w={S.w} h={S.h} /><PrintableCard print design={designOf(me.clinic?.vaccine_card)} size={cs} data={cardData(a, d.owners, d.vaccinations, me.clinic, share.url(a.id))} testid="vaccine-card" /></>;
-  }
-  if (kind === "booklet") {
-    const a = d.animals.find((x) => x.id === id);
-    const f = isBookletFormat(size) ? size : "a4";
-    bare = true;
-    how = BOOKLET_FORMATS[f].how;
-    if (a) body = <><PageSize w={BOOKLET_FORMATS[f].w} h={BOOKLET_FORMATS[f].h} /><BookletSheets print format={f} design={designOf(me.clinic?.vaccine_card)} data={cardData(a, d.owners, d.vaccinations, me.clinic, share.url(a.id))} /></>;
-  }
-  if (kind === "family") {
-    const o = d.owners.find((x) => x.id === id);
-    bare = true;
-    if (o) body = <FamilyCard data={{
-      clinic: { name: me.clinic?.name ?? "", logo: me.clinic?.logo, phone: me.clinic?.phone, address: [me.clinic?.governorate, me.clinic?.district, me.clinic?.address].filter(Boolean).join(" — ") },
-      design: designOf(me.clinic?.vaccine_card), ownerName: o.full_name, ownerPhone: o.phone ?? "", ownerAddress: o.address ?? "",
-      animals: d.animals.filter((a) => a.owner_id === o.id && a.status !== "archived").map((a) => ({ ...(a as unknown as FamilyAnimal), vaccines: d.vaccinations.filter((v) => v.animal_id === a.id) as unknown as CardVaccine[] })),
-      qrUrl: (a) => share.url(a.id),
-    }} />;
-  }
-  if (kind === "info") {
-    const a = d.animals.find((x) => x.id === id);
-    if (a) {
-      const owner = d.owners.find((o) => o.id === a.owner_id);
-      const vax = d.vaccinations.filter((v) => v.animal_id === a.id).sort((x, y) => String(y.given_date).localeCompare(String(x.given_date)));
-      const t = today();
-      const next = [...vax.filter((v) => v.next_due && v.next_due >= t).map((v) => ({ d: v.next_due, l: `لقاح ${v.vaccine_name}` })),
-        ...d.visits.filter((v) => v.animal_id === a.id && v.follow_up && v.follow_up >= t).map((v) => ({ d: v.follow_up, l: "مراجعة" }))].sort((x, y) => String(x.d).localeCompare(String(y.d)));
-      body = (
-        <div data-testid="animal-info-sheet"><Header title="بطاقة معلومات الحيوان" />
-          <div className="mb-4 flex items-start gap-4">
-            {a.photo && <img src={a.photo} alt="" className="size-32 rounded-xl object-cover" />}
-            <div className="flex-1"><p className="mb-2 text-2xl font-bold">{a.name}</p><AnimalBox a={a} owner={owner} />
-              <p className="text-sm">الحالة: {ANIMAL_STATUS[a.status] ?? "نشط"} · الوزن: {a.weight ?? "—"} كغ · اللون: {a.color || "—"} · تاريخ الميلاد: {fmtDate(a.birth_date) || "—"}</p></div>
-            <InfoQr url={share.url(a.id)} />
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div><p className="mb-1 font-semibold">اللقاحات</p>
-              <table className="w-full border text-sm"><thead className="bg-slate-100"><tr>{["اللقاح", "التاريخ", "الجرعة القادمة"].map((h) => <th key={h} className="border p-1.5 text-start">{h}</th>)}</tr></thead>
-                <tbody>{vax.map((v) => <tr key={v.id}><td className="border p-1.5">{v.vaccine_name}</td><td className="border p-1.5">{fmtDate(v.given_date)}</td><td className="border p-1.5">{fmtDate(v.next_due)}</td></tr>)}</tbody></table></div>
-            <div><p className="mb-1 font-semibold">المواعيد القادمة</p>
-              {next.length ? next.map((n, i) => <p key={i} className="flex justify-between border-b py-1 text-sm"><span>{n.l}</span><span>{fmtDate(n.d)}</span></p>) : <p className="text-sm text-slate-500">لا توجد</p>}
-              {a.notes && <p className="mt-3 text-sm">ملاحظات: {a.notes}</p>}</div>
-          </div>
-        </div>
-      );
-    }
-  }
-  if (kind === "cards") {
-    const ids: string[] = JSON.parse(sessionStorage.getItem("vet.cards") || "[]");
-    const list = ids.map((x) => d.animals.find((a) => a.id === x)).filter(Boolean) as Rec[];
-    if (list.length) body = (
-      <div className="grid grid-cols-2 justify-items-center gap-x-[6mm] gap-y-[4mm]" data-testid="qr-cards-sheet">
-        {list.map((a) => <div key={a.id} className="break-inside-avoid"><VaccineCardView design={designOf(me.clinic?.vaccine_card)} size="idfront" data={cardData(a, d.owners, d.vaccinations, me.clinic, share.url(a.id))} style={{ width: "85.6mm", height: "54mm" }} testid="qr-card" /></div>)}
-      </div>
-    );
   }
   if (kind === "luxe") {
     const a = d.animals.find((x) => x.id === id), design = luxeOf(me.clinic?.vaccine_card?.luxe);
