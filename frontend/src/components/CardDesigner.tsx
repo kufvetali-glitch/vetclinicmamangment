@@ -1,7 +1,8 @@
 // Settings → كارت اللقاح (booklet, ID, card, QR page): template, colours, texts and fields, then every element: place, size, colours, alignment, wording.
 import { useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
-import { Move, RotateCcw, Save, Upload } from "lucide-react";
+import { Maximize2, Move, RotateCcw, Save, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -11,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ColorField, FieldList, MoveButtons, RangeField, moved } from "@/components/DesignFields";
 import { PublicPageEditor, PublicPagePreview } from "@/components/PublicPageDesigner";
 import { LuxeEditorPanel, LuxePreview, type LuxeView } from "@/components/LuxeDesigner";
+import { LuxeStudio } from "@/components/LuxeStudio";
 import { Panel } from "@/components/kit";
 import { ANIMAL_FIELDS, BLOCKS, CARD_SIZES, isIdCard, TEMPLATES, VAX_COLS, VaccineCardView, designOf, layoutFor, themeKey, themed, type BlockKey, type CardSize, type LayoutKey } from "@/components/VaccineCard";
 import { apiPut, errorText } from "@/lib/api";
@@ -43,6 +45,12 @@ export default function CardDesigner() {
   const [luxeView, setLuxeView] = useState<LuxeView>("cover");
   const [luxeSel, setLuxeSel] = useState<string | null>(null);
   const [sel, setSel] = useState<BlockKey | null>(null);
+  // the full-page designer is part of the address, so the phone's back button closes it and keeps the edits
+  const [params, setParams] = useSearchParams(), navigate = useNavigate();
+  const [opened, setOpened] = useState(false);
+  const studio = luxe && params.get("design") === "full";
+  const openStudio = () => { setOpened(true); setParams({ tab: "card", design: "full" }); };
+  const closeStudio = () => { if (opened) navigate(-1); else setParams({ tab: "card" }, { replace: true }); };
   const [dirty, setDirty] = useState(false);
   const sample = useMemo(() => {
     const a = d.animals.find((x) => d.vaccinations.some((v) => v.animal_id === x.id));
@@ -85,9 +93,15 @@ export default function CardDesigner() {
 
   const fieldProps = { hidden: look.hidden_fields, labels: look.labels, onHidden: (hidden_fields: string[]) => setLook({ hidden_fields }), onLabels: (labels: Record<string, string>) => setLook({ labels }) };
 
+  const luxePanel = <LuxeEditorPanel big={studio} value={design.luxe} clinic={me.clinic} view={luxeView} onView={setLuxeView} sel={luxeSel} onSel={setLuxeSel} onChange={(x) => set({ luxe: x })} />;
+  const luxePreview = (zoom?: number) => <LuxePreview zoom={zoom} design={design.luxe} data={luxeSample} view={luxeView} sel={luxeSel} onSel={setLuxeSel}
+    onChange={(f) => { setDesign((s) => ({ ...s, luxe: f(luxeOf(s.luxe)) })); setDirty(true); }} />;
+  const saveButton = <Button onClick={() => save.mutate(design)} disabled={!dirty || save.isPending || offline} data-testid="card-design-save"><Save className="size-4" />{studio ? "حفظ" : "حفظ التصميم"}</Button>;
+  if (studio) return <LuxeStudio design={design.luxe} view={luxeView} onView={(v) => { setLuxeView(v); setLuxeSel(null); }} dirty={dirty} onClose={closeStudio} save={saveButton} panel={luxePanel} preview={luxePreview} />;
+
   return (
     <Panel title="تصميم الدفتر والهوية والكارت وصفحة الباركود" testid="settings-card-panel"
-      actions={<Button onClick={() => save.mutate(design)} disabled={!dirty || save.isPending || offline} data-testid="card-design-save"><Save className="size-4" />حفظ التصميم</Button>}>
+      actions={saveButton}>
       <div className="grid gap-5 xl:grid-cols-[300px_1fr]">
         <div className="grid content-start gap-4 text-sm">
           <div className="grid grid-cols-2 gap-1.5">
@@ -96,7 +110,7 @@ export default function CardDesigner() {
             <button type="button" onClick={() => pick("a4")} data-testid="design-kind-card" className={choice(!id && card)}>كارت اللقاح<span className={hint(!id && card)}>صفحة واحدة</span></button>
             <button type="button" onClick={() => setMode("public")} data-testid="design-kind-public" className={choice(pub)}>صفحة الباركود<span className={hint(pub)}>ما يراه من يمسحه</span></button>
           </div>
-          {luxe ? <LuxeEditorPanel value={design.luxe} clinic={me.clinic} view={luxeView} onView={setLuxeView} sel={luxeSel} onSel={setLuxeSel} onChange={(x) => set({ luxe: x })} />
+          {luxe ? luxePanel
             : pub ? <PublicPageEditor design={design} onChange={(p) => set({ public: p })} /> : <>
           <div>
             <p className="mb-1.5 text-xs font-semibold text-muted-foreground">{id ? "الجهة" : "حجم الطباعة"}</p>
@@ -172,8 +186,7 @@ export default function CardDesigner() {
         </div>
 
         <div className="sticky top-16 z-20 order-first max-h-[45vh] min-w-0 overflow-y-auto bg-card pb-2 xl:top-20 xl:z-0 xl:order-none xl:max-h-none xl:self-start xl:overflow-visible">
-          {luxe ? <div className="rounded-xl bg-muted/60 p-4"><LuxePreview design={design.luxe} data={luxeSample} view={luxeView} sel={luxeSel} onSel={setLuxeSel}
-            onChange={(f) => { setDesign((s) => ({ ...s, luxe: f(luxeOf(s.luxe)) })); setDirty(true); }} /></div>
+          {luxe ? <><Button variant="outline" className="mb-2 w-full" onClick={openStudio} data-testid="luxe-studio-open"><Maximize2 className="size-4" />فتح التصميم في صفحة كبيرة</Button><div className="rounded-xl bg-muted/60 p-4">{luxePreview()}</div></>
             : pub ? <PublicPagePreview design={design} sample={sample} /> : <>
           <p className="mb-2 flex items-center gap-1.5 text-xs text-muted-foreground"><Move className="size-3.5" />اسحب أي عنصر لتحريكه، واسحب المربع الأزرق في زاويته لتغيير حجمه. المعاينة ببيانات {sample.animal.name}.</p>
           <div className="rounded-xl bg-muted/60 p-4">

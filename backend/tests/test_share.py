@@ -92,6 +92,10 @@ def test_luxe_booklet_is_saved_but_not_public(call):
     assert (got["page_w"], got["tables"][0]["cols"][0]["key"], got["pages"]["clinic"]["els"][0]["rows"][0]["value"]) == (120, "diagnosis", "{address}")
     assert "vet.page" not in call(None, "GET", f"/public/animal/{_tokens(call, 'a1')['a1']}").text
     assert _save(call, luxe={"page_w": 5}) == 422
+    pic = {"id": "pet", "kind": "emblem", "x": 0, "y": 0, "w": 50, "h": 50}
+    assert _save(call, luxe={"pages": {"cover": {"els": [{**pic, "fit": "cover", "zoom": 2, "radius": 50, "bw": 1, "bc": "accent"}]}}, "tables": [{"id": "t", "margin": [5, 6, 7, 8]}]}) == 200
+    assert _save(call, luxe={"pages": {"cover": {"els": [{**pic, "bc": "red;"}]}}}) == 422
+    assert _save(call, luxe={"tables": [{"id": "t", "margin": [-5, 6, 7, 8]}]}) == 422
     assert _save(call, luxe={"logo": "https://example.com/a.png"}) == 422
 
 

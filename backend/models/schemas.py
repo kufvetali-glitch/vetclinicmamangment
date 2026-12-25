@@ -103,6 +103,15 @@ class LuxeEl(BaseModel):
     palette: list[HexColor] = Field(default=[], max_length=5)  # of the cat and dog; empty = the app's
     art: Literal["", "cat", "dog", "falcon", "paw", "logo"] = ""
     image: ImageData = ""
+    # pictures: how they fill their box, the part that shows, and their edges (radius: 50 = round; bw in % of the page's width)
+    fit: Literal["", "contain", "cover", "fill"] = ""
+    zoom: float = Field(default=1, ge=1, le=4)
+    px: float = Field(default=50, ge=0, le=100)
+    py: float = Field(default=50, ge=0, le=100)
+    pad: float = Field(default=0, ge=0, le=20)
+    radius: float = Field(default=0, ge=0, le=50)
+    bw: float = Field(default=0, ge=0, le=5)
+    bc: PageColor = ""
     cols: int = Field(default=1, ge=1, le=2)
     rows: list[LuxeRow] = Field(default=[], max_length=16)
 
@@ -129,6 +138,7 @@ class LuxeTable(BaseModel):
     heading: bool = False  # print the title above the table; it always names the list in the designer
     pages: int = Field(default=4, ge=1, le=20)
     rows: int = Field(default=4, ge=1, le=14)
+    margin: list[Annotated[float, Field(ge=0, le=40)]] = Field(default=[], max_length=4)  # mm: top, right, bottom, left of the table as read; empty = automatic
     cols: list[LuxeCol] = Field(default=[], max_length=10)
 
 

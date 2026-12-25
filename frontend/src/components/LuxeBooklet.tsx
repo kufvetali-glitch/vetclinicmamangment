@@ -21,9 +21,9 @@ const BODY = FONTS[""];
 const EXACT: CSSProperties = { printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" };
 
 /** A falcon's head in profile, the eye under a heavy brow. */
-function Falcon({ color, hole }: { color: string; hole: string }) {
+function Falcon({ color, hole, fit }: { color: string; hole: string; fit?: string }) {
   return (
-    <svg viewBox="4 14 192 172" className="size-full" aria-hidden>
+    <svg viewBox="4 14 192 172" preserveAspectRatio={fit} className="size-full" aria-hidden>
       <path fill={color} d="M36 60C48 36 82 20 118 27 148 33 168 54 178 84 172 80 166 78 160 78 174 96 182 114 184 136 178 128 172 123 165 121 171 138 172 154 167 172 162 160 156 152 148 147 146 160 138 170 124 177 128 158 122 142 108 132 94 123 78 119 64 111 56 104 48 100 41 100 33 100 28 107 28 120 14 102 14 74 36 60Z"/>
       <path fill={hole} d="M98 86C122 84 142 98 150 124 138 118 126 120 112 125 114 110 110 97 98 86Z"/>
       <circle cx="82" cy="72" r="16" fill={hole}/><circle cx="82" cy="72" r="12.5" fill={color}/><circle cx="82" cy="72" r="7.5" fill={hole}/>
@@ -34,9 +34,9 @@ function Falcon({ color, hole }: { color: string; hole: string }) {
     </svg>
   );
 }
-function Paw({ color }: { color: string }) {
+function Paw({ color, fit }: { color: string; fit?: string }) {
   return (
-    <svg viewBox="0 0 200 180" className="size-full" aria-hidden fill={color}>
+    <svg viewBox="0 0 200 180" preserveAspectRatio={fit} className="size-full" aria-hidden fill={color}>
       <ellipse cx="46" cy="82" rx="17" ry="24" transform="rotate(-22 46 82)" /><ellipse cx="81" cy="46" rx="18" ry="27" transform="rotate(-6 81 46)" />
       <ellipse cx="119" cy="46" rx="18" ry="27" transform="rotate(6 119 46)" /><ellipse cx="154" cy="82" rx="17" ry="24" transform="rotate(22 154 82)" />
       <path d="M100 84c28 0 50 32 50 54 0 20-20 24-50 18-30 6-50 2-50-18 0-22 22-54 50-54Z" />
@@ -86,16 +86,37 @@ function List({ e, d, data }: { e: LuxeEl; d: LuxeDesign; data: LuxeData }) {
   );
 }
 
+/** Where the visible part of a picture sits, for a picture file and for a drawing. */
+const third = (n: number) => (n < 34 ? "Min" : n > 66 ? "Max" : "Mid");
+const imgFit = (e: LuxeEl, auto: "contain" | "cover"): CSSProperties => ({ objectFit: e.fit || auto, objectPosition: `${e.px ?? 50}% ${e.py ?? 50}%` });
+const svgFit = (e: LuxeEl) => (!e.fit ? undefined : e.fit === "fill" ? "none" : `x${third(e.px ?? 50)}Y${third(e.py ?? 50)} ${e.fit === "cover" ? "slice" : "meet"}`);
+export const isPicture = (e: LuxeEl) => e.kind === "emblem" || e.kind === "image" || e.kind === "photo";
+/** Radius of a picture's corners: 50 rounds its shorter side fully. */
+const radiusOf = (e: LuxeEl, ratio: number) => `${(((e.radius ?? 0) / 100) * Math.min(e.w, e.h * ratio)).toFixed(3)}cqw`;
+
+/** A picture's border, inner space and rounded corners; zooming crops it to the frame. */
+function Frame({ e, d, ratio, children }: { e: LuxeEl; d: LuxeDesign; ratio: number; children: ReactNode }) {
+  const r = radiusOf(e, ratio), bw = e.bw ?? 0, pad = e.pad ?? 0, zoom = e.zoom ?? 1;
+  if (!e.radius && !bw && !pad && zoom === 1) return children;
+  return (
+    <div className="size-full overflow-hidden" style={{ borderRadius: r, border: bw ? `${bw}cqw solid ${paint(d, e.bc ?? "") || d.accent}` : undefined, padding: `${pad}cqw` }}>
+      <div className="size-full overflow-hidden" style={{ borderRadius: `max(0px, ${r} - ${bw + pad}cqw)` }}>
+        <div className="size-full" style={zoom === 1 ? undefined : { transform: `scale(${zoom})`, transformOrigin: `${e.px ?? 50}% ${e.py ?? 50}%` }}>{children}</div>
+      </div>
+    </div>
+  );
+}
+
 function Element({ e, d, data, ratio, dark, ltr }: { ltr: boolean; e: LuxeEl; d: LuxeDesign; data: LuxeData; ratio: number; dark: string }) {
   const c = paint(d, e.color);
   switch (e.kind) {
     case "plumage": return d.plumage ? <Plumage color={c || d.accent} ratio={(e.h * ratio) / e.w} /> : null;
-    case "emblem": { const a = artOf(e, data); if (a === "cat" || a === "dog") return <PetArt pet={a} palette={e.palette} />; return a === "logo" ? (data.logo ? <img src={data.logo} alt="" className="size-full object-contain" /> : null) : a === "paw" ? <Paw color={c || d.accent} /> : <Falcon color={c || d.accent} hole={dark} />; }
+    case "emblem": { const a = artOf(e, data); if (a === "cat" || a === "dog") return <PetArt pet={a} palette={e.palette} fit={svgFit(e)} />; return a === "logo" ? (data.logo ? <img src={data.logo} alt="" className="size-full" style={imgFit(e, "contain")} /> : null) : a === "paw" ? <Paw color={c || d.accent} fit={svgFit(e)} /> : <Falcon color={c || d.accent} hole={dark} fit={svgFit(e)} />; }
     case "rule": return <div className="size-full" style={{ background: c || d.accent }} />;
     case "box": return <div className="size-full" style={{ border: `0.4cqw solid ${c || d.accent}` }} />;
-    case "image": return e.image ? <img src={e.image} alt="" className="size-full object-contain" /> : null;
+    case "image": return e.image ? <img src={e.image} alt="" className="size-full" style={imgFit(e, "contain")} /> : null;
     case "qr": return data.qrUrl ? <Qr url={data.qrUrl} /> : <div className="grid size-full place-items-center text-center" style={{ border: `0.3cqw dashed ${d.accent}`, color: d.accent, fontSize: "3cqw" }}>ليبل الباركود</div>;
-    case "photo": return data.photo ? <img src={data.photo} alt="" className="size-full object-cover" />
+    case "photo": return data.photo ? <img src={data.photo} alt="" className="size-full" style={imgFit(e, "cover")} />
       : <div className="grid size-full place-items-center" style={{ border: `0.3cqw solid ${d.accent}`, color: d.accent, fontSize: "3cqw", fontFamily: BODY }}>صورة الحيوان</div>;
     case "list": return <List e={e} d={d} data={data} />;
     default: return (
@@ -130,13 +151,19 @@ export function LuxeFreePage({ design: d, k, data, style, editor }: { design: Lu
       {page.els.filter((e) => e.show && (editor || data.qrUrl || e.id !== "qr_note")).map((e) => (
         <div key={e.id} data-testid={`luxe-el-${e.id}`} onPointerDown={editor && drag(e, false)}
           className={editor ? `absolute cursor-move touch-none ${editor.selected === e.id ? "outline-2 outline-sky-500" : "hover:outline hover:outline-sky-300"}` : "absolute"}
-          style={{ left: `${e.x}%`, top: `${e.y}%`, width: `${e.w}%`, height: `${e.h}%`, fontSize: `${e.fs * d.scale}cqw`, color: paint(d, e.color) || (k === "cover" || k === "cover_en" ? d.accent : d.ink), background: paint(d, e.bg) || undefined }}>
-          <Element e={e} d={d} data={data} ratio={d.page_h / d.page_w} dark={paint(d, e.bg) || bg} ltr={k === "cover_en"} />
+          style={{ left: `${e.x}%`, top: `${e.y}%`, width: `${e.w}%`, height: `${e.h}%`, fontSize: `${e.fs * d.scale}cqw`, color: paint(d, e.color) || (k === "cover" || k === "cover_en" ? d.accent : d.ink), background: paint(d, e.bg) || undefined, borderRadius: isPicture(e) && e.radius ? radiusOf(e, d.page_h / d.page_w) : undefined }}>
+          {(() => { const x = <Element e={e} d={d} data={data} ratio={d.page_h / d.page_w} dark={paint(d, e.bg) || bg} ltr={k === "cover_en"} />; return isPicture(e) ? <Frame e={e} d={d} ratio={d.page_h / d.page_w}>{x}</Frame> : x; })()}
           {editor?.selected === e.id && <span onPointerDown={drag(e, true)} className="absolute -bottom-1.5 -right-1.5 size-4 cursor-nwse-resize touch-none rounded-sm bg-sky-500" />}
         </div>
       ))}
     </div>
   );
+}
+
+/** Space around a list in mm: top, right, bottom, left, as the list is read. */
+export function tableMargin(d: LuxeDesign, t: LuxeTable): number[] {
+  const w = d.landscape ? d.page_h : d.page_w;
+  return t.margin?.length === 4 ? t.margin : [3.4, 4, 2.4, 4].map((n) => Math.round(n * w) / 100);
 }
 
 const DATES = ["given_date", "next_due", "visit_at", "follow_up"];
@@ -161,7 +188,7 @@ export function LuxeTablePage({ design: d, table: t, n, no, data, upright, style
   const fs = (wide ? 2.6 : 2.9) * d.scale;
   const inner = (
     <div dir={t.ltr ? "ltr" : "rtl"} className="flex size-full flex-col overflow-hidden" style={{ containerType: "inline-size" }}>
-      <div className="flex min-h-0 flex-1 flex-col" style={{ padding: "3.4cqw 4cqw 2.4cqw", fontSize: `${fs}cqw`, fontFamily: BODY, gap: "1.6cqw" }}>
+      <div className="flex min-h-0 flex-1 flex-col" style={{ padding: tableMargin(d, t).map((n) => `${((n / (wide ? d.page_h : d.page_w)) * 100).toFixed(3)}cqw`).join(" "), fontSize: `${fs}cqw`, fontFamily: BODY, gap: "1.6cqw" }}>
         {(t.heading || d.plumage) && <div className="flex shrink-0 items-end justify-between gap-[3%]">
           {t.heading && <span className="shrink-0 leading-none" style={{ fontWeight: 700, fontSize: "1.75em", color: d.primary }}>{t.title}</span>}
           {d.plumage && <span className="min-w-0 flex-1 self-center" style={{ height: "3.1cqw" }}><Plumage color={d.accent} ratio={0.055} fade={false} /></span>}

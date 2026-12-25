@@ -115,6 +115,7 @@ APK not buildable in this pod (aarch64; Android aapt2 is x86_64-only).
   Tables are turned a quarter so they run along the page's long side. Design in `clinic.vaccine_card.luxe`; missing pages/tables use the defaults
   in `lib/luxe.ts`; it is never sent to the public QR endpoints.
   The clinic page shows the clinic's own picture as its logo unless one is uploaded for the booklet (`luxe.logo`). A folded booklet gets extra pages of its first table up to a multiple of four. A table's title only names it in the designer unless `heading` is on.
+  `LuxeStudio.tsx` is the same designer full screen (`/settings?tab=card&design=full`, Back closes it). Element sizes and edge distances are shown in mm but stored in % of the page; pictures have fit, crop, border and corner settings; each table has its own margins in mm.
 - Bank-card size is a two-faced animal ID: face = information only, back = the QR only, which opens the public information and vaccine record (layouts `idfront` / `idback`; `/print/vaxcard/:id?size=card|cardA4`, also `/print/card/:id`; sheets use the front).
 - Every printed QR opens `/p/:token`, no login. Tokens: POST `/api/animals/shares {ids}` (`lib/share.ts`, cached on the device for offline printing).
   Without a token the QR is left out, a warning shows and auto-print is held.
