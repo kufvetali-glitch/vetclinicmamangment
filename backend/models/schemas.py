@@ -1,4 +1,4 @@
-from typing import Any, Literal, Optional
+from typing import Annotated, Any, Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -41,6 +41,19 @@ class VaccineCardDesign(BaseModel):
     layouts: dict[str, dict[str, CardBlock]] = {}  # size → block key → block (missing = default layout)
 
 
+HexColor = Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]
+MenuName = Annotated[str, Field(min_length=1, max_length=24)]
+Section = Literal["home", "animals", "visits", "vax", "bills", "more", "admin"]
+
+
+class ClinicLook(BaseModel):
+    """Clinic-wide look set by a manager. A missing key means the app's default."""
+    colors: dict[Section, HexColor] = {}
+    names: dict[Section, MenuName] = {}
+    hidden: list[Literal["animals", "visits", "vax", "bills"]] = Field(default=[], max_length=4)  # home and more always show
+    blocks: dict[Literal["quick", "flow", "todo", "stats"], bool] = {}
+
+
 class ExpirySettings(BaseModel):
     days: int = Field(default=30, ge=1, le=365)
     email: bool = True
@@ -79,6 +92,7 @@ class Clinic(BaseModel):
     created_at: str = ""
     vaccine_card: Optional[VaccineCardDesign] = None
     expiry: Optional[ExpirySettings] = None
+    look: Optional[ClinicLook] = None
     status: str = "active"
     expires_at: str = ""
     plan_name: str = ""

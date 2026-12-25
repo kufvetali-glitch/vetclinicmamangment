@@ -1,5 +1,5 @@
 // Shared building blocks: page header, stat card, badge, data table, record form dialog.
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ArrowDownUp, Camera, Search, X } from "lucide-react";
 import { motion } from "motion/react";
 import { toast } from "sonner";
@@ -18,10 +18,10 @@ export function PageHeader({ title, subtitle, icon, actions }: { title: string; 
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3 no-print">
       <div className="flex items-center gap-3">
-        {icon && <div className="grid size-11 place-items-center rounded-xl bg-primary/10 text-primary">{icon}</div>}
+        {icon && <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground">{icon}</div>}
         <div>
-          <h1 className="text-2xl font-semibold leading-snug" data-testid="page-title">{title}</h1>
-          {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
+          <h1 className="text-2xl font-semibold leading-snug sm:text-3xl" data-testid="page-title">{title}</h1>
+          {subtitle && <p className="text-base text-muted-foreground">{subtitle}</p>}
         </div>
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -30,12 +30,12 @@ export function PageHeader({ title, subtitle, icon, actions }: { title: string; 
 }
 
 export function StatCard({ label, value, icon, tone = "primary", hint, testid, onClick }: { label: string; value: ReactNode; icon: ReactNode; tone?: "primary" | "sky" | "amber" | "rose" | "emerald" | "slate"; hint?: string; testid: string; onClick?: () => void }) {
-  const tones = { primary: "bg-primary/10 text-primary", sky: "bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300", amber: "bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300", rose: "bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-300", emerald: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300", slate: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300" };
+  const tones = { primary: "bg-primary text-primary-foreground", sky: "bg-[#2F5FE0] text-white", amber: "bg-[#FFC21F] text-[#3A2700]", rose: "bg-[#C62828] text-white", emerald: "bg-[#1F7A45] text-white", slate: "bg-[#3D4860] text-white" };
   return (
     <motion.button type="button" whileHover={{ y: -2 }} onClick={onClick} data-testid={testid}
       className={cn("flex items-start justify-between gap-3 rounded-xl border bg-card p-4 text-start shadow-sm transition-shadow hover:shadow-md", !onClick && "cursor-default")}>
       <div className="min-w-0">
-        <p className="text-xs font-medium text-muted-foreground">{label}</p>
+        <p className="text-sm font-medium text-muted-foreground">{label}</p>
         <p className="tnum mt-1.5 truncate text-xl font-bold">{value}</p>
         {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
       </div>
@@ -79,10 +79,17 @@ export interface Column {
   className?: string;
 }
 
+const PHONE = "(max-width: 767px)";
+function usePhone() {
+  return useSyncExternalStore((cb) => { const m = window.matchMedia(PHONE); m.addEventListener("change", cb); return () => m.removeEventListener("change", cb); }, () => window.matchMedia(PHONE).matches);
+}
+
 export function DataTable({ rows, columns, onRowClick, testid, searchPlaceholder = "بحث...", toolbar, empty = "لا توجد سجلات" }: { rows: Rec[]; columns: Column[]; onRowClick?: (r: Rec) => void; testid: string; searchPlaceholder?: string; toolbar?: ReactNode; empty?: string }) {
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<{ key: string; dir: 1 | -1 } | null>(null);
   const [limit, setLimit] = useState(100);
+  const phone = usePhone();
+  const cell = (r: Rec, c: Column) => (c.render ? c.render(r) : String(c.value ? c.value(r) : r[c.key] ?? "—") || "—");
   const val = (r: Rec, c: Column) => (c.value ? c.value(r) : (r[c.key] ?? ""));
   const shown = useMemo(() => {
     const term = q.trim().toLowerCase();
@@ -100,14 +107,35 @@ export function DataTable({ rows, columns, onRowClick, testid, searchPlaceholder
     <div className="rounded-xl border bg-card shadow-sm animate-rise" data-testid={testid}>
       <div className="flex flex-wrap items-center gap-2 border-b p-3 no-print">
         <div className="relative min-w-48 flex-1">
-          <Search className="pointer-events-none absolute start-2.5 top-2.5 size-4 text-muted-foreground" />
+          <Search className="pointer-events-none absolute start-2.5 inset-y-0 my-auto size-4 text-muted-foreground" />
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={searchPlaceholder} className="ps-8" data-testid={`${testid}-search`} />
         </div>
         {toolbar}
-        <span className="text-xs text-muted-foreground tnum">{shown.length} سجل</span>
+        {phone && (
+          <select className="field w-auto" aria-label="ترتيب" data-testid={`${testid}-sort`} value={sort ? `${sort.key}:${sort.dir}` : ""}
+            onChange={(e) => { const [key, dir] = e.target.value.split(":"); setSort(key ? { key, dir: dir === "1" ? 1 : -1 } : null); }}>
+            <option value="">الترتيب</option>
+            {columns.filter((c) => c.label).flatMap((c) => [<option key={c.key} value={`${c.key}:1`}>{c.label} (تصاعدي)</option>, <option key={`${c.key}-`} value={`${c.key}:-1`}>{c.label} (تنازلي)</option>])}
+          </select>
+        )}
+        <span className="text-sm text-muted-foreground tnum">{shown.length} سجل</span>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        {phone ? (
+          // On a phone each record is a card, so nothing hides behind a sideways scroll.
+          <ul className="divide-y">
+            {shown.slice(0, limit).map((r) => (
+              <li key={r.id} data-testid={`${testid}-row`} onClick={() => onRowClick?.(r)} className={cn("grid grid-cols-2 gap-x-4 gap-y-2.5 p-4", onRowClick && "cursor-pointer active:bg-accent")}>
+                {columns.map((c) => (
+                  <div key={c.key} className={cn("min-w-0 break-words", !c.label && "col-span-2")}>
+                    {c.label && <span className="block text-xs text-muted-foreground">{c.label}</span>}
+                    <span className={cn("block text-base", c.className)}>{cell(r, c)}</span>
+                  </div>
+                ))}
+              </li>
+            ))}
+          </ul>
+        ) : <table className="w-full text-sm">
           <thead className="bg-muted/60 text-xs text-muted-foreground">
             <tr>
               {columns.map((c) => (
@@ -126,12 +154,12 @@ export function DataTable({ rows, columns, onRowClick, testid, searchPlaceholder
               <tr key={r.id} onClick={() => onRowClick?.(r)} data-testid={`${testid}-row`}
                 className={cn("border-t transition-colors", onRowClick && "cursor-pointer hover:bg-accent/60")}>
                 {columns.map((c) => (
-                  <td key={c.key} className={cn("px-3 py-2.5 align-middle", c.className)}>{c.render ? c.render(r) : String(r[c.key] ?? "—") || "—"}</td>
+                  <td key={c.key} className={cn("px-3 py-3 align-middle", c.className)}>{cell(r, c)}</td>
                 ))}
               </tr>
             ))}
           </tbody>
-        </table>
+        </table>}
         {shown.length === 0 && <Empty text={empty} testid={`${testid}-empty`} />}
         {shown.length > limit && (
           <div className="border-t p-2 text-center no-print">
@@ -232,7 +260,7 @@ export function FormDialog({ open, onOpenChange, title, fields, initial, onSubmi
         <div className="grid gap-3 sm:grid-cols-2">
           {fields.map((f) => (
             <div key={f.name} className={cn("grid gap-1.5", (f.full || f.type === "image") && "sm:col-span-2")}>
-              <Label className="text-xs">{f.label}{f.required && <span className="text-destructive"> *</span>}</Label>
+              <Label className="text-sm">{f.label}{f.required && <span className="text-destructive"> *</span>}</Label>
               <FieldInput f={f} value={vals[f.name]} testid={`${testid}-${f.name}`}
                 onChange={(v, extra) => setVals((s) => ({ ...s, [f.name]: v, ...(f.type === "animal" && extra ? { owner_id: extra.owner_id } : {}) }))} />
             </div>

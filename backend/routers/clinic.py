@@ -5,12 +5,12 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 
-from lib.auth import (PERMISSIONS, ROLE_DEFAULTS, audit, current_identity, current_member, member_perms,
-                      now_iso, require_perm)
+from lib.auth import (PERMISSIONS, ROLE_DEFAULTS, audit, current_identity, current_member, is_manager,
+                      member_perms, now_iso, require_manager, require_perm)
 from lib.db import db
 from routers.renewal import base_url, notify_new_clinic
 from lib.platform import clinic_state, effective_features, is_platform_admin, require_feature
-from models.schemas import (AuditEntry, Clinic, ClinicIn, VaccineCardDesign, MeOut, Member, OnboardingIn, PrefsIn, ProfileIn,
+from models.schemas import (AuditEntry, Clinic, ClinicIn, ClinicLook, VaccineCardDesign, MeOut, Member, OnboardingIn, PrefsIn, ProfileIn,
                             StaffIn, StaffPatch)
 from routers.sync import COLLECTIONS, insert_record, next_seq
 
@@ -85,6 +85,13 @@ async def save_vaccine_card(body: VaccineCardDesign, member: dict = Depends(requ
     return Clinic(**await db.clinics.find_one({"id": member["clinic_id"]}, {"_id": 0}))
 
 
+@router.put("/clinic/look", response_model=Clinic)
+async def save_look(body: ClinicLook, member: dict = Depends(require_manager)):
+    await db.clinics.update_one({"id": member["clinic_id"]}, {"$set": {"look": body.model_dump()}})
+    await audit(member, "update", "clinics", member["clinic_id"], detail="تعديل ألوان التطبيق وقوائمه")
+    return Clinic(**await db.clinics.find_one({"id": member["clinic_id"]}, {"_id": 0}))
+
+
 @router.get("/staff", response_model=list[Member])
 async def list_staff(member: dict = Depends(require_perm("staff"))):
     return await db.members.find({"clinic_id": member["clinic_id"]}, {"_id": 0}).sort("created_at", 1).to_list(500)
@@ -97,6 +104,8 @@ def _clean_perms(actor: dict, perms: list[str]) -> list[str]:
 
 @router.post("/staff", response_model=Member)
 async def invite_staff(body: StaffIn, member: dict = Depends(require_feature("staff", "staff"))):
+    if body.role == "admin" and not is_manager(member):
+        raise HTTPException(status_code=403, detail="إضافة مدير متاحة لمدير العيادة فقط")
     email = body.email.strip().lower()
     if await db.members.find_one({"email": email, "status": {"$in": ["active", "invited"]}}):
         raise HTTPException(status_code=409, detail="هذا البريد مرتبط بحساب عيادة مسبقاً")
@@ -117,6 +126,9 @@ async def update_staff(member_id: str, body: StaffPatch, member: dict = Depends(
         raise HTTPException(status_code=404, detail="غير موجود")
     if target["role"] == "owner":
         raise HTTPException(status_code=403, detail="لا يمكن تعديل صلاحيات مالك العيادة")
+    # the staff permission alone neither makes managers nor changes one
+    if (target["role"] == "admin" or body.role == "admin") and not is_manager(member):
+        raise HTTPException(status_code=403, detail="تعديل المديرين متاح لمدير العيادة فقط")
     upd = {}
     if body.role:
         upd["role"] = body.role

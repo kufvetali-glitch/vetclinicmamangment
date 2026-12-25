@@ -5,12 +5,12 @@ export const SPECIES: Record<string, string> = {
   poultry: "دواجن", pigeon: "حمام", bird: "طيور", rabbit: "أرانب", other: "أخرى",
 };
 export const SPECIES_BADGE: Record<string, string> = {
-  cat: "bg-purple-50 text-purple-700 border-purple-200", dog: "bg-blue-50 text-blue-700 border-blue-200",
-  cow: "bg-amber-50 text-amber-700 border-amber-200", sheep: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  goat: "bg-teal-50 text-teal-700 border-teal-200", horse: "bg-orange-50 text-orange-700 border-orange-200",
-  camel: "bg-yellow-50 text-yellow-800 border-yellow-200", poultry: "bg-rose-50 text-rose-700 border-rose-200",
-  pigeon: "bg-sky-50 text-sky-700 border-sky-200", bird: "bg-indigo-50 text-indigo-700 border-indigo-200",
-  rabbit: "bg-pink-50 text-pink-700 border-pink-200", other: "bg-slate-50 text-slate-700 border-slate-200",
+  cat: "bg-purple-200 text-purple-950 border-purple-400", dog: "bg-blue-200 text-blue-950 border-blue-400",
+  cow: "bg-amber-200 text-amber-950 border-amber-400", sheep: "bg-emerald-200 text-emerald-950 border-emerald-400",
+  goat: "bg-teal-200 text-teal-950 border-teal-400", horse: "bg-orange-200 text-orange-950 border-orange-400",
+  camel: "bg-yellow-200 text-yellow-950 border-yellow-400", poultry: "bg-rose-200 text-rose-950 border-rose-400",
+  pigeon: "bg-sky-200 text-sky-950 border-sky-400", bird: "bg-indigo-200 text-indigo-950 border-indigo-400",
+  rabbit: "bg-pink-200 text-pink-950 border-pink-400", other: "bg-slate-200 text-slate-950 border-slate-400",
 };
 export const SEX: Record<string, string> = { male: "ذكر", female: "أنثى", unknown: "غير محدد" };
 export const ANIMAL_STATUS: Record<string, string> = { active: "نشط", deceased: "متوفى", sold: "مباع", archived: "مؤرشف" };
@@ -79,8 +79,8 @@ export function invoiceTotals(inv: Rec, payments: Rec[]) {
 }
 export const INVOICE_STATUS: Record<string, string> = { paid: "مدفوعة", partial: "مدفوعة جزئياً", unpaid: "غير مدفوعة", cancelled: "ملغاة" };
 export const INVOICE_BADGE: Record<string, string> = {
-  paid: "bg-emerald-50 text-emerald-700 border-emerald-200", partial: "bg-amber-50 text-amber-800 border-amber-200",
-  unpaid: "bg-rose-50 text-rose-700 border-rose-200", cancelled: "bg-slate-100 text-slate-500 border-slate-200",
+  paid: "bg-emerald-200 text-emerald-950 border-emerald-400", partial: "bg-amber-200 text-amber-950 border-amber-400",
+  unpaid: "bg-rose-200 text-rose-950 border-rose-400", cancelled: "bg-slate-100 text-slate-500 border-slate-200",
 };
 
 /** WhatsApp link for an Iraqi number (07xx → 9647xx). */

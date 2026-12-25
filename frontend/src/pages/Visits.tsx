@@ -8,13 +8,16 @@ import { DataTable, FormDialog, PageHeader, PendingDot, Pill, useDialog, type Co
 import { useData } from "@/lib/hooks";
 import { saveRecord } from "@/lib/sync";
 import { useSession } from "@/lib/session";
+import { useLook } from "@/lib/look";
+import { STAGE_COLOR, STAGE_LABEL, stageOf } from "@/lib/stage";
 import { VISIT_FIELDS } from "@/lib/schema";
-import { CASE_STATUS, SPECIES, exportXlsx, fmtDate, fmtDateTime, nowLocal } from "@/lib/format";
+import { CASE_STATUS, SPECIES, exportXlsx, fmtDate, fmtDateTime, nowLocal, today } from "@/lib/format";
 
 export default function Visits() {
   const d = useData();
   const nav = useNavigate();
   const { can } = useSession();
+  const { name } = useLook();
   const dlg = useDialog();
   const [sp, setSp] = useSearchParams();
   const [from, setFrom] = useState("");
@@ -32,14 +35,15 @@ export default function Visits() {
     { key: "complaint", label: "الشكوى" },
     { key: "diagnosis", label: "التشخيص", render: (v) => <span className="font-medium">{v.diagnosis || "—"}</span> },
     { key: "case_status", label: "الحالة", value: (v) => CASE_STATUS[v.case_status] ?? "", render: (v) => v.case_status ? <Pill className="bg-muted">{CASE_STATUS[v.case_status]}</Pill> : "—" },
+    { key: "stage", label: "المرحلة", value: (v) => STAGE_LABEL[stageOf(v)], render: (v) => String(v.visit_at).slice(0, 10) === today() ? <Pill className={`border-transparent ${STAGE_COLOR[stageOf(v)]}`}>{STAGE_LABEL[stageOf(v)]}</Pill> : "—" },
     { key: "follow_up", label: "المراجعة", value: (v) => v.follow_up ?? "", render: (v) => <span className="tnum">{fmtDate(v.follow_up)}</span> },
   ];
   return (
     <div>
-      <PageHeader title="الزيارات والفحوصات" subtitle="كل زيارة مرتبطة بالحيوان وتاريخه الطبي" icon={<Stethoscope className="size-5" />}
+      <PageHeader title={name("visits", "الزيارات والفحوصات")} subtitle="كل زيارة مرتبطة بالحيوان وتاريخه الطبي" icon={<Stethoscope className="size-5" />}
         actions={<>
           <Button variant="outline" data-testid="visits-export-button" onClick={() => exportXlsx("الزيارات", rows.map((v) => ({ التاريخ: v.visit_at, الحيوان: am.get(v.animal_id)?.name, الرقم: am.get(v.animal_id)?.code, المربي: om.get(am.get(v.animal_id)?.owner_id)?.full_name, الشكوى: v.complaint, الفحص: v.exam, الحرارة: v.temperature, الوزن: v.weight, التشخيص: v.diagnosis, العلاج: v.treatment, المراجعة: v.follow_up })))}><FileSpreadsheet className="size-4" />Excel</Button>
-          {can("create") && <Button onClick={() => dlg.show({ visit_at: nowLocal(), case_status: "active" })} data-testid="visits-add-button"><Plus className="size-4" />زيارة جديدة</Button>}
+          {can("create") && <Button onClick={() => nav("/visits/new")} data-testid="visits-add-button"><Plus className="size-4" />زيارة جديدة</Button>}
         </>} />
       <DataTable testid="visits-table" rows={rows} columns={cols} onRowClick={(v) => nav(`/animals/${v.animal_id}`)} searchPlaceholder="ابحث بالتشخيص، الحيوان، المربي…"
         toolbar={<div className="flex items-center gap-1 text-xs text-muted-foreground">من<Input type="date" className="w-36" value={from} onChange={(e) => setFrom(e.target.value)} data-testid="visits-filter-from" />إلى<Input type="date" className="w-36" value={to} onChange={(e) => setTo(e.target.value)} data-testid="visits-filter-to" /></div>} />

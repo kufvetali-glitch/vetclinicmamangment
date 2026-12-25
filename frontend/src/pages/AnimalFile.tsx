@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Empty, FormDialog, PendingDot, Pill, useDialog } from "@/components/kit";
+import { SpeciesTile } from "@/components/SpeciesTile";
 import { CommDialog } from "@/components/Comm";
 import { ShareWhatsAppButton, VaxCardButton } from "@/components/AnimalShare";
 import { PrescriptionDialog } from "@/pages/Prescriptions";
@@ -17,10 +18,11 @@ import { deleteRecord, saveRecord } from "@/lib/sync";
 import { useSession } from "@/lib/session";
 import { ANIMAL_FIELDS, VACCINE_FIELDS, VISIT_FIELDS } from "@/lib/schema";
 import { ANIMAL_STATUS, CASE_STATUS, INVOICE_BADGE, INVOICE_STATUS, ROUTES_ADMIN, SEX, SPECIES, SPECIES_BADGE, ageText, fileToDataUrl, fmtDate, fmtDateTime, iqd, invoiceTotals, nowLocal, today } from "@/lib/format";
+import { STAGE_LABEL, stageOf } from "@/lib/stage";
 import { cn } from "@/lib/utils";
 import type { Rec } from "@/lib/types";
 
-type Tab = "visits" | "vaccinations" | "prescriptions" | "invoices" | "attachments";
+type Tab = "all" | "visits" | "vaccinations" | "prescriptions" | "invoices" | "attachments";
 
 function AttachmentDialog({ open, onOpenChange, animal, visits }: { open: boolean; onOpenChange: (o: boolean) => void; animal: Rec; visits: Rec[] }) {
   const [v, setV] = useState<{ title: string; kind: string; visit_id: string; file: string; mime: string; name: string }>({ title: "", kind: "image", visit_id: "", file: "", mime: "", name: "" });
@@ -63,7 +65,7 @@ export default function AnimalFile() {
   const d = useData();
   const { can } = useSession();
   const nav = useNavigate();
-  const [tab, setTab] = useState<Tab>("visits");
+  const [tab, setTab] = useState<Tab>("all");
   const edit = useDialog();
   const visitDlg = useDialog();
   const vaxDlg = useDialog();
@@ -85,6 +87,13 @@ export default function AnimalFile() {
   if (animal === undefined) return null;
   if (animal === null || animal.deleted) return <Empty text="الحيوان غير موجود أو تمت أرشفته" testid="animal-not-found" />;
 
+  const timeline = [
+    ...mine.visits.map((v) => ({ id: v.id, at: v.visit_at, icon: Stethoscope, title: v.complaint || "زيارة وفحص", text: v.diagnosis || STAGE_LABEL[stageOf(v)], open: () => setTab("visits") })),
+    ...mine.vaccinations.map((v) => ({ id: v.id, at: v.given_date, icon: Syringe, title: `لقاح: ${v.vaccine_name}`, text: v.next_due ? `الجرعة القادمة ${fmtDate(v.next_due)}` : "", open: () => setTab("vaccinations") })),
+    ...mine.prescriptions.map((v) => ({ id: v.id, at: v.date, icon: PillIcon, title: "وصفة علاج", text: (v.items ?? []).map((i: Rec) => i.drug).filter(Boolean).join("، "), open: () => setTab("prescriptions") })),
+    ...(can("invoices") ? mine.invoices.map((v) => { const x = invoiceTotals(v, d.payments); return { id: v.id, at: v.date, icon: Receipt, title: `فاتورة ${INVOICE_STATUS[x.status]}`, text: iqd(x.total), open: () => nav(`/invoices/${v.id}`) }; }) : []),
+  ].sort((a, b) => String(b.at ?? "").localeCompare(String(a.at ?? "")));
+
   const archive = async () => {
     if (!confirm("أرشفة هذا الحيوان؟ يبقى سجله محفوظاً ويمكن استرجاعه من النسخة الاحتياطية.")) return;
     await deleteRecord("animals", animal.id, `أرشفة ${animal.name}`);
@@ -92,6 +101,7 @@ export default function AnimalFile() {
     nav("/animals");
   };
   const tabs: { id: Tab; label: string; icon: React.ReactNode; n: number; hidden?: boolean }[] = [
+    { id: "all", label: "الكل", icon: <PawPrint className="size-4" />, n: timeline.length },
     { id: "visits", label: "الزيارات", icon: <Stethoscope className="size-4" />, n: mine.visits.length },
     { id: "vaccinations", label: "اللقاحات", icon: <Syringe className="size-4" />, n: mine.vaccinations.length },
     { id: "prescriptions", label: "العلاجات", icon: <PillIcon className="size-4" />, n: mine.prescriptions.length },
@@ -106,17 +116,15 @@ export default function AnimalFile() {
   return (
     <div data-testid="animal-file">
       <div className="mb-6 overflow-hidden rounded-2xl border bg-card shadow-sm animate-rise">
-        <div className="h-20 bg-gradient-to-l from-primary/25 via-primary/10 to-transparent" />
-        <div className="-mt-12 flex flex-wrap items-end gap-4 px-5 pb-5">
-          {animal.photo ? <img src={animal.photo} alt="" className="size-24 rounded-2xl border-4 border-card object-cover shadow" data-testid="animal-photo" />
-            : <div className="grid size-24 place-items-center rounded-2xl border-4 border-card bg-muted text-muted-foreground shadow"><PawPrint className="size-9" /></div>}
+        <div className="flex flex-wrap items-center gap-4 p-5">
+          <SpeciesTile animal={animal} className="size-20 rounded-2xl" />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-semibold" data-testid="animal-name">{animal.name}</h1>
+              <h1 className="text-3xl font-semibold" data-testid="animal-name">{animal.name}</h1>
               <span className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs" data-testid="animal-code">{animal.code ?? "بانتظار رقم"}</span>
               <PendingDot rec={animal} />
               <Pill className={SPECIES_BADGE[animal.species]}>{SPECIES[animal.species] ?? animal.species}</Pill>
-              <Pill className={animal.status === "active" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "bg-muted"} testid="animal-status">{ANIMAL_STATUS[animal.status] ?? "نشط"}</Pill>
+              <Pill className={animal.status === "active" ? "border-emerald-400 bg-emerald-200 text-emerald-950" : "bg-muted"} testid="animal-status">{ANIMAL_STATUS[animal.status] ?? "نشط"}</Pill>
             </div>
             {owner && <p className="mt-1 text-sm text-muted-foreground">المربي: <Link to={`/owners/${owner.id}`} className="font-medium text-foreground hover:text-primary" data-testid="animal-owner-link">{owner.full_name}</Link> · <span dir="ltr">{owner.phone}</span></p>}
           </div>
@@ -135,20 +143,33 @@ export default function AnimalFile() {
             {can("delete") && <Button variant="outline" size="icon" onClick={archive} aria-label="أرشفة" data-testid="animal-archive-button"><Archive className="size-4" /></Button>}
           </div>
         </div>
-        <dl className="grid grid-cols-2 gap-px border-t bg-border sm:grid-cols-4">
-          {info.map(([k, v]) => <div key={k} className="bg-card px-5 py-3"><dt className="text-xs text-muted-foreground">{k}</dt><dd className="mt-0.5 text-sm font-medium">{v}</dd></div>)}
+        <dl className="grid grid-cols-2 gap-2.5 px-5 pb-5 sm:grid-cols-4">
+          {info.map(([k, v]) => <div key={k} className="rounded-xl px-4 py-2.5" style={{ background: "color-mix(in srgb, var(--primary) 40%, var(--card))" }}><dt className="text-sm">{k}</dt><dd className="mt-0.5 text-base font-bold">{v}</dd></div>)}
         </dl>
         {animal.notes && <p className="border-t px-5 py-3 text-sm text-muted-foreground">{animal.notes}</p>}
       </div>
 
-      <div className="mb-4 flex gap-1 overflow-x-auto border-b no-print">
+      <h2 className="mb-3 text-xl font-semibold">السجل الطبي</h2>
+      <div className="mb-4 flex flex-wrap gap-2 no-print" role="group" aria-label="أقسام السجل الطبي">
         {tabs.filter((t) => !t.hidden).map((t) => (
-          <button key={t.id} type="button" onClick={() => setTab(t.id)} data-testid={`animal-tab-${t.id}`}
-            className={cn("-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-4 py-2.5 text-sm transition-colors", tab === t.id ? "border-primary font-semibold text-primary" : "border-transparent text-muted-foreground hover:text-foreground")}>
-            {t.icon}{t.label}<span className="rounded-full bg-muted px-1.5 text-[11px] tnum">{t.n}</span>
+          <button key={t.id} type="button" aria-pressed={tab === t.id} onClick={() => setTab(t.id)} data-testid={`animal-tab-${t.id}`}
+            className={cn("flex min-h-11 items-center gap-2 rounded-full border px-4 text-base font-medium transition-colors", tab === t.id ? "border-primary bg-primary text-primary-foreground" : "border-input bg-card hover:bg-accent")}>
+            {t.icon}{t.label}<span className="tnum text-sm">{t.n}</span>
           </button>
         ))}
       </div>
+
+      {tab === "all" && (timeline.length ? (
+        <ol className="space-y-2.5" data-testid="animal-timeline">
+          {timeline.map((e) => (
+            <li key={e.id}><button type="button" onClick={e.open} data-testid="animal-timeline-item" className="flex w-full items-center gap-3 rounded-2xl border bg-card p-3.5 text-start transition-colors hover:bg-accent">
+              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground"><e.icon className="size-5" /></span>
+              <span className="min-w-0 flex-1"><span className="block text-base font-semibold">{e.title}</span>{e.text && <span className="block truncate text-muted-foreground">{e.text}</span>}</span>
+              <span className="tnum text-sm text-muted-foreground">{fmtDate(e.at)}</span>
+            </button></li>
+          ))}
+        </ol>
+      ) : <Empty text="لا يوجد شيء في سجل هذا الحيوان بعد" testid="animal-timeline-empty" />)}
 
       {tab === "visits" && (mine.visits.length ? (
         <ol className="relative space-y-4 border-s-2 border-primary/20 ps-6" data-testid="animal-visits-timeline">

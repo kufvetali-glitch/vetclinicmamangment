@@ -16,7 +16,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="grid min-h-dvh lg:grid-cols-[1fr_1.1fr]">
       <div className="flex flex-col items-center justify-center p-6">{children}</div>
-      <div className="relative hidden overflow-hidden bg-sidebar p-12 text-white lg:flex lg:flex-col lg:justify-between">
+      <div className="relative hidden overflow-hidden bg-[#16203A] p-12 text-white lg:flex lg:flex-col lg:justify-between">
         <div className="pointer-events-none absolute -left-24 -top-24 size-96 rounded-full bg-primary/40 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-32 right-0 size-96 rounded-full bg-sky-500/20 blur-3xl" />
         <div className="relative flex items-center gap-3">
@@ -29,10 +29,10 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         <div className="relative space-y-6">
           <h2 className="font-heading text-4xl font-semibold leading-tight">ملف طبي كامل لكل حيوان،<br />حتى بدون إنترنت.</h2>
           <ul className="space-y-4 text-slate-300">
-            <li className="flex items-center gap-3"><HeartPulse className="size-5 text-teal-300" />الزيارات، التشخيص، الوصفات والمتابعة</li>
-            <li className="flex items-center gap-3"><Syringe className="size-5 text-teal-300" />جدولة اللقاحات وتنبيهات المواعيد</li>
-            <li className="flex items-center gap-3"><CloudOff className="size-5 text-teal-300" />يعمل دون اتصال ويزامن تلقائياً عند عودة الشبكة</li>
-            <li className="flex items-center gap-3"><ShieldCheck className="size-5 text-teal-300" />بيانات كل عيادة معزولة تماماً مع صلاحيات للموظفين</li>
+            <li className="flex items-center gap-3"><HeartPulse className="size-5 text-[#FFC83D]" />الزيارات، التشخيص، الوصفات والمتابعة</li>
+            <li className="flex items-center gap-3"><Syringe className="size-5 text-[#FFC83D]" />جدولة اللقاحات وتنبيهات المواعيد</li>
+            <li className="flex items-center gap-3"><CloudOff className="size-5 text-[#FFC83D]" />يعمل دون اتصال ويزامن تلقائياً عند عودة الشبكة</li>
+            <li className="flex items-center gap-3"><ShieldCheck className="size-5 text-[#FFC83D]" />بيانات كل عيادة معزولة تماماً مع صلاحيات للموظفين</li>
           </ul>
         </div>
         <p className="relative text-xs text-slate-500">© إدارة العيادة البيطرية الذكي</p>
@@ -52,9 +52,9 @@ export function AuthSwitch({ mode }: { mode: "sign-in" | "sign-up" }) {
       <div className="mt-3 flex gap-1 rounded-xl bg-muted p-1">{tab("sign-in", "تسجيل الدخول")}{tab("sign-up", "إنشاء حساب جديد")}</div>
       {mode === "sign-up" ? (
         <ol className="mt-3 grid gap-1 text-xs text-muted-foreground" data-testid="auth-signup-steps">
-          <li className="flex items-center gap-2"><span className="grid size-5 place-items-center rounded-full bg-primary/10 text-[11px] font-bold text-primary">1</span>أدخل اسمك وبريدك وكلمة مرور قوية (8 أحرف على الأقل)</li>
-          <li className="flex items-center gap-2"><span className="grid size-5 place-items-center rounded-full bg-primary/10 text-[11px] font-bold text-primary">2</span>أكّد بريدك برمز يصلك مرة واحدة فقط عند إنشاء الحساب</li>
-          <li className="flex items-center gap-2"><span className="grid size-5 place-items-center rounded-full bg-primary/10 text-[11px] font-bold text-primary">3</span>أكمل بيانات عيادتك وابدأ العمل</li>
+          <li className="flex items-center gap-2"><span className="grid size-5 place-items-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">1</span>أدخل اسمك وبريدك وكلمة مرور قوية (8 أحرف على الأقل)</li>
+          <li className="flex items-center gap-2"><span className="grid size-5 place-items-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">2</span>أكّد بريدك برمز يصلك مرة واحدة فقط عند إنشاء الحساب</li>
+          <li className="flex items-center gap-2"><span className="grid size-5 place-items-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">3</span>أكمل بيانات عيادتك وابدأ العمل</li>
         </ol>
       ) : (
         <p className="mt-3 flex items-start gap-1.5 text-xs text-muted-foreground" data-testid="auth-forgot-hint"><KeyRound className="mt-0.5 size-3.5 shrink-0" />نسيت كلمة المرور؟ أدخل بريدك واضغط «متابعة» ثم اختر «هل نسيت كلمة المرور؟» ليصلك رمز لتعيين كلمة مرور جديدة.</p>

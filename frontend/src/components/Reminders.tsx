@@ -13,16 +13,16 @@ import type { CalendarStatus, CalendarSyncOut, ReminderLog, ReminderRunOut, Remi
 
 const DAYS: { d: number; label: string }[] = [{ d: 7, label: "قبل أسبوع" }, { d: 3, label: "قبل 3 أيام" }, { d: 1, label: "قبل يوم" }];
 const STATUS: Record<ReminderLog["status"], [string, string]> = {
-  sent: ["أُرسل", "border-emerald-200 bg-emerald-50 text-emerald-700"],
-  failed: ["فشل", "border-rose-200 bg-rose-50 text-rose-700"],
-  pending: ["قيد الإرسال", "border-amber-200 bg-amber-50 text-amber-800"],
+  sent: ["أُرسل", "border-emerald-400 bg-emerald-200 text-emerald-950"],
+  failed: ["فشل", "border-rose-400 bg-rose-200 text-rose-950"],
+  pending: ["قيد الإرسال", "border-amber-400 bg-amber-200 text-amber-950"],
 };
 
 const RESP: Record<ReminderLog["response"], [string, string]> = {
   none: ["لم يرد بعد", "bg-muted"],
-  confirmed: ["أكّد الحضور", "border-emerald-200 bg-emerald-50 text-emerald-700"],
-  declined: ["اعتذر", "border-rose-200 bg-rose-50 text-rose-700"],
-  reschedule: ["يطلب موعداً آخر", "border-sky-200 bg-sky-50 text-sky-700"],
+  confirmed: ["أكّد الحضور", "border-emerald-400 bg-emerald-200 text-emerald-950"],
+  declined: ["اعتذر", "border-rose-400 bg-rose-200 text-rose-950"],
+  reschedule: ["يطلب موعداً آخر", "border-sky-400 bg-sky-200 text-sky-950"],
 };
 
 export default function RemindersPanel() {
@@ -70,7 +70,7 @@ export default function RemindersPanel() {
             <div className="flex flex-wrap gap-4">
               <label className="flex items-center gap-2 text-sm"><Checkbox checked={cfg.email} disabled={!cfg.enabled} onCheckedChange={(c: boolean) => setDraft({ ...cfg, email: c })} data-testid="reminders-channel-email" />البريد الإلكتروني</label>
               <label className="flex items-center gap-2 text-sm"><Checkbox checked={cfg.whatsapp} disabled={!cfg.enabled} onCheckedChange={(c: boolean) => setDraft({ ...cfg, whatsapp: c })} data-testid="reminders-channel-whatsapp" />واتساب تلقائي</label>
-              <Pill testid="reminders-whatsapp-status" className={cfg.whatsapp_ready ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-amber-200 bg-amber-50 text-amber-800"}>
+              <Pill testid="reminders-whatsapp-status" className={cfg.whatsapp_ready ? "border-emerald-400 bg-emerald-200 text-emerald-950" : "border-amber-400 bg-amber-200 text-amber-950"}>
                 {cfg.whatsapp_ready ? "حساب واتساب للأعمال مربوط" : "واتساب غير مربوط بعد — لن تُرسل رسائل واتساب"}</Pill>
             </div>
           </div>
@@ -85,7 +85,7 @@ export default function RemindersPanel() {
       <Panel title={<span className="flex items-center gap-1.5"><CalendarDays className="size-4 text-primary" />مزامنة تقويم Google</span>} testid="settings-calendar-panel">
         <p className="mb-3 text-sm text-muted-foreground">تُضاف مواعيد اللقاحات والمراجعات القادمة كأحداث يوم كامل في تقويم Google المربوط، وتُحدَّث تلقائياً كل يوم مع التذكيرات دون تكرار.</p>
         <div className="flex flex-wrap items-center gap-2">
-          <Pill testid="calendar-status" className={cal.data?.enabled_here ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-amber-200 bg-amber-50 text-amber-800"}>
+          <Pill testid="calendar-status" className={cal.data?.enabled_here ? "border-emerald-400 bg-emerald-200 text-emerald-950" : "border-amber-400 bg-amber-200 text-amber-950"}>
             {!cal.data ? "جارٍ التحميل…" : !cal.data.connected ? "تقويم Google غير مربوط" : cal.data.claimed_elsewhere ? "التقويم المربوط مخصص لعيادة أخرى" : cal.data.enabled_here ? "المزامنة مفعّلة" : "التقويم مربوط — المزامنة غير مفعّلة بعد"}
           </Pill>
           {cal.data?.last_sync && <span className="text-xs text-muted-foreground" data-testid="calendar-last-sync">آخر مزامنة: {fmtDateTime(cal.data.last_sync)} · {cal.data.synced} موعد</span>}

@@ -55,7 +55,7 @@ export default function SyncCenter() {
                 <span className="min-w-0"><span className="font-medium">{o.label ?? COLLECTION_LABEL[o.collection]}</span> <span className="text-xs text-muted-foreground">{o.op === "delete" ? "حذف" : "حفظ"} · {fmtDateTime(o.created_at)}</span>
                   {o.error && <span className="block text-xs text-rose-600">{o.error}</span>}</span>
                 <span className="flex shrink-0 items-center gap-1">
-                  <Pill className={o.status === "failed" ? "border-rose-200 bg-rose-50 text-rose-700" : "border-amber-200 bg-amber-50 text-amber-800"}>{o.status === "failed" ? `فشل (${o.attempts})` : "بالانتظار"}</Pill>
+                  <Pill className={o.status === "failed" ? "border-rose-400 bg-rose-200 text-rose-950" : "border-amber-400 bg-amber-200 text-amber-950"}>{o.status === "failed" ? `فشل (${o.attempts})` : "بالانتظار"}</Pill>
                   {o.status === "failed" && <Button size="icon-sm" variant="ghost" onClick={() => retryItem(o)} aria-label="إعادة" data-testid="sync-retry-item"><RotateCcw className="size-3.5" /></Button>}
                   {o.status === "failed" && <Button size="icon-sm" variant="ghost" aria-label="تجاهل" data-testid="sync-discard-item" onClick={() => confirm("تجاهل هذا التغيير نهائياً واستعادة نسخة الخادم؟") && discardItem(o)}><Trash2 className="size-3.5 text-destructive" /></Button>}
                 </span>

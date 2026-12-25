@@ -51,7 +51,7 @@ export default function CardDesigner() {
             <div className="grid grid-cols-2 gap-1.5">
               {(Object.keys(CARD_SIZES) as CardSize[]).map((k) => (
                 <button key={k} type="button" onClick={() => { setSize(k); setSel(null); }} data-testid={`card-size-${k}`}
-                  className={cn("rounded-lg border px-2 py-1.5 text-start transition-colors", size === k ? "border-primary bg-primary/10 font-semibold text-primary" : "hover:bg-muted")}>
+                  className={cn("rounded-lg border px-2 py-1.5 text-start transition-colors", size === k ? "border-primary bg-primary font-semibold text-primary-foreground" : "hover:bg-muted")}>
                   {CARD_SIZES[k].label}<span className="block text-[11px] font-normal text-muted-foreground">{CARD_SIZES[k].hint}</span>
                 </button>
               ))}
@@ -61,7 +61,7 @@ export default function CardDesigner() {
             <p className="mb-1.5 text-xs font-semibold text-muted-foreground">القالب</p>
             <div className="flex gap-1.5">{TEMPLATES.map((t) => (
               <button key={t.id} type="button" onClick={() => set({ template: t.id })} data-testid={`card-template-${t.id}`}
-                className={cn("flex-1 rounded-lg border px-2 py-1.5 transition-colors", design.template === t.id ? "border-primary bg-primary/10 font-semibold text-primary" : "hover:bg-muted")}>{t.label}</button>
+                className={cn("flex-1 rounded-lg border px-2 py-1.5 transition-colors", design.template === t.id ? "border-primary bg-primary font-semibold text-primary-foreground" : "hover:bg-muted")}>{t.label}</button>
             ))}</div>
           </div>
           <div className="grid grid-cols-2 gap-2">

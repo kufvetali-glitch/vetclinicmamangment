@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { useLook } from "@/lib/look";
 import RemindersPanel from "@/components/Reminders";
 import CardDesigner from "@/components/CardDesigner";
 import ExpiryPanel from "@/components/ExpiryPanel";
@@ -36,6 +38,7 @@ function ImagePick({ value, onChange, testid, label }: { value: string; onChange
 export default function Settings() {
   const { me, can, has, offline, openAccount } = useSession();
   const [tab, setTab] = useState<Tab>(() => (new URLSearchParams(window.location.search).get("tab") as Tab) || "profile");
+  const { manager } = useLook();
   const m = me.member!;
   const [profile, setProfile] = useState({ first_name: m.first_name, second_name: m.second_name, surname: m.surname, phone: m.phone, avatar: m.avatar });
   const c = me.clinic!;
@@ -88,7 +91,7 @@ export default function Settings() {
         <nav className="flex gap-1 overflow-x-auto lg:flex-col">
           {tabs.filter((t) => !t.hidden).map((t) => (
             <button key={t.id} type="button" onClick={() => setTab(t.id)} data-testid={`settings-tab-${t.id}`}
-              className={cn("flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm transition-colors", tab === t.id ? "bg-primary/10 font-semibold text-primary" : "hover:bg-muted")}>{t.icon}{t.label}</button>
+              className={cn("flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm transition-colors", tab === t.id ? "bg-primary font-semibold text-primary-foreground" : "hover:bg-muted")}>{t.icon}{t.label}</button>
           ))}
         </nav>
         <div>
@@ -126,8 +129,8 @@ export default function Settings() {
           {tab === "appearance" && (
             <Panel title="المظهر والتخصيص (لحسابك)" testid="settings-appearance-panel">
               <div className="grid gap-4 sm:grid-cols-3">
-                {(["primary", "secondary", "background"] as const).map((k) => (
-                  <div key={k} className="grid gap-1.5"><Label className="text-xs">{k === "primary" ? "اللون الأساسي" : k === "secondary" ? "اللون الثانوي" : "لون الخلفية"}</Label>
+                {(["secondary", "background"] as const).map((k) => (
+                  <div key={k} className="grid gap-1.5"><Label className="text-xs">{k === "secondary" ? "اللون الثانوي" : "لون الخلفية"}</Label>
                     <div className="flex items-center gap-2"><input type="color" className="size-9 cursor-pointer rounded border" value={prefs[k]} onChange={(e) => { const n = { ...prefs, [k]: e.target.value }; setPrefs(n); applyPrefs(n); }} data-testid={`prefs-${k}`} /><span className="font-mono text-xs">{prefs[k]}</span></div></div>
                 ))}
                 <div className="grid gap-1.5"><Label className="text-xs">الوضع</Label><select className="field" value={prefs.dark ? "dark" : "light"} onChange={(e) => { const n = { ...prefs, dark: e.target.value === "dark" }; setPrefs(n); applyPrefs(n); }} data-testid="prefs-dark"><option value="light">فاتح</option><option value="dark">داكن</option></select></div>
@@ -135,6 +138,7 @@ export default function Settings() {
                 <div className="grid gap-1.5"><Label className="text-xs">لوحة التحكم</Label><select className="field" value={prefs.dashboard} onChange={(e) => setPrefs((s) => ({ ...s, dashboard: e.target.value as Prefs["dashboard"] }))} data-testid="prefs-dashboard"><option value="detailed">تفصيلية</option><option value="compact">مختصرة</option></select></div>
                 <div className="grid gap-1.5 sm:col-span-3"><Label className="text-xs">اسم العرض للعيادة في القائمة</Label><Input value={prefs.display_name ?? ""} placeholder={c.name} onChange={(e) => setPrefs((s) => ({ ...s, display_name: e.target.value }))} data-testid="prefs-display-name" /></div>
               </div>
+              <p className="mt-4 text-sm text-muted-foreground">ألوان القوائم والأزرار موحّدة لكل العيادة{manager ? <>، وتغيّرها من <Link to="/manager" className="font-medium text-primary hover:underline">لوحة المدير</Link>.</> : " ويغيّرها المدير."}</p>
               <div className="mt-4 flex gap-2">
                 <Button onClick={saveLook} disabled={busy} data-testid="prefs-save">حفظ المظهر</Button>
                 <Button variant="outline" onClick={() => { const n = { ...DEFAULT_PREFS, pinned: prefs.pinned }; setPrefs(n); applyPrefs(n); }} data-testid="prefs-reset">الافتراضي</Button>

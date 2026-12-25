@@ -1,3 +1,4 @@
+import { STAGE_LABEL } from "./stage";
 import type { FieldDef } from "@/components/kit";
 import { ANIMAL_STATUS, CASE_STATUS, EXPENSE_CAT, GOVERNORATES, PRODUCT_CAT, ROUTES_ADMIN, SEX, SPECIES } from "./format";
 
@@ -45,6 +46,7 @@ export const VISIT_FIELDS: FieldDef[] = [
   { name: "notes", label: "ملاحظات الطبيب", type: "textarea", full: true },
   { name: "follow_up", label: "موعد المراجعة القادمة", type: "date" },
   { name: "case_status", label: "حالة الحالة المرضية", type: "select", options: CASE_STATUS },
+  { name: "stage", label: "مرحلة الزيارة اليوم", type: "select", options: STAGE_LABEL },
 ];
 
 export const VACCINE_FIELDS: FieldDef[] = [

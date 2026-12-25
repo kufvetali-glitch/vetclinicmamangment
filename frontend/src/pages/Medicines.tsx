@@ -16,8 +16,8 @@ import type { Rec } from "@/lib/types";
 type Status = "expired" | "soon" | "ok" | "none";
 const STATUS: Record<Status, string> = { expired: "منتهي الصلاحية", soon: "قريب الانتهاء", ok: "صالح", none: "بدون تاريخ" };
 const STATUS_CLS: Record<Status, string> = {
-  expired: "border-rose-200 bg-rose-50 text-rose-700", soon: "border-amber-200 bg-amber-50 text-amber-800",
-  ok: "border-emerald-200 bg-emerald-50 text-emerald-700", none: "bg-muted text-muted-foreground",
+  expired: "border-rose-400 bg-rose-200 text-rose-950", soon: "border-amber-400 bg-amber-200 text-amber-950",
+  ok: "border-emerald-400 bg-emerald-200 text-emerald-950", none: "bg-muted text-muted-foreground",
 };
 const MED_FIELDS = PRODUCT_FIELDS.map((f) => (f.name === "category" ? { ...f, options: { medicine: PRODUCT_CAT.medicine, vaccine: PRODUCT_CAT.vaccine } } : f));
 

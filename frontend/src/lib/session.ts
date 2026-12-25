@@ -40,16 +40,13 @@ export function clearSession() {
 }
 
 export const DEFAULT_PREFS: Required<Omit<Prefs, "pinned" | "display_name">> = {
-  primary: "#0F766E", secondary: "#0284C7", background: "#F8FAFC", dark: false, sidebar: "full", dashboard: "detailed",
+  secondary: "#0284C7", background: "#F3F5FA", dark: false, sidebar: "full", dashboard: "detailed",
 };
+/** Personal display settings. The main colour is not one of them: it belongs to the clinic (lib/look.ts). */
 export function applyPrefs(p: Prefs | undefined) {
   const r = document.documentElement;
   const v = { ...DEFAULT_PREFS, ...(p ?? {}) };
   r.classList.toggle("dark", !!v.dark);
-  r.style.setProperty("--primary", v.primary);
-  r.style.setProperty("--ring", v.primary);
-  r.style.setProperty("--sidebar-primary", v.primary);
-  r.style.setProperty("--chart-1", v.primary);
   r.style.setProperty("--brand2", v.secondary);
   r.style.setProperty("--chart-2", v.secondary);
   if (v.dark) r.style.removeProperty("--background");

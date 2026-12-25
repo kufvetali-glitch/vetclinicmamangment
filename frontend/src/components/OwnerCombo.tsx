@@ -106,7 +106,7 @@ export function OwnerCombo({ value, onChange, testid }: { value: unknown; onChan
 
   if (picked) {
     return (
-      <div className="flex items-center gap-2 rounded-md border border-primary/40 bg-primary/5 px-3 py-1.5 text-sm" data-testid={`${testid}-picked`}>
+      <div className="flex items-center gap-2 rounded-md border border-primary/40 bg-primary/15 px-3 py-1.5 text-sm" data-testid={`${testid}-picked`}>
         <UserRound className="size-4 shrink-0 text-primary" />
         <span className="min-w-0 flex-1 truncate">
           <span className="font-medium">{picked.full_name}</span>
@@ -148,7 +148,7 @@ export function OwnerCombo({ value, onChange, testid }: { value: unknown; onChan
         <p className="text-xs text-amber-600">يوجد {exact.length} مربين بهذا الاسم — اختر الصحيح من القائمة.</p>
       )}
       {showNew && (
-        <div className="grid gap-1.5 rounded-md border border-dashed border-primary/40 bg-primary/5 p-2" data-testid={`${testid}-new`}>
+        <div className="grid gap-1.5 rounded-md border border-dashed border-primary/40 bg-primary/15 p-2" data-testid={`${testid}-new`}>
           <p className="flex items-center gap-1.5 text-xs font-medium text-primary"><UserPlus className="size-3.5" />مربي جديد — سيُسجَّل تلقائياً عند الحفظ</p>
           <div className="relative">
             <Phone className="pointer-events-none absolute inset-y-0 left-2.5 my-auto size-3.5 text-muted-foreground" />

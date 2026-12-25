@@ -43,7 +43,7 @@ export default function ExpiryPanel() {
         <span className="text-sm">يوماً</span>
         {[30, 60, 90].map((n) => (
           <button key={n} type="button" disabled={!editable} onClick={() => setV((s) => ({ ...s, days: n }))} data-testid={`expiry-days-${n}`}
-            className={cn("rounded-full border px-3 py-1 text-xs transition-colors", v.days === n ? "border-primary bg-primary/10 text-primary" : "hover:bg-muted")}>{n} يوماً</button>
+            className={cn("rounded-full border px-3 py-1 text-xs transition-colors", v.days === n ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted")}>{n} يوماً</button>
         ))}
       </div>
       <label className="mt-3 flex items-center gap-2 text-sm"><Checkbox checked={v.email} disabled={!editable} onCheckedChange={(c: boolean) => setV((s) => ({ ...s, email: c }))} data-testid="expiry-email" />بريد يومي لمالك العيادة</label>
@@ -57,7 +57,7 @@ export default function ExpiryPanel() {
         <p className="mb-1 flex items-center gap-1.5 font-semibold"><Sheet className="size-4 text-emerald-600" />تقرير Google Sheets اليومي</p>
         <p className="mb-3 text-sm text-muted-foreground">جدول في حسابك على Google: ورقة «الحالة الحالية» تُحدَّث كل صباح، وورقة «السجل اليومي» تضيف صفاً ملخصاً لكل يوم. شارك الجدول مع المحاسب من Google Sheets.</p>
         <div className="flex flex-wrap items-center gap-2">
-          <Pill testid="sheets-status" className={sh.data?.enabled_here ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-amber-200 bg-amber-50 text-amber-800"}>
+          <Pill testid="sheets-status" className={sh.data?.enabled_here ? "border-emerald-400 bg-emerald-200 text-emerald-950" : "border-amber-400 bg-amber-200 text-amber-950"}>
             {!sh.data ? "جارٍ التحميل…" : !sh.data.connected ? "Google Sheets غير مربوط" : sh.data.claimed_elsewhere ? "الحساب المربوط مخصص لعيادة أخرى" : sh.data.enabled_here ? "التقرير اليومي مفعّل" : "مربوط — لم يُنشأ الجدول بعد"}
           </Pill>
           {sh.data?.last_sync && <span className="text-xs text-muted-foreground" data-testid="sheets-last-sync">آخر تحديث: {fmtDateTime(sh.data.last_sync)} · {sh.data.last_rows} صنف</span>}
