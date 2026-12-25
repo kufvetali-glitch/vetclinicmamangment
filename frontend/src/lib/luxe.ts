@@ -42,7 +42,7 @@ export const DEFAULT_PAGES: Record<LuxePageKey, LuxePage> = {
   ] },
 };
 export const DEFAULT_TABLES: LuxeTable[] = [
-  { id: "vaccines", title: "سجل اللقاحات", title_en: "Vaccinations", source: "vaccines", fill: true, pages: 6, rows: 3, cols: [
+  { id: "vaccines", title: "سجل اللقاحات", title_en: "Vaccinations", source: "vaccines", fill: true, ltr: true, pages: 6, rows: 3, cols: [
     col("given_date", "التاريخ", "Date", 17), col("label", "ليبل اللقاح", "Vaccine label", 36), col("next_due", "الجرعة القادمة", "Next dose", 17), col("vet_name", "توقيع الطبيب", "Vet signature", 30)] },
 ];
 export const DEFAULT_LUXE: LuxeDesign = {

@@ -142,13 +142,13 @@ export function LuxeFreePage({ design: d, k, data, style, editor }: { design: Lu
 const DATES = ["given_date", "next_due", "visit_at", "follow_up"];
 function Cell({ k, rec }: { k: string; rec?: Rec }) {
   if (!rec || !k) return null;
-  if (k === "label") return <><b className="leading-tight">{rec.vaccine_name}</b><span className="leading-tight opacity-70" dir="auto" style={{ fontSize: "0.82em", textAlign: "right" }}>{[rec.manufacturer, rec.batch].filter(Boolean).join(" · ")}</span></>;
+  if (k === "label") return <><b className="leading-tight"><bdi>{rec.vaccine_name}</bdi></b><span className="leading-tight opacity-70" style={{ fontSize: "0.82em" }}>{[rec.manufacturer, rec.batch].filter(Boolean).join(" · ")}</span></>;
   const v = rec[k];
   if (v === null || v === undefined || v === "") return null;
   if (DATES.includes(k)) return <span className="tnum m-auto whitespace-nowrap" dir="ltr">{fmtDate(String(v))}</span>;
   if (k === "weight") return <span className="m-auto whitespace-nowrap">{v} كغ</span>;
   if (k === "temperature") return <span className="m-auto whitespace-nowrap" dir="ltr">{v}°</span>;
-  return <span className="leading-tight">{String(v)}</span>;
+  return <span className="leading-tight"><bdi>{String(v)}</bdi></span>;
 }
 
 /** One ruled page. Wide tables are laid out on the page turned a quarter, so they keep the page's long side. */
@@ -160,7 +160,7 @@ export function LuxeTablePage({ design: d, table: t, n, no, data, upright, style
   const grid: CSSProperties = { display: "grid", gridTemplateColumns: t.cols.map((c) => `minmax(0, ${c.w}fr)`).join(" ") };
   const fs = (wide ? 2.6 : 2.9) * d.scale;
   const inner = (
-    <div dir="rtl" className="flex size-full flex-col overflow-hidden" style={{ containerType: "inline-size" }}>
+    <div dir={t.ltr ? "ltr" : "rtl"} className="flex size-full flex-col overflow-hidden" style={{ containerType: "inline-size" }}>
       <div className="flex min-h-0 flex-1 flex-col" style={{ padding: "3.4cqw 4cqw 2.4cqw", fontSize: `${fs}cqw`, fontFamily: BODY, gap: "1.6cqw" }}>
         <div className="flex shrink-0 items-end justify-between gap-[3%]">
           <span className="shrink-0 leading-none" style={{ fontWeight: 700, fontSize: "1.75em", color: d.primary }}>{t.title}</span>

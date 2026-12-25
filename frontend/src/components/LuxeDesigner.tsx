@@ -85,7 +85,7 @@ export function LuxeEditorPanel({ value, clinic, view, onView, sel, onSel, onCha
           {PAGES.filter(([k]) => !(d.hide as string[]).includes(k)).map(([k, l]) => <button key={k} type="button" className={choice(view === k)} onClick={() => { onView(k); onSel(null); }} data-testid={`luxe-view-${k}`}>{l}</button>)}
           {d.tables.map((t) => <button key={t.id} type="button" className={choice(table === t)} onClick={() => onView(`t:${t.id}`)} data-testid={`luxe-view-${t.id}`}>{t.title || "قائمة"}<span className="block text-[11px] font-normal opacity-80">{t.pages} صفحات</span></button>)}
           {d.tables.length < 8 && <button type="button" className={cn(choice(false), "flex items-center gap-1 border-dashed")} data-testid="luxe-table-add"
-            onClick={() => { const t: LuxeTable = { id: newId(), title: "قائمة جديدة", title_en: "", source: "blank", fill: true, pages: 1, rows: 5, cols: [{ key: "", label: "التاريخ", label_en: "Date", w: 20 }, { key: "", label: "التفاصيل", label_en: "Details", w: 50 }, { key: "", label: "التوقيع", label_en: "Signature", w: 30 }] }; set({ tables: [...d.tables, t] }); onView(`t:${t.id}`); }}><Plus className="size-4" />قائمة جديدة</button>}
+            onClick={() => { const t: LuxeTable = { id: newId(), title: "قائمة جديدة", title_en: "", source: "blank", fill: true, ltr: true, pages: 1, rows: 5, cols: [{ key: "", label: "التاريخ", label_en: "Date", w: 20 }, { key: "", label: "التفاصيل", label_en: "Details", w: 50 }, { key: "", label: "التوقيع", label_en: "Signature", w: 30 }] }; set({ tables: [...d.tables, t] }); onView(`t:${t.id}`); }}><Plus className="size-4" />قائمة جديدة</button>}
         </div>
       </div>
       {table ? <TableEditor key={table.id} d={d} t={table} set={set} onView={onView} /> : !view.startsWith("t:") && <PageEditor d={d} k={view as LuxePageKey} sel={sel} onSel={onSel} set={set} />}
@@ -109,6 +109,7 @@ function TableEditor({ d, t, set, onView }: { d: LuxeDesign; t: LuxeTable; set: 
         onChange={(e) => { const source = e.target.value as LuxeTable["source"], keys = SOURCES[source].cols.map((c) => c[0]); edit({ source, cols: t.cols.map((c) => (keys.includes(c.key) ? c : { ...c, key: "" })) }); }}>
         {Object.entries(SOURCES).map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}</select></Label>
       {t.source !== "blank" && <label className="flex items-center gap-2"><Checkbox checked={t.fill} onCheckedChange={(c: boolean) => edit({ fill: c })} data-testid="luxe-table-fill" />طباعة السجلات الموجودة</label>}
+      <label className="flex items-center gap-2"><Checkbox checked={t.ltr} onCheckedChange={(c: boolean) => edit({ ltr: c })} data-testid="luxe-table-ltr" />الخانات من اليسار إلى اليمين</label>
       <RangeField label={`عدد الصفحات (${t.pages})`} min={1} max={20} value={t.pages} onChange={(pages) => edit({ pages })} testid="luxe-table-pages" />
       <RangeField label={`عدد الصفوف في الصفحة (${t.rows})`} min={1} max={14} value={t.rows} onChange={(rows) => edit({ rows })} testid="luxe-table-rows" />
       <p className="text-xs font-semibold text-muted-foreground">الخانات</p>

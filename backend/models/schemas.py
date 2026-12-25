@@ -150,6 +150,7 @@ class LuxeTable(BaseModel):
     title_en: str = Field(default="", max_length=60)
     source: Literal["vaccines", "visits", "blank"] = "blank"
     fill: bool = True
+    ltr: bool = False  # columns run from left to right
     pages: int = Field(default=4, ge=1, le=20)
     rows: int = Field(default=4, ge=1, le=14)
     cols: list[LuxeCol] = Field(default=[], max_length=10)
