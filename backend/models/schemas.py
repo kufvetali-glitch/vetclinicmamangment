@@ -126,6 +126,7 @@ class LuxeTable(BaseModel):
     source: Literal["vaccines", "visits", "blank"] = "blank"
     fill: bool = True
     ltr: bool = False  # columns run from left to right
+    heading: bool = False  # print the title above the table; it always names the list in the designer
     pages: int = Field(default=4, ge=1, le=20)
     rows: int = Field(default=4, ge=1, le=14)
     cols: list[LuxeCol] = Field(default=[], max_length=10)

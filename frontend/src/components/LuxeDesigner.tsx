@@ -105,6 +105,7 @@ function TableEditor({ d, t, set, onView }: { d: LuxeDesign; t: LuxeTable; set: 
         <Button variant="ghost" size="icon-sm" disabled={d.tables.length === 1} aria-label="حذف القائمة" data-testid="luxe-table-remove" onClick={() => { set({ tables: d.tables.filter((x) => x !== t) }); onView("cover"); }}><Trash2 className="size-4" /></Button></div>
       <Label className="grid gap-1 text-xs">العنوان<Input maxLength={60} value={t.title} onChange={(e) => edit({ title: e.target.value })} data-testid="luxe-table-title" /></Label>
       <Label className="grid gap-1 text-xs">العنوان بالإنجليزي<Input dir="ltr" maxLength={60} value={t.title_en} onChange={(e) => edit({ title_en: e.target.value })} data-testid="luxe-table-title-en" /></Label>
+      <label className="flex items-center gap-2"><Checkbox checked={!!t.heading} onCheckedChange={(c: boolean) => edit({ heading: c })} data-testid="luxe-table-heading" />طباعة العنوان فوق الجدول</label>
       <Label className="grid gap-1 text-xs">تُملأ من<select className="field" value={t.source} data-testid="luxe-table-source"
         onChange={(e) => { const source = e.target.value as LuxeTable["source"], keys = SOURCES[source].cols.map((c) => c[0]); edit({ source, cols: t.cols.map((c) => (keys.includes(c.key) ? c : { ...c, key: "" })) }); }}>
         {Object.entries(SOURCES).map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}</select></Label>

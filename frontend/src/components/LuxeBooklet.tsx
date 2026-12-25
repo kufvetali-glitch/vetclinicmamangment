@@ -162,11 +162,11 @@ export function LuxeTablePage({ design: d, table: t, n, no, data, upright, style
   const inner = (
     <div dir={t.ltr ? "ltr" : "rtl"} className="flex size-full flex-col overflow-hidden" style={{ containerType: "inline-size" }}>
       <div className="flex min-h-0 flex-1 flex-col" style={{ padding: "3.4cqw 4cqw 2.4cqw", fontSize: `${fs}cqw`, fontFamily: BODY, gap: "1.6cqw" }}>
-        <div className="flex shrink-0 items-end justify-between gap-[3%]">
-          <span className="shrink-0 leading-none" style={{ fontWeight: 700, fontSize: "1.75em", color: d.primary }}>{t.title}</span>
+        {(t.heading || d.plumage) && <div className="flex shrink-0 items-end justify-between gap-[3%]">
+          {t.heading && <span className="shrink-0 leading-none" style={{ fontWeight: 700, fontSize: "1.75em", color: d.primary }}>{t.title}</span>}
           {d.plumage && <span className="min-w-0 flex-1 self-center" style={{ height: "3.1cqw" }}><Plumage color={d.accent} ratio={0.055} fade={false} /></span>}
-          {d.english && <span dir="ltr" className="shrink-0 leading-none" style={{ fontWeight: 700, fontSize: "1.35em", color: d.accent }}>{t.title_en}</span>}
-        </div>
+          {t.heading && d.english && <span dir="ltr" className="shrink-0 leading-none" style={{ fontWeight: 700, fontSize: "1.35em", color: d.accent }}>{t.title_en}</span>}
+        </div>}
         <div className="flex min-h-0 flex-1 flex-col" style={{ borderTop: line, borderInlineStart: line }}>
           <div className="shrink-0" style={{ ...grid, background: d.head_bg || d.primary, color: d.head_color || "#ffffff" }}>
             {t.cols.map((c, i) => (

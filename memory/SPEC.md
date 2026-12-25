@@ -114,7 +114,7 @@ APK not buildable in this pod (aarch64; Android aapt2 is x86_64-only).
   vaccine tables only, English cover (dog); clinic page, animal page and other tables are off until added. The covers share the outer sheet. `/print/luxe/:animalId`, or `/print/luxe/blank` for an empty one.
   Tables are turned a quarter so they run along the page's long side. Design in `clinic.vaccine_card.luxe`; missing pages/tables use the defaults
   in `lib/luxe.ts`; it is never sent to the public QR endpoints.
-  The clinic page shows the clinic's own picture as its logo unless one is uploaded for the booklet (`luxe.logo`). A folded booklet gets extra pages of its first table up to a multiple of four.
+  The clinic page shows the clinic's own picture as its logo unless one is uploaded for the booklet (`luxe.logo`). A folded booklet gets extra pages of its first table up to a multiple of four. A table's title only names it in the designer unless `heading` is on.
 - Bank-card size is a two-faced animal ID: face = information only, back = the QR only, which opens the public information and vaccine record (layouts `idfront` / `idback`; `/print/vaxcard/:id?size=card|cardA4`, also `/print/card/:id`; sheets use the front).
 - Every printed QR opens `/p/:token`, no login. Tokens: POST `/api/animals/shares {ids}` (`lib/share.ts`, cached on the device for offline printing).
   Without a token the QR is left out, a warning shows and auto-print is held.

@@ -99,7 +99,7 @@ export interface LuxeEl {
 }
 export interface LuxePage { bg: string; els: LuxeEl[] }
 export interface LuxeCol { key: string; label: string; label_en: string; w: number }
-export interface LuxeTable { id: string; title: string; title_en: string; source: "vaccines" | "visits" | "blank"; fill: boolean; ltr: boolean; pages: number; rows: number; cols: LuxeCol[] }
+export interface LuxeTable { id: string; title: string; title_en: string; source: "vaccines" | "visits" | "blank"; fill: boolean; ltr: boolean; heading?: boolean; pages: number; rows: number; cols: LuxeCol[] }
 export type LuxePageKey = "cover" | "clinic" | "animal" | "cover_en";
 export type LuxeClinicKey = "name" | "name_en" | "address" | "address_en" | "phone" | "whatsapp" | "facebook" | "instagram";
 /** Bilingual vaccine booklet; a missing page or an empty table list means the app's default. */
