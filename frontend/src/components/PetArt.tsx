@@ -70,10 +70,10 @@ const mirror = (points: string) => points.split(" ").map((p) => { const [x, y] =
 // a hairline of the same colour closes the seam between neighbouring facets
 const Poly = ({ p, c }: { p: string; c: string }) => <polygon points={p} fill={c} stroke={c} strokeWidth="0.7" strokeLinejoin="round" />;
 
-export function PetArt({ pet, palette }: { pet: "cat" | "dog"; palette: string[] }) {
+export function PetArt({ pet, palette, fit = "xMidYMax slice" }: { pet: "cat" | "dog"; palette: string[]; fit?: string }) {
   const a = PETS[pet], c = PET_PALETTE.map((x, i) => palette[i] || x), dark = shade(c[0], -0.45);
   return (
-    <svg viewBox="0 0 400 427" preserveAspectRatio="xMidYMax slice" className="size-full" aria-hidden>
+    <svg viewBox="0 0 400 427" preserveAspectRatio={fit} className="size-full" aria-hidden>
       {BACK.map(([p, i]) => <polygon key={p} points={p} fill={c[i]} opacity="0.28" />)}
       {a.facets.map(([p, l, ls, r, rs]) => <g key={p}><Poly p={p} c={shade(c[l], ls)} /><Poly p={mirror(p)} c={shade(c[r], rs)} /></g>)}
       <Poly p={a.eye} c={shade(c[a.iris[0]], 0.35)} /><Poly p={mirror(a.eye)} c={shade(c[a.iris[1]], 0.35)} />

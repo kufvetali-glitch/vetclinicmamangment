@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Copy, Plus, Printer, RotateCcw, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { ColorField, MoveButtons, RangeField, moved } from "@/components/DesignFields";
-import { LuxeFreePage, LuxeTablePage } from "@/components/LuxeBooklet";
+import { LuxeFreePage, LuxeTablePage, isPicture, tableMargin } from "@/components/LuxeBooklet";
 import { PET_PALETTE } from "@/components/PetArt";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -35,8 +35,8 @@ const Num = ({ label, value, min, max, step = 1, onChange, testid }: { label: st
 
 export type LuxeView = LuxePageKey | `t:${string}`;
 
-export function LuxeEditorPanel({ value, clinic, view, onView, sel, onSel, onChange }: {
-  value?: LuxeDesign | null; clinic?: Clinic | null; view: LuxeView; onView: (v: LuxeView) => void; sel: string | null; onSel: (id: string | null) => void; onChange: (d: LuxeDesign) => void;
+export function LuxeEditorPanel({ value, clinic, view, onView, sel, onSel, onChange, big }: {
+  big?: boolean; value?: LuxeDesign | null; clinic?: Clinic | null; view: LuxeView; onView: (v: LuxeView) => void; sel: string | null; onSel: (id: string | null) => void; onChange: (d: LuxeDesign) => void;
 }) {
   const d = luxeOf(value);
   const set = (p: Partial<LuxeDesign>) => onChange({ ...d, ...p });
@@ -46,7 +46,7 @@ export function LuxeEditorPanel({ value, clinic, view, onView, sel, onSel, onCha
   const auto = clinicVars({ ...d, clinic: {} }, clinic);
   return (
     <>
-      <Section title="حجم الورق والطباعة" open>
+      <Section title="حجم الورق والطباعة" open={!big}>
         <div className="grid grid-cols-2 gap-1.5">{LUXE_SIZES.map((s) => {
           const on = d.page_w === s.w && d.page_h === s.h && d.fold === s.fold;
           return <button key={s.id} type="button" onClick={() => set({ page_w: s.w, page_h: s.h, fold: s.fold })} data-testid={`luxe-size-${s.id}`} className={choice(on)}>{s.label}<span className={cn("block text-[11px] font-normal", on ? "opacity-85" : "text-muted-foreground")}>{s.hint}</span></button>;
@@ -61,7 +61,7 @@ export function LuxeEditorPanel({ value, clinic, view, onView, sel, onSel, onCha
         <p className="text-xs text-muted-foreground" data-testid="luxe-how">{count} صفحة{d.fold && `، ${count / 4} أوراق`}. {luxeHow(d)}</p>
         <Button variant="outline" size="sm" onClick={() => window.open("/print/luxe/blank", "_blank")} data-testid="luxe-print-blank"><Printer className="size-4" />طباعة دفتر فارغ بالتصميم المحفوظ</Button>
       </Section>
-      <Section title="بيانات العيادة في الدفتر" open>
+      <Section title="بيانات العيادة في الدفتر" open={!big}>
         {CLINIC.map(([k, l]) => <Label key={k} className="grid gap-1 text-xs">{l}<Input maxLength={160} value={d.clinic[k] ?? ""} placeholder={auto[k]} dir="auto" onChange={(e) => set({ clinic: { ...d.clinic, [k]: e.target.value } })} data-testid={`luxe-clinic-${k}`} /></Label>)}
       </Section>
       <Section title="الألوان والخطوط">
@@ -76,19 +76,19 @@ export function LuxeEditorPanel({ value, clinic, view, onView, sel, onSel, onCha
         {([["english", "الإنجليزية بجانب العربية"], ["plumage", "نقش الريش"], ["foot", "اسم العيادة ورقم الصفحة أسفل الجداول"]] as const).map(([k, l]) => <label key={k} className="flex items-center gap-2"><Checkbox checked={d[k]} onCheckedChange={(c: boolean) => set({ [k]: c })} data-testid={`luxe-${k}`} />{l}</label>)}
         <Button variant="ghost" size="sm" onClick={() => { onChange({ ...DEFAULT_LUXE, clinic: d.clinic, logo: d.logo }); onView("cover"); onSel(null); }} data-testid="luxe-reset"><RotateCcw className="size-4" />إرجاع الدفتر كله للتصميم الأصلي</Button>
       </Section>
-      <div className="rounded-lg border p-3">
-        <p className="mb-2 text-xs font-semibold text-muted-foreground">صفحات الدفتر: اختر صفحة لتعديلها</p>
+      <div className={cn("rounded-lg border p-3", big && "-order-2")}>
+        <p className="mb-2 text-xs font-semibold text-muted-foreground">{big ? "صفحات الدفتر" : "صفحات الدفتر: اختر صفحة لتعديلها"}</p>
         <div className="mb-2 flex flex-wrap gap-x-4 gap-y-1.5">{([["clinic", "إضافة صفحة العيادة"], ["animal", "إضافة معلومات الحيوان"]] as const).map(([k, l]) => (
           <label key={k} className="flex items-center gap-2"><Checkbox checked={!d.hide.includes(k)} onCheckedChange={(c: boolean) => { set({ hide: c ? d.hide.filter((x) => x !== k) : [...d.hide, k] }); onView(c ? k : "cover"); onSel(null); }} data-testid={`luxe-include-${k}`} />{l}</label>
         ))}</div>
         <div className="grid grid-cols-2 gap-1.5">
-          {PAGES.filter(([k]) => !(d.hide as string[]).includes(k)).map(([k, l]) => <button key={k} type="button" className={choice(view === k)} onClick={() => { onView(k); onSel(null); }} data-testid={`luxe-view-${k}`}>{l}</button>)}
-          {d.tables.map((t) => <button key={t.id} type="button" className={choice(table === t)} onClick={() => onView(`t:${t.id}`)} data-testid={`luxe-view-${t.id}`}>{t.title || "قائمة"}<span className="block text-[11px] font-normal opacity-80">{t.pages} صفحات</span></button>)}
+          {!big && PAGES.filter(([k]) => !(d.hide as string[]).includes(k)).map(([k, l]) => <button key={k} type="button" className={choice(view === k)} onClick={() => { onView(k); onSel(null); }} data-testid={`luxe-view-${k}`}>{l}</button>)}
+          {!big && d.tables.map((t) => <button key={t.id} type="button" className={choice(table === t)} onClick={() => onView(`t:${t.id}`)} data-testid={`luxe-view-${t.id}`}>{t.title || "قائمة"}<span className="block text-[11px] font-normal opacity-80">{t.pages} صفحات</span></button>)}
           {d.tables.length < 8 && <button type="button" className={cn(choice(false), "flex items-center gap-1 border-dashed")} data-testid="luxe-table-add"
             onClick={() => { const t: LuxeTable = { id: newId(), title: "قائمة جديدة", title_en: "", source: "blank", fill: true, ltr: true, pages: 1, rows: 5, cols: [{ key: "", label: "التاريخ", label_en: "Date", w: 20 }, { key: "", label: "التفاصيل", label_en: "Details", w: 50 }, { key: "", label: "التوقيع", label_en: "Signature", w: 30 }] }; set({ tables: [...d.tables, t] }); onView(`t:${t.id}`); }}><Plus className="size-4" />قائمة جديدة</button>}
         </div>
       </div>
-      {table ? <TableEditor key={table.id} d={d} t={table} set={set} onView={onView} /> : !view.startsWith("t:") && <PageEditor d={d} k={view as LuxePageKey} sel={sel} onSel={onSel} set={set} clinicLogo={clinic?.logo ?? ""} />}
+      <div className={cn("grid", big && "-order-1")}>{table ? <TableEditor key={table.id} d={d} t={table} set={set} onView={onView} /> : !view.startsWith("t:") && <PageEditor d={d} k={view as LuxePageKey} sel={sel} onSel={onSel} set={set} clinicLogo={clinic?.logo ?? ""} />}</div>
     </>
   );
 }
@@ -97,7 +97,7 @@ function TableEditor({ d, t, set, onView }: { d: LuxeDesign; t: LuxeTable; set: 
   const at = d.tables.indexOf(t);
   const edit = (p: Partial<LuxeTable>) => set({ tables: d.tables.map((x) => (x === t ? { ...t, ...p } : x)) });
   const setCol = (i: number, p: Partial<LuxeCol>) => edit({ cols: t.cols.map((c, k) => (k === i ? { ...c, ...p } : c)) });
-  const src = SOURCES[t.source];
+  const src = SOURCES[t.source], margin = tableMargin(d, t);
   return (
     <div className="grid gap-3 rounded-lg border p-3" data-testid="luxe-table-editor">
       <div className="flex items-center gap-1"><p className="flex-1 font-semibold">{t.title}</p>
@@ -113,6 +113,11 @@ function TableEditor({ d, t, set, onView }: { d: LuxeDesign; t: LuxeTable; set: 
       <label className="flex items-center gap-2"><Checkbox checked={t.ltr} onCheckedChange={(c: boolean) => edit({ ltr: c })} data-testid="luxe-table-ltr" />الخانات من اليسار إلى اليمين</label>
       <RangeField label={`عدد الصفحات (${t.pages})`} min={1} max={20} value={t.pages} onChange={(pages) => edit({ pages })} testid="luxe-table-pages" />
       <RangeField label={`عدد الصفوف في الصفحة (${t.rows})`} min={1} max={14} value={t.rows} onChange={(rows) => edit({ rows })} testid="luxe-table-rows" />
+      <p className="text-xs font-semibold text-muted-foreground">بعد الجدول عن أطراف الصفحة (مم)</p>
+      <div className="grid grid-cols-4 gap-1.5">{([[1, "يمين"], [3, "يسار"], [0, "أعلى"], [2, "أسفل"]] as const).map(([n, l]) => (
+        <Num key={n} label={l} value={margin[n]} step={0.5} min={0} max={40} onChange={(v) => edit({ margin: margin.map((m, q) => (q === n ? v : m)) })} testid={`luxe-margin-${n}`} />
+      ))}</div>
+      {t.margin?.length === 4 && <Button variant="ghost" size="sm" onClick={() => edit({ margin: [] })} data-testid="luxe-margin-auto"><RotateCcw className="size-4" />الهوامش الأصلية</Button>}
       <p className="text-xs font-semibold text-muted-foreground">الخانات</p>
       {t.cols.map((c, i) => (
         <div key={i} className="grid gap-1.5 border-t pt-2" data-testid={`luxe-col-${i}`}>
@@ -125,6 +130,53 @@ function TableEditor({ d, t, set, onView }: { d: LuxeDesign; t: LuxeTable; set: 
         </div>
       ))}
       {t.cols.length < 10 && <Button variant="outline" size="sm" onClick={() => edit({ cols: [...t.cols, { key: "", label: "خانة جديدة", label_en: "", w: 15 }] })} data-testid="luxe-col-add"><Plus className="size-4" />خانة جديدة</Button>}
+    </div>
+  );
+}
+
+/** Size of an element and its distance from each side of the page, in millimetres. Moving one edge leaves the others in place. */
+function BoxFields({ d, e, edit }: { d: LuxeDesign; e: LuxeEl; edit: (p: Partial<LuxeEl>) => void }) {
+  const W = d.page_w, H = d.page_h, minH = e.kind === "rule" ? 0.2 : 1, right = e.x + e.w, bottom = e.y + e.h;
+  const mm = (pct: number, side: number) => Math.round((pct * side) / 10) / 10, pct = (n: number, side: number) => (n / side) * 100;
+  const fields: [string, string, number, number, number, (n: number) => Partial<LuxeEl>][] = [
+    ["right", "يمين", mm(100 - right, W), 0, mm(98 - e.x, W), (n) => ({ w: Math.max(2, 100 - pct(n, W) - e.x) })],
+    ["left", "يسار", mm(e.x, W), 0, mm(right - 2, W), (n) => { const x = Math.min(right - 2, pct(n, W)); return { x, w: right - x }; }],
+    ["top", "أعلى", mm(e.y, H), 0, mm(bottom - minH, H), (n) => { const y = Math.min(bottom - minH, pct(n, H)); return { y, h: bottom - y }; }],
+    ["bottom", "أسفل", mm(100 - bottom, H), 0, mm(100 - e.y - minH, H), (n) => ({ h: Math.max(minH, 100 - pct(n, H) - e.y) })],
+  ];
+  return (
+    <>
+      <p className="text-xs font-semibold text-muted-foreground">الأبعاد (مم)</p>
+      <div className="grid grid-cols-2 gap-1.5">
+        <Num label="العرض" value={mm(e.w, W)} step={0.5} min={mm(2, W)} max={mm(100 - e.x, W)} onChange={(n) => edit({ w: Math.min(100 - e.x, pct(n, W)) })} testid="luxe-el-w" />
+        <Num label="الارتفاع" value={mm(e.h, H)} step={0.5} min={mm(minH, H)} max={mm(100 - e.y, H)} onChange={(n) => edit({ h: Math.min(100 - e.y, pct(n, H)) })} testid="luxe-el-h" />
+      </div>
+      <p className="text-xs font-semibold text-muted-foreground">بعد الحواف عن أطراف الصفحة (مم)</p>
+      <div className="grid grid-cols-4 gap-1.5">{fields.map(([k, l, v, lo, hi, to]) => <Num key={k} label={l} value={v} step={0.5} min={lo} max={Math.max(lo, hi)} onChange={(n) => edit(to(n))} testid={`luxe-el-${k}`} />)}</div>
+      <div className="flex gap-1.5">
+        <Button variant="outline" size="sm" className="flex-1" onClick={() => edit({ x: 0, y: 0, w: 100, h: 100 })} data-testid="luxe-el-full">ملء الصفحة</Button>
+        <Button variant="outline" size="sm" className="flex-1" onClick={() => edit({ x: (100 - e.w) / 2 })} data-testid="luxe-el-center">توسيط بالعرض</Button>
+      </div>
+    </>
+  );
+}
+
+const FITS: [NonNullable<LuxeEl["fit"]>, string][] = [["", "تلقائي"], ["contain", "كاملة بلا قص"], ["cover", "تملأ المكان ويُقص الزائد"], ["fill", "تتمدد على المكان"]];
+function PictureFields({ e, edit, border, auto }: { e: LuxeEl; edit: (p: Partial<LuxeEl>) => void; border: string; auto: string }) {
+  const zoom = e.zoom ?? 1, px = e.px ?? 50, py = e.py ?? 50, pad = e.pad ?? 0, radius = e.radius ?? 0, bw = e.bw ?? 0;
+  return (
+    <div className="grid gap-3" data-testid="luxe-picture">
+      <p className="text-xs font-semibold text-muted-foreground">حواف الصورة وقصّها</p>
+      <Label className="grid gap-1 text-xs">ملء المكان<select className="field" value={e.fit ?? ""} onChange={(ev) => edit({ fit: ev.target.value as LuxeEl["fit"] })} data-testid="luxe-pic-fit">{FITS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Label>
+      <RangeField label={`التكبير وقص الأطراف (${Math.round(zoom * 100)}%)`} min={1} max={4} step={0.05} value={zoom} onChange={(v) => edit({ zoom: v })} testid="luxe-pic-zoom" />
+      {(zoom > 1 || e.fit === "cover" || (e.kind === "photo" && !e.fit)) && <div dir="ltr" className="grid grid-cols-2 gap-2">
+        <RangeField label="يسار ↔ يمين" min={0} max={100} value={px} onChange={(v) => edit({ px: v })} testid="luxe-pic-px" />
+        <RangeField label="أعلى ↔ أسفل" min={0} max={100} value={py} onChange={(v) => edit({ py: v })} testid="luxe-pic-py" />
+      </div>}
+      <RangeField label={`استدارة الحواف (${radius * 2}%)`} min={0} max={50} value={radius} onChange={(v) => edit({ radius: v })} testid="luxe-pic-radius" />
+      <RangeField label={`مسافة داخل الحواف (${pad})`} min={0} max={20} step={0.5} value={pad} onChange={(v) => edit({ pad: v })} testid="luxe-pic-pad" />
+      <RangeField label={`سمك الإطار (${bw})`} min={0} max={5} step={0.1} value={bw} onChange={(v) => edit({ bw: v })} testid="luxe-pic-bw" />
+      {bw > 0 && <ColorField label="لون الإطار" value={border} auto={auto} onChange={(bc) => edit({ bc })} testid="luxe-pic-bc" />}
     </div>
   );
 }
@@ -208,9 +260,8 @@ function PageEditor({ d, k, sel, onSel, set, clinicLogo }: { clinicLogo: string;
           </>}
           {!pet && !["image", "photo", "qr"].includes(e.kind) && <ColorField label="اللون" value={shown(e.color, "")} auto={cover || !["text", "list"].includes(e.kind) ? d.accent : d.ink} onChange={(color) => edit({ color })} testid="luxe-el-color" />}
           <ColorField label="الخلفية" value={shown(e.bg, "")} auto="#ffffff" onChange={(bg) => edit({ bg })} testid="luxe-el-bg" />
-          <div className="grid grid-cols-4 gap-1.5">{([["x", "من اليسار"], ["y", "من الأعلى"], ["w", "العرض"], ["h", "الارتفاع"]] as const).map(([p, l]) => (
-            <Num key={p} label={l} value={e[p]} step={0.5} min={p === "w" ? 2 : p === "h" ? 0.5 : 0} max={p === "x" ? 100 - e.w : p === "y" ? 100 - e.h : p === "w" ? 100 - e.x : 100 - e.y} onChange={(v) => edit({ [p]: v })} testid={`luxe-el-${p}`} />
-          ))}</div>
+          {isPicture(e) && <PictureFields e={e} edit={edit} border={shown(e.bc ?? "", "")} auto={d.accent} />}
+          <BoxFields d={d} e={e} edit={edit} />
         </div>
       ) : <p className="text-xs text-muted-foreground">اختر عنصراً، أو اضغط عليه في المعاينة، لتغيير نصه ولونه وحجمه ومكانه.</p>}
       <Button variant="ghost" size="sm" onClick={() => { const { [k]: _drop, ...rest } = d.pages; void _drop; set({ pages: rest }); onSel(null); }} data-testid="luxe-page-reset"><RotateCcw className="size-4" />إرجاع هذه الصفحة للأصل</Button>
@@ -218,17 +269,26 @@ function PageEditor({ d, k, sel, onSel, set, clinicLogo }: { clinicLogo: string;
   );
 }
 
-export function LuxePreview({ design, data, view, sel, onSel, onChange }: { design?: LuxeDesign | null; data: (d: LuxeDesign) => LuxeData; view: LuxeView; sel: string | null; onSel: (id: string) => void; onChange: (f: (d: LuxeDesign) => LuxeDesign) => void }) {
+/** Pages in reading order, for stepping through the booklet. */
+export function luxeViews(design?: LuxeDesign | null): [LuxeView, string][] {
+  const d = luxeOf(design), name = (k: LuxePageKey): [LuxeView, string] => [k, PAGES.find((p) => p[0] === k)![1]];
+  return [name("cover"), ...(["clinic", "animal"] as const).filter((k) => !d.hide.includes(k)).map(name), ...d.tables.map((t): [LuxeView, string] => [`t:${t.id}`, t.title || "قائمة"]), name("cover_en")];
+}
+
+/** The page being designed; `zoom` makes it fill the space it is given (1 = the whole page shows). */
+export function LuxePreview({ zoom, design, data, view, sel, onSel, onChange }: { design?: LuxeDesign | null; data: (d: LuxeDesign) => LuxeData; view: LuxeView; zoom?: number; sel: string | null; onSel: (id: string) => void; onChange: (f: (d: LuxeDesign) => LuxeDesign) => void }) {
   const d = luxeOf(design), values = data(d);
   const t = view.startsWith("t:") ? d.tables.find((x) => `t:${x.id}` === view) : undefined;
   const k = view as LuxePageKey;
+  const wide = !!t && d.landscape, ratio = wide ? d.page_h / d.page_w : d.page_w / d.page_h;
+  const fill = zoom ? { width: `calc(min(100cqw, 100cqh * ${ratio}) * ${zoom})` } : undefined;
   if (t) {
     const no = luxePages(d).findIndex((p) => p.kind === "table" && p.table.id === t.id) + 1;
-    return <div className={cn("mx-auto shadow-lg", d.landscape ? "max-w-[760px]" : "w-[30vh] max-w-[460px] xl:w-auto")}><LuxeTablePage design={d} table={t} n={0} no={no} data={values} upright style={{ width: "100%", aspectRatio: d.landscape ? `${d.page_h} / ${d.page_w}` : `${d.page_w} / ${d.page_h}` }} /></div>;
+    return <div style={fill} className={cn("mx-auto shadow-lg", !zoom && (wide ? "max-w-[760px]" : "w-[30vh] max-w-[460px] xl:w-auto"))}><LuxeTablePage design={d} table={t} n={0} no={no} data={values} upright style={{ width: "100%", aspectRatio: d.landscape ? `${d.page_h} / ${d.page_w}` : `${d.page_w} / ${d.page_h}` }} /></div>;
   }
   if (view.startsWith("t:")) return null;
   return (
-    <div className="mx-auto w-[30vh] max-w-[460px] shadow-lg xl:w-auto">
+    <div style={fill} className={cn("mx-auto shadow-lg", !zoom && "w-[30vh] max-w-[460px] xl:w-auto")}>
       <LuxeFreePage design={d} k={k} data={values} style={{ width: "100%", aspectRatio: `${d.page_w} / ${d.page_h}` }}
         editor={{ selected: sel, onSelect: onSel, onChange: (id, p) => onChange((x) => { const page = luxePage(x, k); return { ...x, pages: { ...x.pages, [k]: { ...page, els: page.els.map((q) => (q.id === id ? { ...q, ...p } : q)) } } }; }) }} />
     </div>
