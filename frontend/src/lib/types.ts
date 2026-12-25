@@ -45,7 +45,7 @@ export interface CardBlock {
   text?: string;
 }
 
-/** What the booklet and the ID may set apart from the one-page card; null or missing follows the card. */
+/** What the ID may set apart from the one-page card; null or missing follows the card. */
 export interface CardTheme {
   template?: VaccineCardDesign["template"] | null;
   primary?: string | null;
@@ -75,29 +75,6 @@ export interface PublicPageDesign {
   sections: PublicSection[];
 }
 
-export type BookletFieldKey = "date" | "label" | "next" | "sign";
-export interface BookletField {
-  key: BookletFieldKey;
-  label: string;
-  w: number;
-  show: boolean;
-}
-export interface BookletDesign {
-  cover_title: string;
-  page_title: string;
-  rows: number;
-  line: "solid" | "dashed" | "dotted";
-  scale: number;
-  head: boolean;
-  foot: boolean;
-  write_lines: boolean;
-  line_color: string;
-  head_bg: string;
-  head_color: string;
-  fill: boolean;
-  fields: BookletField[];
-}
-
 export interface LuxeRow { label: string; label_en: string; value: string; show: boolean }
 export interface LuxeEl {
   id: string;
@@ -125,7 +102,7 @@ export interface LuxeCol { key: string; label: string; label_en: string; w: numb
 export interface LuxeTable { id: string; title: string; title_en: string; source: "vaccines" | "visits" | "blank"; fill: boolean; ltr: boolean; pages: number; rows: number; cols: LuxeCol[] }
 export type LuxePageKey = "cover" | "clinic" | "animal" | "cover_en";
 export type LuxeClinicKey = "name" | "name_en" | "address" | "address_en" | "phone" | "whatsapp" | "facebook" | "instagram";
-/** Bilingual vaccine and check-up booklet; a missing page or an empty table list means the app's default. */
+/** Bilingual vaccine booklet; a missing page or an empty table list means the app's default. */
 export interface LuxeDesign {
   page_w: number;
   page_h: number;
@@ -144,6 +121,7 @@ export interface LuxeDesign {
   plumage: boolean;
   foot: boolean;
   hide: ("clinic" | "animal")[];
+  logo: string;
   clinic: Partial<Record<LuxeClinicKey, string>>;
   pages: Partial<Record<LuxePageKey, LuxePage>>;
   tables: LuxeTable[];
@@ -159,7 +137,6 @@ export interface VaccineCardDesign {
   show_logo: boolean;
   hidden_fields: string[];
   layouts: Record<string, Record<string, CardBlock>>;
-  booklet?: BookletDesign | null;
   bg: string;
   labels: Record<string, string>;
   stamp: string;

@@ -47,7 +47,7 @@ export const DEFAULT_TABLES: LuxeTable[] = [
 ];
 export const DEFAULT_LUXE: LuxeDesign = {
   page_w: 105, page_h: 148, fold: true, landscape: true, primary: "#17233f", accent: "#1c8c8c", paper: "#ffffff", ink: "#17233f", head_bg: "", head_color: "", line_color: "",
-  line: "solid", scale: 1, english: true, plumage: false, foot: false, hide: ["clinic", "animal"], clinic: {}, pages: {}, tables: DEFAULT_TABLES,
+  line: "solid", scale: 1, english: true, plumage: false, foot: false, hide: ["clinic", "animal"], logo: "", clinic: {}, pages: {}, tables: DEFAULT_TABLES,
 };
 export function luxeOf(d?: LuxeDesign | null): LuxeDesign {
   const x = { ...DEFAULT_LUXE, ...(d ?? {}) };
@@ -81,7 +81,7 @@ export function luxeData(d: LuxeDesign, clinic: Clinic | null | undefined, a?: R
       name: a.name ?? "", code: a.code ?? "", species: SPECIES[a.species] ?? a.species ?? "", breed: a.breed ?? "", sex: SEX[a.sex] ?? "", birth: fmtDate(a.birth_date) || a.estimated_age || "",
       age: ageText(a), color: a.color ?? "", weight: a.weight ? `${a.weight} كغ` : "", microchip: a.microchip ?? "", owner: o?.full_name ?? "", owner_phone: o?.phone ?? "",
     } : {}) },
-    logo: clinic?.logo ?? "", photo: a?.photo ?? "", qrUrl: a ? x?.qrUrl ?? "" : "",
+    logo: d.logo || clinic?.logo || "", photo: a?.photo ?? "", qrUrl: a ? x?.qrUrl ?? "" : "",
     vaccines: a ? (x?.vaccinations ?? []).filter((v) => v.animal_id === a.id).sort(by("given_date")) : [],
     visits: a ? (x?.visits ?? []).filter((v) => v.animal_id === a.id).sort(by("visit_at")) : [],
   };

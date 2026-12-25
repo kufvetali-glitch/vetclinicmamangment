@@ -60,7 +60,7 @@ function Plumage({ color, ratio, fade = true }: { color: string; ratio: number; 
 }
 
 const paint = (d: LuxeDesign, c: string) => (c === "primary" || c === "accent" ? d[c] : c);
-const artOf = (e: LuxeEl, data: LuxeData) => e.art || (data.vars.clinic.includes("الصقر") ? "falcon" : data.logo ? "logo" : "paw");
+const artOf = (e: LuxeEl, data: LuxeData) => e.art || (data.logo ? "logo" : data.vars.clinic.includes("الصقر") ? "falcon" : "paw");
 
 function Qr({ url }: { url: string }) {
   const qr = useQr(url);

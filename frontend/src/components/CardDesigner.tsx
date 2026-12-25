@@ -13,7 +13,6 @@ import { PublicPageEditor, PublicPagePreview } from "@/components/PublicPageDesi
 import { LuxeEditorPanel, LuxePreview, type LuxeView } from "@/components/LuxeDesigner";
 import { Panel } from "@/components/kit";
 import { ANIMAL_FIELDS, BLOCKS, CARD_SIZES, isIdCard, TEMPLATES, VAX_COLS, VaccineCardView, designOf, layoutFor, themeKey, themed, type BlockKey, type CardSize, type LayoutKey } from "@/components/VaccineCard";
-import { BookletCover, BookletPage, FIELD_NAMES, bookletOf } from "@/components/VaccineBooklet";
 import { apiPut, errorText } from "@/lib/api";
 import { cardData, sampleCard } from "@/lib/card";
 import { luxeData, luxeOf } from "@/lib/luxe";
@@ -22,7 +21,7 @@ import { useData } from "@/lib/hooks";
 import { queryClient } from "@/lib/queryClient";
 import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
-import type { BookletDesign, BookletField, CardBlock, CardTheme, Clinic, LuxeDesign, Rec, VaccineCardDesign } from "@/lib/types";
+import type { CardBlock, CardTheme, Clinic, LuxeDesign, Rec, VaccineCardDesign } from "@/lib/types";
 
 const FACES = { idfront: "وجه الهوية", idback: "ظهر الهوية" } as const;
 /** Elements whose wording the clinic can replace, and what the text box is called. */
@@ -32,13 +31,13 @@ const WORDING: Partial<Record<BlockKey, string>> = {
 };
 const ALIGNABLE: BlockKey[] = ["header", "title", "owner", "next", "footer", "text1", "text2", "text3"];
 // on phones a portrait page is sized to fit whole above the controls
-const PREVIEW_W: Record<LayoutKey, string> = { book: "w-[30vh] xl:w-auto max-w-[460px]", idfront: "max-w-[600px]", idback: "max-w-[600px]", a4: "w-[30vh] xl:w-auto max-w-[520px]", a5: "w-[30vh] xl:w-auto max-w-[520px]", a3: "w-[30vh] xl:w-auto max-w-[520px]", a6: "max-w-[760px]" };
+const PREVIEW_W: Record<LayoutKey, string> = { idfront: "max-w-[600px]", idback: "max-w-[600px]", a4: "w-[30vh] xl:w-auto max-w-[520px]", a5: "w-[30vh] xl:w-auto max-w-[520px]", a3: "w-[30vh] xl:w-auto max-w-[520px]", a6: "max-w-[760px]" };
 
 export default function CardDesigner() {
   const { me, offline } = useSession();
   const d = useData();
   const [design, setDesign] = useState<VaccineCardDesign>(() => designOf(me.clinic?.vaccine_card));
-  const [size, setSize] = useState<LayoutKey>("book");
+  const [size, setSize] = useState<LayoutKey>("idfront");
   const [mode, setMode] = useState<"card" | "public" | "luxe">("luxe"); // the one-page/booklet/ID blocks, the page behind the QR, or the bilingual booklet
   const pub = mode === "public", luxe = mode === "luxe", card = mode === "card";
   const [luxeView, setLuxeView] = useState<LuxeView>("cover");
@@ -60,14 +59,11 @@ export default function CardDesigner() {
   });
   const set = (p: Partial<VaccineCardDesign>) => { setDesign((s) => ({ ...s, ...p })); setDirty(true); };
   const L = layoutFor(design, size);
-  // the booklet and the ID keep their own colours and fields; the one-page card holds the shared ones
+  // the ID keeps its own colours and fields; the one-page card holds the shared ones
   const own = themeKey(size);
   const look = themed(design, own);
   const setLook = (p: CardTheme) => (own ? set({ themes: { ...design.themes, [own]: { ...design.themes[own], ...p } } }) : set(p as Partial<VaccineCardDesign>));
-  const booklet = size === "book", id = size === "idfront" || size === "idback";
-  const bk = bookletOf(design);
-  const setBk = (p: Partial<BookletDesign>) => set({ booklet: { ...bk, ...p } });
-  const setField = (i: number, p: Partial<BookletField>) => setBk({ fields: bk.fields.map((f, k) => (k === i ? { ...f, ...p } : f)) });
+  const id = size === "idfront" || size === "idback";
   const pick = (k: LayoutKey) => { setSize(k); setSel(null); setMode("card"); };
   const choice = (on: boolean) => cn("rounded-lg border px-2 py-1.5 text-start transition-colors", on ? "border-primary bg-primary font-semibold text-primary-foreground" : "hover:bg-muted");
   const hint = (on: boolean) => cn("block text-[11px] font-normal", on ? "opacity-85" : "text-muted-foreground");
@@ -96,14 +92,13 @@ export default function CardDesigner() {
         <div className="grid content-start gap-4 text-sm">
           <div className="grid grid-cols-2 gap-1.5">
             <button type="button" onClick={() => setMode("luxe")} data-testid="design-kind-luxe" className={cn(choice(luxe), "col-span-2")}>دفتر اللقاحات<span className={hint(luxe)}>غلاف مرسوم عربي وإنجليزي، وخانات عرضية</span></button>
-            <button type="button" onClick={() => pick("book")} data-testid="design-kind-booklet" className={choice(booklet && card)}>دفتر اللقاح البسيط<span className={hint(booklet && card)}>واجهة + 7 صفحات</span></button>
             <button type="button" onClick={() => pick("idfront")} data-testid="design-kind-id" className={choice(id && card)}>هوية<span className={hint(id && card)}>بطاقة بنكية</span></button>
-            <button type="button" onClick={() => pick("a4")} data-testid="design-kind-card" className={choice(!booklet && !id && card)}>كارت اللقاح<span className={hint(!booklet && !id && card)}>صفحة واحدة</span></button>
+            <button type="button" onClick={() => pick("a4")} data-testid="design-kind-card" className={choice(!id && card)}>كارت اللقاح<span className={hint(!id && card)}>صفحة واحدة</span></button>
             <button type="button" onClick={() => setMode("public")} data-testid="design-kind-public" className={choice(pub)}>صفحة الباركود<span className={hint(pub)}>ما يراه من يمسحه</span></button>
           </div>
           {luxe ? <LuxeEditorPanel value={design.luxe} clinic={me.clinic} view={luxeView} onView={setLuxeView} sel={luxeSel} onSel={setLuxeSel} onChange={(x) => set({ luxe: x })} />
             : pub ? <PublicPageEditor design={design} onChange={(p) => set({ public: p })} /> : <>
-          {!booklet && <div>
+          <div>
             <p className="mb-1.5 text-xs font-semibold text-muted-foreground">{id ? "الجهة" : "حجم الطباعة"}</p>
             <div className="grid grid-cols-2 gap-1.5">
               {id ? (Object.keys(FACES) as (keyof typeof FACES)[]).map((k) => (
@@ -112,7 +107,7 @@ export default function CardDesigner() {
                 <button key={k} type="button" onClick={() => pick(k)} data-testid={`card-size-${k}`} className={choice(size === k)}>{CARD_SIZES[k].label}<span className={hint(size === k)}>{CARD_SIZES[k].hint}</span></button>
               ))}
             </div>
-          </div>}
+          </div>
           <div>
             <p className="mb-1.5 text-xs font-semibold text-muted-foreground">القالب</p>
             <div className="flex gap-1.5">{TEMPLATES.map((t) => (
@@ -125,44 +120,13 @@ export default function CardDesigner() {
             <Label className="grid gap-1 text-xs">لون التمييز<Input type="color" className="h-9 p-1" value={look.accent} onChange={(e) => setLook({ accent: e.target.value })} data-testid="card-color-accent" /></Label>
             <ColorField label="لون الورقة" value={look.bg} auto="#ffffff" onChange={(bg) => setLook({ bg })} testid="card-color-bg" />
           </div>
-          {booklet ? <Label className="grid gap-1 text-xs">عنوان الواجهة<Input maxLength={60} value={bk.cover_title} onChange={(e) => setBk({ cover_title: e.target.value })} data-testid="booklet-cover-title" /></Label>
-            : id ? <Label className="grid gap-1 text-xs">عنوان الهوية<Input maxLength={60} value={design.id_title} onChange={(e) => set({ id_title: e.target.value })} data-testid="id-title" /></Label>
+          {id ? <Label className="grid gap-1 text-xs">عنوان الهوية<Input maxLength={60} value={design.id_title} onChange={(e) => set({ id_title: e.target.value })} data-testid="id-title" /></Label>
             : <Label className="grid gap-1 text-xs">عنوان الكارت<Input value={design.title} onChange={(e) => set({ title: e.target.value })} data-testid="card-title" /></Label>}
           <Label className="grid gap-1 text-xs">نص التذييل<Input value={design.footer} onChange={(e) => set({ footer: e.target.value })} data-testid="card-footer" /></Label>
           <label className="flex items-center gap-2"><Checkbox checked={look.show_logo} onCheckedChange={(c: boolean) => setLook({ show_logo: c })} data-testid="card-show-logo" />إظهار شعار العيادة</label>
 
-          {booklet && (
-            <div className="grid gap-3 rounded-lg border p-3" data-testid="booklet-pages-editor">
-              <p className="text-xs font-semibold text-muted-foreground">صفحات اللقاح السبع</p>
-              <Label className="grid gap-1 text-xs">عنوان الصفحة<Input maxLength={60} value={bk.page_title} onChange={(e) => setBk({ page_title: e.target.value })} data-testid="booklet-page-title" /></Label>
-              <Label className="grid gap-1 text-xs">عدد اللقاحات في الصفحة ({bk.rows})
-                <input type="range" min={1} max={8} value={bk.rows} onChange={(e) => setBk({ rows: Number(e.target.value) })} className="accent-primary" data-testid="booklet-rows" /></Label>
-              <Label className="grid gap-1 text-xs">شكل الخطوط
-                <select className="field" value={bk.line} onChange={(e) => setBk({ line: e.target.value as BookletDesign["line"] })} data-testid="booklet-line"><option value="solid">متصل</option><option value="dashed">متقطع</option><option value="dotted">منقط</option></select></Label>
-              <label className="flex items-center gap-2"><Checkbox checked={bk.fill} onCheckedChange={(c: boolean) => setBk({ fill: c })} data-testid="booklet-fill" />طباعة اللقاحات المسجلة (ألغِه لدفتر فارغ)</label>
-              <RangeField label={`حجم الخط (${Math.round(bk.scale * 100)}%)`} min={0.6} max={1.6} step={0.05} value={bk.scale} onChange={(scale) => setBk({ scale })} testid="booklet-scale" />
-              <ColorField label="لون الخطوط" value={bk.line_color} auto={look.primary} onChange={(line_color) => setBk({ line_color })} testid="booklet-line-color" />
-              <ColorField label="خلفية عناوين الحقول" value={bk.head_bg} auto={look.primary} onChange={(head_bg) => setBk({ head_bg })} testid="booklet-head-bg" />
-              <ColorField label="لون عناوين الحقول" value={bk.head_color} auto={look.template === "classic" ? "#ffffff" : look.primary} onChange={(head_color) => setBk({ head_color })} testid="booklet-head-color" />
-              {([["head", "عنوان الصفحة واسم الحيوان"], ["foot", "اسم العيادة ورقم الصفحة"], ["write_lines", "سطور منقطة للكتابة"]] as const).map(([k, l]) => (
-                <label key={k} className="flex items-center gap-2"><Checkbox checked={bk[k]} onCheckedChange={(c: boolean) => setBk({ [k]: c })} data-testid={`booklet-${k}`} />{l}</label>
-              ))}
-              <p className="text-xs font-semibold text-muted-foreground">الحقول: الاسم والعرض والترتيب</p>
-              {bk.fields.map((f, i) => (
-                <div key={f.key} className="grid gap-1.5 border-t pt-2" data-testid={`booklet-field-${f.key}`}>
-                  <div className="flex items-center gap-1.5">
-                    <Checkbox checked={f.show} disabled={f.show && bk.fields.filter((x) => x.show).length === 1} onCheckedChange={(c: boolean) => setField(i, { show: c })} aria-label={`إظهار ${FIELD_NAMES[f.key]}`} />
-                    <Input className="h-8" maxLength={40} value={f.label} onChange={(e) => setField(i, { label: e.target.value })} aria-label={`اسم حقل ${FIELD_NAMES[f.key]}`} />
-                    <MoveButtons index={i} count={bk.fields.length} onMove={(by) => setBk({ fields: moved(bk.fields, i, by) })} />
-                  </div>
-                  <input type="range" min={10} max={60} value={f.w} onChange={(e) => setField(i, { w: Number(e.target.value) })} className="accent-primary" aria-label={`عرض ${FIELD_NAMES[f.key]}`} data-testid={`booklet-field-width-${f.key}`} />
-                </div>
-              ))}
-            </div>
-          )}
-
           <div className="rounded-lg border p-3">
-            <p className="mb-2 text-xs font-semibold text-muted-foreground">{booklet ? "عناصر الواجهة" : id ? `عناصر ${FACES[size]}` : `العناصر (${CARD_SIZES[size].label})`}</p>
+            <p className="mb-2 text-xs font-semibold text-muted-foreground">{id ? `عناصر ${FACES[size]}` : `العناصر (${CARD_SIZES[size].label})`}</p>
             <div className="grid gap-1">{(Object.keys(BLOCKS) as BlockKey[]).map((k) => (
               <div key={k} className={cn("flex items-center gap-2 rounded-md px-1.5 py-1", sel === k && "bg-sky-50 dark:bg-sky-950")}>
                 <Checkbox checked={L[k].show} onCheckedChange={(c: boolean) => setBlock(k, { ...L[k], show: c })} data-testid={`card-block-toggle-${k}`} />
@@ -214,13 +178,8 @@ export default function CardDesigner() {
           <p className="mb-2 flex items-center gap-1.5 text-xs text-muted-foreground"><Move className="size-3.5" />اسحب أي عنصر لتحريكه، واسحب المربع الأزرق في زاويته لتغيير حجمه. المعاينة ببيانات {sample.animal.name}.</p>
           <div className="rounded-xl bg-muted/60 p-4">
             <div className={cn("mx-auto shadow-lg", PREVIEW_W[size])}>
-              {booklet ? <BookletCover design={design} data={sample} style={{ width: "100%" }} testid="card-preview" editor={{ selected: sel, onSelect: setSel, onChange: setBlock }} />
-                : <VaccineCardView design={design} size={size} data={sample} style={{ width: "100%" }} testid="card-preview" editor={{ selected: sel, onSelect: setSel, onChange: setBlock }} />}
+              <VaccineCardView design={design} size={size} data={sample} style={{ width: "100%" }} testid="card-preview" editor={{ selected: sel, onSelect: setSel, onChange: setBlock }} />
             </div>
-            {booklet && <>
-              <p className="mb-2 mt-5 text-center text-xs text-muted-foreground">الصفحة الأولى من صفحات اللقاح السبع</p>
-              <div className={cn("mx-auto shadow-lg", PREVIEW_W[size])}><BookletPage design={design} data={sample} n={1} style={{ width: "100%" }} /></div>
-            </>}
           </div>
           </>}
           {card && qrCovered && <p className="mt-2 text-xs font-medium text-destructive" data-testid="card-qr-covered">{qrCovered}: فوق الباركود. أبعده حتى تستطيع الهواتف قراءته.</p>}

@@ -84,24 +84,20 @@ def test_family_page_gives_each_animal_its_own_link(call):
     assert got == _tokens(call, "a1", "a2")
 
 
-BOOKLET = {"cover_title": "دفتر", "page_title": "لقاحات", "rows": 5, "line": "dashed", "fill": False,
-           "scale": 1.1, "head": True, "foot": False, "write_lines": True, "line_color": "#112233", "head_bg": "", "head_color": "",
-           "fields": [{"key": "label", "label": "الليبل", "w": 40, "show": True}]}
-
-
-def test_booklet_design_is_saved(call):
-    assert call("vet", "PUT", "/clinic/vaccine-card", {"booklet": BOOKLET}).status_code == 200
-    assert call("vet", "GET", "/me").json()["clinic"]["vaccine_card"]["booklet"] == BOOKLET
-
-
 def test_luxe_booklet_is_saved_but_not_public(call):
-    luxe = {"page_w": 120, "clinic": {"facebook": "vet.page"}, "tables": [{"id": "t1", "title": "كشوفات", "source": "visits", "cols": [{"key": "diagnosis", "label": "التشخيص", "w": 40}]}],
+    luxe = {"page_w": 120, "logo": "data:image/png;base64,AA", "clinic": {"facebook": "vet.page"}, "tables": [{"id": "t1", "title": "كشوفات", "source": "visits", "cols": [{"key": "diagnosis", "label": "التشخيص", "w": 40}]}],
             "pages": {"clinic": {"els": [{"id": "a", "kind": "list", "x": 5, "y": 5, "w": 90, "h": 40, "rows": [{"label": "العنوان", "value": "{address}"}]}]}}}
     assert _save(call, luxe=luxe) == 200
     got = call("vet", "GET", "/me").json()["clinic"]["vaccine_card"]["luxe"]
     assert (got["page_w"], got["tables"][0]["cols"][0]["key"], got["pages"]["clinic"]["els"][0]["rows"][0]["value"]) == (120, "diagnosis", "{address}")
     assert "vet.page" not in call(None, "GET", f"/public/animal/{_tokens(call, 'a1')['a1']}").text
     assert _save(call, luxe={"page_w": 5}) == 422
+    assert _save(call, luxe={"logo": "https://example.com/a.png"}) == 422
+
+
+def test_design_saved_with_the_old_booklet_still_opens(call):
+    assert _save(call, booklet={"rows": 5}, themes={"book": {"primary": "#112233"}}, title="كارت") == 200
+    assert call("vet", "GET", "/me").json()["clinic"]["vaccine_card"]["title"] == "كارت"
 
 
 def _save(call, **design):
@@ -140,8 +136,3 @@ def test_element_and_theme_choices_are_saved(call):
 ])
 def test_bad_design_is_refused(call, bad):
     assert _save(call, **bad) == 422
-
-
-@pytest.mark.parametrize("bad", [{"rows": 0}, {"rows": 99}, {"line": "x"}, {"fields": [{"key": "phone", "label": "", "w": 10}]}])
-def test_bad_booklet_is_refused(call, bad):
-    assert call("vet", "PUT", "/clinic/vaccine-card", {"booklet": {**BOOKLET, **bad}}).status_code == 422

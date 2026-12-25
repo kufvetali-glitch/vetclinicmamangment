@@ -74,7 +74,7 @@ export function LuxeEditorPanel({ value, clinic, view, onView, sel, onSel, onCha
         <Label className="grid gap-1 text-xs">شكل الخطوط<select className="field" value={d.line} onChange={(e) => set({ line: e.target.value as LuxeDesign["line"] })} data-testid="luxe-line"><option value="solid">متصل</option><option value="dashed">متقطع</option><option value="dotted">منقط</option></select></Label>
         <RangeField label={`حجم كل النصوص (${Math.round(d.scale * 100)}%)`} min={0.6} max={1.6} step={0.05} value={d.scale} onChange={(scale) => set({ scale })} testid="luxe-scale" />
         {([["english", "الإنجليزية بجانب العربية"], ["plumage", "نقش الريش"], ["foot", "اسم العيادة ورقم الصفحة أسفل الجداول"]] as const).map(([k, l]) => <label key={k} className="flex items-center gap-2"><Checkbox checked={d[k]} onCheckedChange={(c: boolean) => set({ [k]: c })} data-testid={`luxe-${k}`} />{l}</label>)}
-        <Button variant="ghost" size="sm" onClick={() => { onChange({ ...DEFAULT_LUXE, clinic: d.clinic }); onView("cover"); onSel(null); }} data-testid="luxe-reset"><RotateCcw className="size-4" />إرجاع الدفتر كله للتصميم الأصلي</Button>
+        <Button variant="ghost" size="sm" onClick={() => { onChange({ ...DEFAULT_LUXE, clinic: d.clinic, logo: d.logo }); onView("cover"); onSel(null); }} data-testid="luxe-reset"><RotateCcw className="size-4" />إرجاع الدفتر كله للتصميم الأصلي</Button>
       </Section>
       <div className="rounded-lg border p-3">
         <p className="mb-2 text-xs font-semibold text-muted-foreground">صفحات الدفتر: اختر صفحة لتعديلها</p>
@@ -88,7 +88,7 @@ export function LuxeEditorPanel({ value, clinic, view, onView, sel, onSel, onCha
             onClick={() => { const t: LuxeTable = { id: newId(), title: "قائمة جديدة", title_en: "", source: "blank", fill: true, ltr: true, pages: 1, rows: 5, cols: [{ key: "", label: "التاريخ", label_en: "Date", w: 20 }, { key: "", label: "التفاصيل", label_en: "Details", w: 50 }, { key: "", label: "التوقيع", label_en: "Signature", w: 30 }] }; set({ tables: [...d.tables, t] }); onView(`t:${t.id}`); }}><Plus className="size-4" />قائمة جديدة</button>}
         </div>
       </div>
-      {table ? <TableEditor key={table.id} d={d} t={table} set={set} onView={onView} /> : !view.startsWith("t:") && <PageEditor d={d} k={view as LuxePageKey} sel={sel} onSel={onSel} set={set} />}
+      {table ? <TableEditor key={table.id} d={d} t={table} set={set} onView={onView} /> : !view.startsWith("t:") && <PageEditor d={d} k={view as LuxePageKey} sel={sel} onSel={onSel} set={set} clinicLogo={clinic?.logo ?? ""} />}
     </>
   );
 }
@@ -128,7 +128,7 @@ function TableEditor({ d, t, set, onView }: { d: LuxeDesign; t: LuxeTable; set: 
   );
 }
 
-function PageEditor({ d, k, sel, onSel, set }: { d: LuxeDesign; k: LuxePageKey; sel: string | null; onSel: (id: string | null) => void; set: (p: Partial<LuxeDesign>) => void }) {
+function PageEditor({ d, k, sel, onSel, set, clinicLogo }: { clinicLogo: string; d: LuxeDesign; k: LuxePageKey; sel: string | null; onSel: (id: string | null) => void; set: (p: Partial<LuxeDesign>) => void }) {
   const page = luxePage(d, k);
   const setPage = (p: Partial<LuxePage>) => set({ pages: { ...d.pages, [k]: { ...page, ...p } } });
   const i = page.els.findIndex((e) => e.id === sel), e = page.els[i];
@@ -141,9 +141,24 @@ function PageEditor({ d, k, sel, onSel, set }: { d: LuxeDesign; k: LuxePageKey; 
     const n = el(kind, 20, 40, 60, kind === "rule" ? 0.5 : kind === "text" ? 8 : 25, kind === "text" ? { text: "نص جديد", fs: 6 } : kind === "list" ? { rows: [{ label: "خانة جديدة", label_en: "", value: "", show: true }] } : {});
     setPage({ els: [...page.els, n] }); onSel(n.id);
   };
+  // the logo takes the place of whatever drawing the page's emblem shows
+  const uploadLogo = async (f?: File) => {
+    if (!f) return;
+    try { const logo = await stampDataUrl(f); set({ logo, pages: { ...d.pages, [k]: { ...page, els: page.els.map((x) => (x.id === "emblem" ? { ...x, art: "logo", show: true } : x)) } } }); } catch { toast.error("تعذرت قراءة الصورة"); }
+  };
   const upload = async (f?: File) => { if (!f) return; try { edit({ image: await stampDataUrl(f, 500) }); } catch { toast.error("تعذرت قراءة الصورة"); } };
   return (
     <div className="grid gap-3 rounded-lg border p-3" data-testid="luxe-page-editor">
+      {k === "clinic" && <div className="grid gap-2 border-b pb-3">
+        <p className="text-xs font-semibold text-muted-foreground">شعار العيادة</p>
+        <div className="flex items-center gap-2">
+          {(d.logo || clinicLogo) && <img src={d.logo || clinicLogo} alt="شعار العيادة" className="size-14 shrink-0 rounded-lg border object-contain" data-testid="luxe-logo-preview" />}
+          <label className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed p-2 hover:bg-muted"><Upload className="size-4" />{d.logo || clinicLogo ? "تغيير الشعار" : "رفع شعار العيادة"}
+            <input type="file" accept="image/*" className="hidden" onChange={(ev) => { void uploadLogo(ev.target.files?.[0]); ev.target.value = ""; }} data-testid="luxe-logo-file" /></label>
+        </div>
+        <p className="text-xs text-muted-foreground">{d.logo ? "هذا الشعار خاص بالدفتر." : clinicLogo ? "مأخوذ تلقائياً من صورة العيادة." : "لا توجد صورة في بيانات العيادة. ارفع الشعار هنا."}</p>
+        {d.logo && <Button variant="ghost" size="sm" onClick={() => set({ logo: "" })} data-testid="luxe-logo-auto"><RotateCcw className="size-4" />{clinicLogo ? "الرجوع إلى صورة العيادة" : "إزالة الشعار"}</Button>}
+      </div>}
       <ColorField label="لون هذه الصفحة" value={shown(page.bg, "")} auto={cover ? d.primary : d.paper} onChange={(bg) => setPage({ bg })} testid="luxe-page-bg" />
       <p className="text-xs font-semibold text-muted-foreground">عناصر الصفحة</p>
       <div className="grid gap-1">{page.els.map((x) => (
