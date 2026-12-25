@@ -139,7 +139,7 @@ export function VaccineCardView({ design, size, data, style, editor, testid = "v
       <div className="h-full">
         <p className="font-bold leading-tight" style={{ fontSize: "1.45em" }} data-testid={`${testid}-animal-name`}>{data.animal.name}</p>
         <div className="mt-[0.4em] grid grid-cols-2 gap-x-[4%] leading-snug">
-          {ANIMAL_FIELDS.filter(([k]) => !hide.has(k)).map(([k, l]) => { const v = animalValue(data.animal, k); return v ? <p key={k} className="truncate"><span className="opacity-60">{l}: </span><span className={k === "code" || k === "microchip" ? "font-mono" : ""}>{v}</span></p> : null; })}
+          {ANIMAL_FIELDS.filter(([k]) => !hide.has(k)).map(([k, l]) => { const v = animalValue(data.animal, k); return v ? <p key={k} className={cn("truncate", size === "bookcard" && k === "microchip" && "col-span-2")}><span className="opacity-60">{l}: </span><span className={k === "code" || k === "microchip" ? "font-mono" : ""}>{v}</span></p> : null; })}
         </div>
       </div>
     ),
