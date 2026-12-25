@@ -557,6 +557,21 @@
   resolved "https://registry.yarnpkg.com/@fontsource-variable/space-grotesk/-/space-grotesk-5.3.0.tgz#f35f8915850afbefe92b0fe15b1db49928e55186"
   integrity sha512-2IxmvfB08i9vnGB3Ym/AXvhRE+8XOjWMXIyDum03c+tPwH0FUoMNQfGpU8NXPxjbws0Vvss3AH0Zqt4oJBBAdw==
 
+"@fontsource/amiri@^6.0.0":
+  version "6.0.0"
+  resolved "https://registry.yarnpkg.com/@fontsource/amiri/-/amiri-6.0.0.tgz#39d57a4f5a9f2049e35f1083fb8555d25fabda82"
+  integrity sha512-LY447gskiKr+aOMyewjcTxNZ+5/7O89lCmjr3cCs5+3sa7QRre8nhumtCdziHVlZwdqGWR/1gqedd2eiIe3XWw==
+
+"@fontsource/aref-ruqaa@^6.0.0":
+  version "6.0.0"
+  resolved "https://registry.yarnpkg.com/@fontsource/aref-ruqaa/-/aref-ruqaa-6.0.0.tgz#3584fd794c86e72fb8ecf59b47fa3e485dc8eaf4"
+  integrity sha512-hqxjWeAgftfVpJVLhu4aKYc7H3ipJ/dJV2BLqgXzHyF8pJ8pDfuyq1TTqdQgsWPihpHGGqwoSF0M8qY6M9cxQg==
+
+"@fontsource/cormorant-garamond@^6.0.0":
+  version "6.0.0"
+  resolved "https://registry.yarnpkg.com/@fontsource/cormorant-garamond/-/cormorant-garamond-6.0.0.tgz#1aa4b9e67e36f7082320a883b40b1a313883c033"
+  integrity sha512-QP43gztMWdw9m3bNlbarp7CtWWlxvouDrgbllJzhAJcdYcOPLmouwfDQqMuB9barHXmXBXWvXedTz1dKzoviqQ==
+
 "@fontsource/ibm-plex-mono@5.3.0":
   version "5.3.0"
   resolved "https://registry.yarnpkg.com/@fontsource/ibm-plex-mono/-/ibm-plex-mono-5.3.0.tgz#1879699d104602d5331e28e103f33c3b1b766b17"
@@ -581,6 +596,11 @@
   version "5.3.1"
   resolved "https://registry.yarnpkg.com/@fontsource/readex-pro/-/readex-pro-5.3.1.tgz#1989ed5bdc290f4134a5d95db8c2b3dda7d3acca"
   integrity sha512-uZZ7CV8z6CEWTXjVvNrhZ1PADbvXdZ3ZlPZxD3YZkEKvEMGVuw+IAW+tW5tH9eGWrYm6Tch0KUK3Ac6JeagEiQ==
+
+"@fontsource/reem-kufi@^6.0.0":
+  version "6.0.0"
+  resolved "https://registry.yarnpkg.com/@fontsource/reem-kufi/-/reem-kufi-6.0.0.tgz#dbe558921c8f6e39adb11118edf871c9b2532bb9"
+  integrity sha512-pq7poj35Crr9zt8+yu/AQic4OpvGxEmj+k5YeZsZS1bxatZRKpvbU8525bgeK68vKdovky51JYpwFYsN48BPGQ==
 
 "@hono/node-server@^1.19.9 || ^2.0.5":
   version "2.1.11"

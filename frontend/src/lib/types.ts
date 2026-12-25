@@ -98,6 +98,57 @@ export interface BookletDesign {
   fields: BookletField[];
 }
 
+export interface LuxeRow { label: string; label_en: string; value: string; show: boolean }
+export interface LuxeEl {
+  id: string;
+  kind: "text" | "emblem" | "plumage" | "rule" | "box" | "image" | "photo" | "qr" | "list";
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  fs: number;
+  show: boolean;
+  text: string;
+  color: string;
+  bg: string;
+  align: "start" | "center" | "end";
+  bold: boolean;
+  font: "" | "ruqaa" | "amiri" | "reem" | "cormorant";
+  palette: string[];
+  art: "" | "cat" | "dog" | "falcon" | "paw" | "logo";
+  image: string;
+  cols: number;
+  rows: LuxeRow[];
+}
+export interface LuxePage { bg: string; els: LuxeEl[] }
+export interface LuxeCol { key: string; label: string; label_en: string; w: number }
+export interface LuxeTable { id: string; title: string; title_en: string; source: "vaccines" | "visits" | "blank"; fill: boolean; ltr: boolean; pages: number; rows: number; cols: LuxeCol[] }
+export type LuxePageKey = "cover" | "clinic" | "animal" | "cover_en";
+export type LuxeClinicKey = "name" | "name_en" | "address" | "address_en" | "phone" | "whatsapp" | "facebook" | "instagram";
+/** Bilingual vaccine and check-up booklet; a missing page or an empty table list means the app's default. */
+export interface LuxeDesign {
+  page_w: number;
+  page_h: number;
+  fold: boolean;
+  landscape: boolean;
+  primary: string;
+  accent: string;
+  paper: string;
+  ink: string;
+  head_bg: string;
+  head_color: string;
+  line_color: string;
+  line: "solid" | "dashed" | "dotted";
+  scale: number;
+  english: boolean;
+  plumage: boolean;
+  foot: boolean;
+  hide: ("clinic" | "animal")[];
+  clinic: Partial<Record<LuxeClinicKey, string>>;
+  pages: Partial<Record<LuxePageKey, LuxePage>>;
+  tables: LuxeTable[];
+}
+
 export interface VaccineCardDesign {
   template: "classic" | "modern" | "minimal";
   primary: string;
@@ -114,6 +165,7 @@ export interface VaccineCardDesign {
   stamp: string;
   themes: Partial<Record<"book" | "id", CardTheme>>;
   public?: PublicPageDesign | null;
+  luxe?: LuxeDesign | null;
 }
 
 export type Section = "home" | "animals" | "visits" | "vax" | "bills" | "more" | "admin";

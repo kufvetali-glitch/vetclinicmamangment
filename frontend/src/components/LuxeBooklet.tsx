@@ -1,0 +1,219 @@
+// Bilingual vaccine and check-up booklet. Everything is sized in % and cqw, so every paper size prints the same design.
+import { useRef, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import "@fontsource/aref-ruqaa/400.css";
+import "@fontsource/aref-ruqaa/700.css";
+import "@fontsource/amiri/400.css";
+import "@fontsource/amiri/700.css";
+import "@fontsource/reem-kufi/400.css";
+import "@fontsource/reem-kufi/700.css";
+import "@fontsource/cormorant-garamond/500.css";
+import "@fontsource/cormorant-garamond/700.css";
+import { PetArt } from "@/components/PetArt";
+import { useQr } from "@/components/VaccineCard";
+import { fmtDate } from "@/lib/format";
+import { fillVars, foldOrder, luxePage, luxePages, type LuxeData, type LuxeSheetPage } from "@/lib/luxe";
+import type { LuxeDesign, LuxeEl, LuxePageKey, LuxeTable, Rec } from "@/lib/types";
+
+const FONTS: Record<LuxeEl["font"], string> = {
+  "": "Arial, 'IBM Plex Sans Arabic', sans-serif", ruqaa: "'Aref Ruqaa', serif", amiri: "Amiri, serif", reem: "'Reem Kufi', sans-serif", cormorant: "'Cormorant Garamond', 'Aref Ruqaa', serif",
+};
+const BODY = FONTS[""];
+const EXACT: CSSProperties = { printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" };
+
+/** A falcon's head in profile, the eye under a heavy brow. */
+function Falcon({ color, hole }: { color: string; hole: string }) {
+  return (
+    <svg viewBox="4 14 192 172" className="size-full" aria-hidden>
+      <path fill={color} d="M36 60C48 36 82 20 118 27 148 33 168 54 178 84 172 80 166 78 160 78 174 96 182 114 184 136 178 128 172 123 165 121 171 138 172 154 167 172 162 160 156 152 148 147 146 160 138 170 124 177 128 158 122 142 108 132 94 123 78 119 64 111 56 104 48 100 41 100 33 100 28 107 28 120 14 102 14 74 36 60Z"/>
+      <path fill={hole} d="M98 86C122 84 142 98 150 124 138 118 126 120 112 125 114 110 110 97 98 86Z"/>
+      <circle cx="82" cy="72" r="16" fill={hole}/><circle cx="82" cy="72" r="12.5" fill={color}/><circle cx="82" cy="72" r="7.5" fill={hole}/>
+      <path fill={color} d="M48 62L62 50 108 52 116 66C100 60 84 61 70 70Z"/>
+      <path fill={hole} d="M46 66C54 68 62 70 69 74 82 62 100 60 124 70 104 52 78 54 68 65 60 63 52 63 46 66Z"/>
+      <circle cx="78" cy="71.5" r="2.2" fill={color}/>
+      <path fill={hole} d="M24 84C36 80 50 82 66 92 52 88 38 86 24 88Z"/>
+    </svg>
+  );
+}
+function Paw({ color }: { color: string }) {
+  return (
+    <svg viewBox="0 0 200 180" className="size-full" aria-hidden fill={color}>
+      <ellipse cx="46" cy="82" rx="17" ry="24" transform="rotate(-22 46 82)" /><ellipse cx="81" cy="46" rx="18" ry="27" transform="rotate(-6 81 46)" />
+      <ellipse cx="119" cy="46" rx="18" ry="27" transform="rotate(6 119 46)" /><ellipse cx="154" cy="82" rx="17" ry="24" transform="rotate(22 154 82)" />
+      <path d="M100 84c28 0 50 32 50 54 0 20-20 24-50 18-30 6-50 2-50-18 0-22 22-54 50-54Z" />
+    </svg>
+  );
+}
+
+/** Rows of a falcon's breast markings, finer and fainter towards the top. */
+function Plumage({ color, ratio, fade = true }: { color: string; ratio: number; fade?: boolean }) {
+  const W = 400, H = Math.max(6, W * ratio), step = 13, rows = Math.ceil(H / step) + 1;
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="size-full" aria-hidden>
+      {Array.from({ length: rows }, (_, r) => {
+        const t = fade ? (r + 1) / rows : 0.75, w = 3 + 6.5 * t, h = 2 + 5.5 * t, y = r * step + 3;
+        let p = "";
+        for (let x = r % 2 ? 0 : 11; x <= W + 11; x += 22) p += `M${(x - w).toFixed(1)} ${y}L${x} ${(y + h).toFixed(1)} ${(x + w).toFixed(1)} ${y}V${(y + h * 0.3).toFixed(1)}L${x} ${(y + h * 1.6).toFixed(1)} ${(x - w).toFixed(1)} ${(y + h * 0.3).toFixed(1)}Z`;
+        return <path key={r} d={p} fill={color} opacity={(0.12 + 0.75 * t).toFixed(2)} />;
+      })}
+    </svg>
+  );
+}
+
+const paint = (d: LuxeDesign, c: string) => (c === "primary" || c === "accent" ? d[c] : c);
+const artOf = (e: LuxeEl, data: LuxeData) => e.art || (data.vars.clinic.includes("الصقر") ? "falcon" : data.logo ? "logo" : "paw");
+
+function Qr({ url }: { url: string }) {
+  const qr = useQr(url);
+  return qr ? <img src={qr} alt="QR" className="size-full object-contain" /> : null;
+}
+
+function List({ e, d, data }: { e: LuxeEl; d: LuxeDesign; data: LuxeData }) {
+  const rows = e.rows.filter((r) => r.show);
+  return (
+    <div className="grid size-full" style={{ gridTemplateColumns: `repeat(${e.cols}, minmax(0, 1fr))`, gridAutoRows: "minmax(0, 1fr)", columnGap: "6%", fontFamily: FONTS[e.font], fontWeight: e.bold ? 700 : 400 }}>
+      {rows.map((r, i) => {
+        const v = fillVars(r.value, data.vars);
+        return (
+          <div key={i} className="flex min-w-0 flex-col justify-between overflow-hidden" style={{ borderBottom: `0.25cqw solid ${paint(d, d.line_color) || d.accent}`, paddingBottom: "0.6cqw", paddingTop: "1cqw" }}>
+            <span className="flex items-baseline justify-between gap-[4%] whitespace-nowrap leading-none" style={{ fontSize: "0.82em", color: d.accent }}>
+              <span>{r.label}</span>{d.english && <span dir="ltr" style={{ fontWeight: 700 }}>{r.label_en}</span>}
+            </span>
+            <span dir="auto" className="overflow-hidden text-start leading-[1.35]" style={{ fontSize: "1.08em", textAlign: "right" }}>{v}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function Element({ e, d, data, ratio, dark, ltr }: { ltr: boolean; e: LuxeEl; d: LuxeDesign; data: LuxeData; ratio: number; dark: string }) {
+  const c = paint(d, e.color);
+  switch (e.kind) {
+    case "plumage": return d.plumage ? <Plumage color={c || d.accent} ratio={(e.h * ratio) / e.w} /> : null;
+    case "emblem": { const a = artOf(e, data); if (a === "cat" || a === "dog") return <PetArt pet={a} palette={e.palette} />; return a === "logo" ? (data.logo ? <img src={data.logo} alt="" className="size-full object-contain" /> : null) : a === "paw" ? <Paw color={c || d.accent} /> : <Falcon color={c || d.accent} hole={dark} />; }
+    case "rule": return <div className="size-full" style={{ background: c || d.accent }} />;
+    case "box": return <div className="size-full" style={{ border: `0.4cqw solid ${c || d.accent}` }} />;
+    case "image": return e.image ? <img src={e.image} alt="" className="size-full object-contain" /> : null;
+    case "qr": return data.qrUrl ? <Qr url={data.qrUrl} /> : <div className="grid size-full place-items-center text-center" style={{ border: `0.3cqw dashed ${d.accent}`, color: d.accent, fontSize: "3cqw" }}>ليبل الباركود</div>;
+    case "photo": return data.photo ? <img src={data.photo} alt="" className="size-full object-cover" />
+      : <div className="grid size-full place-items-center" style={{ border: `0.3cqw solid ${d.accent}`, color: d.accent, fontSize: "3cqw", fontFamily: BODY }}>صورة الحيوان</div>;
+    case "list": return <List e={e} d={d} data={data} />;
+    default: return (
+      <div className="flex size-full items-center" style={{ fontFamily: FONTS[e.font], fontWeight: e.bold ? 700 : e.font === "cormorant" ? 500 : 400 }}>
+        <span dir="auto" className="w-full whitespace-pre-line leading-[1.25]" style={{ textAlign: e.align === "center" ? "center" : (e.align === "start") === ltr ? "left" : "right" }}>{fillVars(e.text, data.vars)}</span>
+      </div>
+    );
+  }
+}
+
+export interface LuxeEditor { selected: string | null; onSelect: (id: string) => void; onChange: (id: string, p: Partial<LuxeEl>) => void }
+
+/** A freely designed page: covers, clinic and animal. */
+export function LuxeFreePage({ design: d, k, data, style, editor }: { design: LuxeDesign; k: LuxePageKey; data: LuxeData; style?: CSSProperties; editor?: LuxeEditor }) {
+  const box = useRef<HTMLDivElement>(null);
+  const page = luxePage(d, k);
+  const bg = paint(d, page.bg) || (k === "cover" || k === "cover_en" ? d.primary : d.paper);
+  const drag = (e: LuxeEl, resize: boolean) => (ev: PointerEvent) => {
+    if (!editor || !box.current) return;
+    ev.preventDefault(); ev.stopPropagation(); editor.onSelect(e.id);
+    const r = box.current.getBoundingClientRect(), x0 = ev.clientX, y0 = ev.clientY;
+    const fit = (n: number, lo: number, hi: number) => Math.round(Math.min(hi, Math.max(lo, n)) * 2) / 2;
+    const move = (m: globalThis.PointerEvent) => {
+      const dx = ((m.clientX - x0) / r.width) * 100, dy = ((m.clientY - y0) / r.height) * 100;
+      editor.onChange(e.id, resize ? { w: fit(e.w + dx, 2, 100 - e.x), h: fit(e.h + dy, 0.5, 100 - e.y) } : { x: fit(e.x + dx, 0, 100 - e.w), y: fit(e.y + dy, 0, 100 - e.h) });
+    };
+    const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); };
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
+  };
+  return (
+    <div ref={box} dir={k === "cover_en" ? "ltr" : "rtl"} className="relative overflow-hidden" data-testid={`luxe-page-${k}`} style={{ containerType: "inline-size", background: bg, color: d.ink, ...EXACT, ...style }}>
+      {page.els.filter((e) => e.show && (editor || data.qrUrl || e.id !== "qr_note")).map((e) => (
+        <div key={e.id} data-testid={`luxe-el-${e.id}`} onPointerDown={editor && drag(e, false)}
+          className={editor ? `absolute cursor-move touch-none ${editor.selected === e.id ? "outline-2 outline-sky-500" : "hover:outline hover:outline-sky-300"}` : "absolute"}
+          style={{ left: `${e.x}%`, top: `${e.y}%`, width: `${e.w}%`, height: `${e.h}%`, fontSize: `${e.fs * d.scale}cqw`, color: paint(d, e.color) || (k === "cover" || k === "cover_en" ? d.accent : d.ink), background: paint(d, e.bg) || undefined }}>
+          <Element e={e} d={d} data={data} ratio={d.page_h / d.page_w} dark={paint(d, e.bg) || bg} ltr={k === "cover_en"} />
+          {editor?.selected === e.id && <span onPointerDown={drag(e, true)} className="absolute -bottom-1.5 -right-1.5 size-4 cursor-nwse-resize touch-none rounded-sm bg-sky-500" />}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const DATES = ["given_date", "next_due", "visit_at", "follow_up"];
+function Cell({ k, rec }: { k: string; rec?: Rec }) {
+  if (!rec || !k) return null;
+  if (k === "label") return <><b className="leading-tight"><bdi>{rec.vaccine_name}</bdi></b><span className="leading-tight opacity-70" style={{ fontSize: "0.82em" }}>{[rec.manufacturer, rec.batch].filter(Boolean).join(" · ")}</span></>;
+  const v = rec[k];
+  if (v === null || v === undefined || v === "") return null;
+  if (DATES.includes(k)) return <span className="tnum m-auto whitespace-nowrap" dir="ltr">{fmtDate(String(v))}</span>;
+  if (k === "weight") return <span className="m-auto whitespace-nowrap">{v} كغ</span>;
+  if (k === "temperature") return <span className="m-auto whitespace-nowrap" dir="ltr">{v}°</span>;
+  return <span className="leading-tight"><bdi>{String(v)}</bdi></span>;
+}
+
+/** One ruled page. Wide tables are laid out on the page turned a quarter, so they keep the page's long side. */
+export function LuxeTablePage({ design: d, table: t, n, no, data, upright, style }: { design: LuxeDesign; table: LuxeTable; n: number; no: number; data: LuxeData; upright?: boolean; style?: CSSProperties }) {
+  const recs = t.fill && t.source !== "blank" ? data[t.source].slice(-t.rows * t.pages).slice(n * t.rows, (n + 1) * t.rows) : [];
+  const line = `0.18cqw ${d.line} ${d.line_color || d.accent}`;
+  const total = t.cols.reduce((s, c) => s + c.w, 0) || 1;
+  const wide = d.landscape, turn = wide && !upright;
+  const grid: CSSProperties = { display: "grid", gridTemplateColumns: t.cols.map((c) => `minmax(0, ${c.w}fr)`).join(" ") };
+  const fs = (wide ? 2.6 : 2.9) * d.scale;
+  const inner = (
+    <div dir={t.ltr ? "ltr" : "rtl"} className="flex size-full flex-col overflow-hidden" style={{ containerType: "inline-size" }}>
+      <div className="flex min-h-0 flex-1 flex-col" style={{ padding: "3.4cqw 4cqw 2.4cqw", fontSize: `${fs}cqw`, fontFamily: BODY, gap: "1.6cqw" }}>
+        <div className="flex shrink-0 items-end justify-between gap-[3%]">
+          <span className="shrink-0 leading-none" style={{ fontWeight: 700, fontSize: "1.75em", color: d.primary }}>{t.title}</span>
+          {d.plumage && <span className="min-w-0 flex-1 self-center" style={{ height: "3.1cqw" }}><Plumage color={d.accent} ratio={0.055} fade={false} /></span>}
+          {d.english && <span dir="ltr" className="shrink-0 leading-none" style={{ fontWeight: 700, fontSize: "1.35em", color: d.accent }}>{t.title_en}</span>}
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col" style={{ borderTop: line, borderInlineStart: line }}>
+          <div className="shrink-0" style={{ ...grid, background: d.head_bg || d.primary, color: d.head_color || "#ffffff" }}>
+            {t.cols.map((c, i) => (
+              <div key={i} className="flex min-w-0 flex-col items-center justify-center overflow-hidden whitespace-nowrap text-center font-bold leading-tight" style={{ padding: "0.9cqw 0.3cqw", borderInlineEnd: line }}>
+                <span style={{ fontSize: `min(1em, ${(c.w / total) * 92 / Math.max(5, c.label.length) * 1.85}cqw)` }}>{c.label}</span>
+                {d.english && <span dir="ltr" style={{ fontWeight: 700, fontSize: `min(0.88em, ${(c.w / total) * 92 / Math.max(5, c.label_en.length) * 1.9}cqw)`, opacity: 0.85 }}>{c.label_en}</span>}
+              </div>
+            ))}
+          </div>
+          {Array.from({ length: t.rows }, (_, r) => (
+            <div key={r} className="min-h-0 flex-1" style={grid} data-testid="luxe-row">
+              {t.cols.map((c, i) => <div key={i} className="flex min-h-0 min-w-0 flex-col overflow-hidden" style={{ padding: "0.8cqw", borderInlineEnd: line, borderBottom: line, fontSize: DATES.includes(c.key) ? `min(1em, ${((c.w / total) * 92 - 1.8) / 5.4}cqw)` : undefined }}><Cell k={c.key} rec={recs[r]} /></div>)}
+            </div>
+          ))}
+        </div>
+        {d.foot && <div className="flex shrink-0 justify-between leading-none" style={{ fontSize: "0.85em", color: d.accent }}><span>{data.vars.clinic}</span><span>{data.vars.name}</span><span dir="ltr">{no}</span></div>}
+      </div>
+    </div>
+  );
+  return (
+    <div className="relative overflow-hidden" data-testid={`luxe-table-${t.id}-${n}`} style={{ containerType: "size", background: d.paper, color: d.ink, ...EXACT, ...style }}>
+      {turn ? <div className="absolute left-1/2 top-1/2" style={{ width: "100cqh", height: "100cqw", transform: "translate(-50%, -50%) rotate(90deg)" }}>{inner}</div> : <div className="absolute inset-0">{inner}</div>}
+    </div>
+  );
+}
+
+/** Every printed side, in print order. */
+export function LuxeSheets({ design: d, data, print }: { design: LuxeDesign; data: LuxeData; print?: boolean }) {
+  const pages = luxePages(d), full: CSSProperties = { width: "100%", height: "100%" };
+  const draw = (i: number): ReactNode => {
+    const p: LuxeSheetPage = pages[i];
+    if (p.kind === "table") return <LuxeTablePage design={d} table={p.table} n={p.n} no={i + 1} data={data} style={full} />;
+    return <LuxeFreePage design={d} k={p.kind} data={data} style={full} />;
+  };
+  const w = d.fold ? d.page_w * 2 : d.page_w;
+  const sides = d.fold ? foldOrder(pages.length).map(([l, r]) => <div key={l} dir="ltr" className="flex size-full"><div className="h-full w-1/2">{draw(l)}</div><div className="h-full w-1/2">{draw(r)}</div></div>) : pages.map((_, i) => draw(i));
+  // half a millimetre short, so rounding never spills onto an extra blank sheet
+  const box: CSSProperties = print ? { width: `${w}mm`, height: `${d.page_h - 0.5}mm` } : { width: "100%", aspectRatio: `${w} / ${d.page_h}` };
+  // the covers' colour also fills the hairline between them and that half millimetre
+  const paper = (k: LuxePageKey) => paint(d, luxePage(d, k).bg) || d.primary;
+  const bleed = (i: number): CSSProperties => {
+    const c = i === 0 ? paper("cover") : !d.fold && i === pages.length - 1 ? paper("cover_en") : "";
+    return c ? { background: c, ...EXACT, ...(print ? { boxShadow: `0 1mm 0 ${c}` } : {}) } : {};
+  };
+  return (
+    <div className="grid gap-4 print:block" data-testid="luxe-sheets">
+      {sides.map((s, i) => <div key={i} className={`overflow-hidden bg-white print:[&:not(:last-child)]:break-after-page ${print ? "" : "shadow"}`} style={{ ...box, ...bleed(i) }} data-testid="luxe-side">{s}</div>)}
+    </div>
+  );
+}

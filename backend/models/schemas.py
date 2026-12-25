@@ -96,6 +96,90 @@ class BookletDesign(BaseModel):
     fields: list[BookletField] = Field(default=[], max_length=4)  # empty = the app's default columns
 
 
+ImageData = Annotated[str, Field(max_length=700_000, pattern=r"^(data:image/(png|jpeg);base64,[A-Za-z0-9+/=]+)?$")]
+PageColor = Annotated[str, Field(pattern=r"^(primary|accent|#[0-9a-fA-F]{6})?$")]  # may follow the booklet's own colours
+LuxeFont = Literal["", "ruqaa", "amiri", "reem", "cormorant"]
+
+
+class LuxeRow(BaseModel):
+    """One line of a list: a bilingual label and a value ({name}, {whatsapp}… are filled in; empty = a line to write on)."""
+    label: str = Field(default="", max_length=60)
+    label_en: str = Field(default="", max_length=60)
+    value: str = Field(default="", max_length=200)
+    show: bool = True
+
+
+class LuxeEl(BaseModel):
+    """One element of a bilingual-booklet page: place in % of the page, fs in % of its width."""
+    id: str = Field(max_length=24)
+    kind: Literal["text", "emblem", "plumage", "rule", "box", "image", "photo", "qr", "list"]
+    x: float = Field(ge=0, le=100)
+    y: float = Field(ge=0, le=100)
+    w: float = Field(ge=1, le=100)
+    h: float = Field(ge=0.2, le=100)
+    fs: float = Field(default=4, ge=1, le=24)
+    show: bool = True
+    text: str = Field(default="", max_length=400)
+    color: PageColor = ""
+    bg: PageColor = ""
+    align: Literal["start", "center", "end"] = "center"
+    bold: bool = False
+    font: LuxeFont = ""
+    palette: list[HexColor] = Field(default=[], max_length=5)  # of the cat and dog; empty = the app's
+    art: Literal["", "cat", "dog", "falcon", "paw", "logo"] = ""
+    image: ImageData = ""
+    cols: int = Field(default=1, ge=1, le=2)
+    rows: list[LuxeRow] = Field(default=[], max_length=16)
+
+
+class LuxePage(BaseModel):
+    bg: PageColor = ""
+    els: list[LuxeEl] = Field(default=[], max_length=30)
+
+
+class LuxeCol(BaseModel):
+    key: str = Field(default="", max_length=20)  # field of the record; "" = left empty for writing
+    label: str = Field(default="", max_length=40)
+    label_en: str = Field(default="", max_length=40)
+    w: float = Field(default=15, ge=4, le=80)
+
+
+class LuxeTable(BaseModel):
+    id: str = Field(max_length=24)
+    title: str = Field(default="", max_length=60)
+    title_en: str = Field(default="", max_length=60)
+    source: Literal["vaccines", "visits", "blank"] = "blank"
+    fill: bool = True
+    ltr: bool = False  # columns run from left to right
+    pages: int = Field(default=4, ge=1, le=20)
+    rows: int = Field(default=4, ge=1, le=14)
+    cols: list[LuxeCol] = Field(default=[], max_length=10)
+
+
+class LuxeDesign(BaseModel):
+    """Bilingual vaccine booklet: Arabic cover, optional clinic and animal pages, wide tables, English cover."""
+    page_w: float = Field(default=105, ge=60, le=297)  # mm, one page
+    page_h: float = Field(default=148, ge=80, le=420)
+    fold: bool = True  # two pages on each side of a folded sheet
+    landscape: bool = True  # tables run along the page's long side
+    primary: HexColor = "#17233f"
+    accent: HexColor = "#1c8c8c"
+    paper: HexColor = "#ffffff"
+    ink: HexColor = "#17233f"
+    head_bg: OptColor = ""
+    head_color: OptColor = ""
+    line_color: OptColor = ""
+    line: Literal["solid", "dashed", "dotted"] = "solid"
+    scale: float = Field(default=1, ge=0.6, le=1.6)
+    english: bool = True  # English beside the Arabic labels
+    plumage: bool = False
+    foot: bool = False
+    hide: list[Literal["clinic", "animal"]] = Field(default=["clinic", "animal"], max_length=2)  # pages left out
+    clinic: dict[Literal["name", "name_en", "address", "address_en", "phone", "whatsapp", "facebook", "instagram"], Annotated[str, Field(max_length=160)]] = {}
+    pages: dict[Literal["cover", "clinic", "animal", "cover_en"], LuxePage] = {}  # missing = the app's default page
+    tables: list[LuxeTable] = Field(default=[], max_length=8)  # empty = the app's default tables
+
+
 class VaccineCardDesign(BaseModel):
     template: Literal["classic", "modern", "minimal"] = "classic"
     primary: str = "#0f766e"
@@ -112,6 +196,7 @@ class VaccineCardDesign(BaseModel):
     stamp: str = Field(default="", max_length=700_000, pattern=r"^(data:image/(png|jpeg);base64,[A-Za-z0-9+/=]+)?$")
     themes: dict[Literal["book", "id"], CardTheme] = {}
     public: Optional[PublicPageDesign] = None
+    luxe: Optional[LuxeDesign] = None
 
 
 MenuName = Annotated[str, Field(min_length=1, max_length=24)]
