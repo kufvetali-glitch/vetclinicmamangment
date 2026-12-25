@@ -8,7 +8,13 @@
 1. انشر التطبيق (Deploy) ثم ضع الرابط المنشور بدل رابط المعاينة في `frontend/capacitor.config.json` → `server.url`.
 2. نزّل الكود (Download / GitHub) وثبّت: Node 20+، Android Studio (يتضمن JDK 21 و Android SDK 35).
 
-## البناء
+## البناء من GitHub (الأسهل)
+يبني سير العمل `Android app` ملف APK من تبويب Actions، أو عند رفع وسم مثل `v1.3.0`.
+إذا كان مفتاح التوقيع في أسرار المستودع (`ANDROID_KEYSTORE_BASE64` و `ANDROID_KEYSTORE_PASSWORD`) نُشر الملف موقّعاً في صفحة الإصدارات،
+وإلا بقي بلا توقيع في إصدار مسودة ويحتاج توقيعاً قبل التثبيت. لا تضع المفتاح في الكود.
+ارفع `versionCode` في `frontend/android/app/build.gradle` قبل كل إصدار، واستخدم المفتاح نفسه دائماً وإلا رفض الهاتف التحديث.
+
+## البناء على جهازك
 ```bash
 cd frontend
 yarn install
