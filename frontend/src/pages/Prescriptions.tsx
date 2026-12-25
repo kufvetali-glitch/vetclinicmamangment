@@ -105,7 +105,7 @@ export default function Prescriptions() {
     { key: "animal", label: "الحيوان", value: (r) => am.get(r.animal_id)?.name ?? "—" },
     { key: "drugs", label: "الأدوية", value: (r) => (r.items ?? []).map((i: Rec) => i.drug).join("، ") },
     { key: "status", label: "حالة العلاج", value: (r) => ((r.items ?? []).some((i: Rec) => !i.end_date || i.end_date >= t) ? "جارٍ" : "منتهٍ"),
-      render: (r) => (r.items ?? []).some((i: Rec) => !i.end_date || i.end_date >= t) ? <Pill className="border-sky-200 bg-sky-50 text-sky-700">جارٍ</Pill> : <Pill className="bg-muted">منتهٍ</Pill> },
+      render: (r) => (r.items ?? []).some((i: Rec) => !i.end_date || i.end_date >= t) ? <Pill className="border-sky-400 bg-sky-200 text-sky-950">جارٍ</Pill> : <Pill className="bg-muted">منتهٍ</Pill> },
     { key: "vet_name", label: "الطبيب" },
     { key: "actions", label: "", render: (r) => <span className="flex gap-1" onClick={(e) => e.stopPropagation()}>
       <Button size="icon-sm" variant="ghost" onClick={() => window.open(`/print/prescription/${r.id}`, "_blank")} aria-label="طباعة" data-testid="prescription-print-button"><Printer className="size-4" /></Button>

@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { FileSpreadsheet, PawPrint, Plus, QrCode } from "lucide-react";
+import { FileSpreadsheet, PawPrint, Plus, QrCode, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { DataTable, FormDialog, PageHeader, PendingDot, Pill, useDialog, type Column } from "@/components/kit";
 import { useCol } from "@/lib/localdb";
 import { saveRecord } from "@/lib/sync";
 import { useSession } from "@/lib/session";
+import { useLook } from "@/lib/look";
 import { ANIMAL_FIELDS } from "@/lib/schema";
 import { ANIMAL_STATUS, SEX, SPECIES, SPECIES_BADGE, ageText, exportXlsx } from "@/lib/format";
 
@@ -15,6 +16,7 @@ export default function Animals() {
   const owners = useCol("owners");
   const om = useMemo(() => new Map(owners.map((o) => [o.id, o])), [owners]);
   const nav = useNavigate();
+  const { name } = useLook();
   const [sp, setSp] = useSearchParams();
   const { can } = useSession();
   const dlg = useDialog();
@@ -41,8 +43,9 @@ export default function Animals() {
 
   return (
     <div>
-      <PageHeader title="الحيوانات" subtitle="لكل حيوان رقم تعريفي فريد وملف طبي كامل" icon={<PawPrint className="size-5" />}
+      <PageHeader title={name("animals")} subtitle="لكل حيوان رقم تعريفي فريد وملف طبي كامل" icon={<PawPrint className="size-5" />}
         actions={<>
+          <Button variant="outline" onClick={() => nav("/owners")} data-testid="animals-owners-button"><Users className="size-4" />المربون</Button>
           <Button variant="outline" onClick={exportRows} data-testid="animals-export-button"><FileSpreadsheet className="size-4" />Excel</Button>
           <Button variant="outline" disabled={!rows.length} data-testid="animals-print-qr-cards" title="بطاقات QR لكل الحيوانات الظاهرة (8 في كل صفحة A4)"
             onClick={() => { sessionStorage.setItem("vet.cards", JSON.stringify(rows.map((a) => a.id))); window.open("/print/cards/selected", "_blank"); }}><QrCode className="size-4" />بطاقات QR ({rows.length})</Button>

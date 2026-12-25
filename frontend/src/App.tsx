@@ -37,10 +37,17 @@ import AdminPage, { AdminStandalone } from "@/pages/Admin";
 import RenewPage, { RenewButton } from "@/components/Renewal";
 import { FeatureOff, STATE_TEXT, STATE_TITLE } from "@/pages/Auth";
 import Medicines from "@/pages/Medicines";
+import More from "@/pages/More";
+import NewVisit from "@/pages/NewVisit";
+import Manager from "@/pages/Manager";
+import { applySectionColor, sectionColor, sectionOf } from "@/lib/look";
 
 function ClinicApp({ me, offline, signOut, openAccount }: { me: MeOut; offline: boolean; signOut: () => Promise<void>; openAccount?: () => void }) {
   useMemo(() => openLocal(me.clinic!.id), [me.clinic]);
   useEffect(() => applyPrefs(me.member?.prefs), [me.member?.prefs]);
+  const color = sectionColor(me.clinic?.look, sectionOf(useLocation().pathname));
+  const dark = !!me.member?.prefs?.dark;
+  useEffect(() => applySectionColor(color, dark), [color, dark]);
   useEffect(() => {
     if (!offline) startSyncLoop();
     else {
@@ -66,6 +73,7 @@ function ClinicApp({ me, offline, signOut, openAccount }: { me: MeOut; offline: 
           <Route path="/owners" element={<Owners />} />
           <Route path="/owners/:id" element={<OwnerFile />} />
           <Route path="/visits" element={<Visits />} />
+          <Route path="/visits/new" element={<NewVisit />} />
           <Route path="/vaccinations" element={<Vaccinations />} />
           <Route path="/prescriptions" element={<Prescriptions />} />
           <Route path="/invoices" element={F("invoices", <Invoices />)} />
@@ -77,6 +85,8 @@ function ClinicApp({ me, offline, signOut, openAccount }: { me: MeOut; offline: 
           <Route path="/reports" element={F("reports", <Reports />)} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/staff" element={F("staff", <Staff />)} />
+          <Route path="/more" element={<More />} />
+          <Route path="/manager" element={<Manager />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/sync" element={<SyncCenter />} />
           {me.platform_admin && <Route path="/admin" element={<AdminPage />} />}

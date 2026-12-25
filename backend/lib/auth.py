@@ -87,6 +87,16 @@ def require_perm(perm: str):
     return check
 
 
+def is_manager(member: dict) -> bool:
+    return member["role"] in ("owner", "admin")
+
+
+async def require_manager(member: dict = Depends(current_member)) -> dict:
+    if not is_manager(member):
+        raise HTTPException(status_code=403, detail="هذه الصفحة لمدير العيادة فقط")
+    return member
+
+
 def member_name(m: dict) -> str:
     return " ".join(x for x in [m.get("first_name"), m.get("surname")] if x) or m.get("email", "")
 

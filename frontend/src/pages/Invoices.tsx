@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { useData } from "@/lib/hooks";
 import { saveRecord } from "@/lib/sync";
 import { useSession } from "@/lib/session";
+import { useLook } from "@/lib/look";
 import { INVOICE_BADGE, INVOICE_STATUS, PAY_METHOD, exportXlsx, fmtDate, iqd, invoiceTotals, today } from "@/lib/format";
 import type { Rec } from "@/lib/types";
 
@@ -124,7 +125,7 @@ export function InvoiceDialog({ open, onOpenChange, initial, mode = "clinic" }: 
           <div className="grid gap-1.5"><Label className="text-xs">الخصم (د.ع)</Label><Input type="number" min={0} value={v.discount ?? 0} onChange={(e) => setV((s) => ({ ...s, discount: Number(e.target.value) || 0 }))} data-testid="invoice-form-discount" /></div>
           <div className="grid gap-1.5"><Label className="text-xs">طريقة الدفع</Label><select className="field" value={v.payment_method} onChange={(e) => setV((s) => ({ ...s, payment_method: e.target.value }))} data-testid="invoice-form-payment_method">{Object.entries(PAY_METHOD).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
           <div className="grid gap-1.5"><Label className="text-xs">المبلغ المدفوع الآن</Label><Input type="number" min={0} value={paid} placeholder="0" onChange={(e) => setPaid(e.target.value === "" ? "" : Number(e.target.value))} data-testid="invoice-form-paid" /></div>
-          <div className="rounded-xl bg-primary/5 p-3 text-sm">
+          <div className="rounded-xl bg-primary/15 p-3 text-sm">
             <div className="flex justify-between"><span>المجموع</span><span className="tnum">{iqd(subtotal)}</span></div>
             <div className="flex justify-between font-bold text-primary"><span>الإجمالي</span><span className="tnum" data-testid="invoice-form-total">{iqd(total)}</span></div>
             <Button variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => setPaid(total)} data-testid="invoice-form-pay-full">دفع كامل المبلغ</Button>
@@ -143,6 +144,7 @@ export function InvoiceDialog({ open, onOpenChange, initial, mode = "clinic" }: 
 export default function Invoices() {
   const d = useData();
   const nav = useNavigate();
+  const { name } = useLook();
   const { can } = useSession();
   const [sp, setSp] = useSearchParams();
   const [status, setStatus] = useState("");
@@ -156,7 +158,7 @@ export default function Invoices() {
   const custName = (i: Rec) => customerOf(i, d.owners).name;
   const cols: Column[] = [
     { key: "code", label: "رقم الفاتورة", render: (i) => <span className="flex items-center gap-1.5 font-mono text-xs"><PendingDot rec={i} />{invCode(i)}</span> },
-    { key: "type", label: "النوع", value: (i) => INVOICE_TYPE[i.type ?? "clinic"], render: (i) => <Pill className={i.type === "products" ? "border-sky-200 bg-sky-50 text-sky-700" : "bg-muted"} testid="invoice-type-badge">{INVOICE_TYPE[i.type ?? "clinic"]}</Pill> },
+    { key: "type", label: "النوع", value: (i) => INVOICE_TYPE[i.type ?? "clinic"], render: (i) => <Pill className={i.type === "products" ? "border-sky-400 bg-sky-200 text-sky-950" : "bg-muted"} testid="invoice-type-badge">{INVOICE_TYPE[i.type ?? "clinic"]}</Pill> },
     { key: "date", label: "التاريخ", render: (i) => <span className="tnum">{fmtDate(i.date)}</span> },
     { key: "owner", label: "الزبون", value: custName },
     { key: "total", label: "الإجمالي", value: (i) => tot(i).total, render: (i) => <span className="tnum font-medium">{iqd(tot(i).total)}</span> },
@@ -166,7 +168,7 @@ export default function Invoices() {
   ];
   return (
     <div>
-      <PageHeader title="المبيعات والفواتير" subtitle="فواتير الخدمات والأدوية والدفعات" icon={<Receipt className="size-5" />}
+      <PageHeader title={name("bills", "المبيعات والفواتير")} subtitle="فواتير الخدمات والأدوية والدفعات" icon={<Receipt className="size-5" />}
         actions={<>
           <Button variant="outline" data-testid="invoices-export-button" onClick={() => exportXlsx("الفواتير", rows.map((i) => ({ الرقم: invCode(i), النوع: INVOICE_TYPE[i.type ?? "clinic"], التاريخ: i.date, الزبون: custName(i), الإجمالي: tot(i).total, المدفوع: tot(i).paid, المتبقي: tot(i).remaining, الحالة: INVOICE_STATUS[tot(i).status] })))}><FileSpreadsheet className="size-4" />Excel</Button>
           {can("invoices") && can("create") && <Button variant="outline" onClick={() => setDlg({ open: true, initial: {}, mode: "products" })} data-testid="invoices-add-products-button"><Package className="size-4" />فاتورة منتجات</Button>}

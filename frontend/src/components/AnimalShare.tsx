@@ -28,7 +28,7 @@ export function VaxCardButton({ animal }: { animal: Rec }) {
           <DialogHeader><DialogTitle>طباعة كارت اللقاح — {animal.name}</DialogTitle></DialogHeader>
           <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">{(Object.keys(CARD_SIZES) as CardSize[]).map((k) => (
             <button key={k} type="button" onClick={() => setSize(k)} data-testid={`vaxcard-size-${k}`}
-              className={cn("rounded-lg border px-2 py-1.5 text-start text-sm transition-colors", size === k ? "border-primary bg-primary/10 font-semibold text-primary" : "hover:bg-muted")}>
+              className={cn("rounded-lg border px-2 py-1.5 text-start text-sm transition-colors", size === k ? "border-primary bg-primary font-semibold text-primary-foreground" : "hover:bg-muted")}>
               {CARD_SIZES[k].label}<span className="block text-[11px] font-normal text-muted-foreground">{CARD_SIZES[k].hint}</span>
             </button>
           ))}</div>

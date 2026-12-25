@@ -5,9 +5,9 @@ import { arSA } from "@clerk/localizations";
 
 const appearance = {
   variables: {
-    colorPrimary: "#0F766E",
+    colorPrimary: "#2149D8",
     colorPrimaryForeground: "#FFFFFF",
-    colorForeground: "#0F172A",
+    colorForeground: "#16203A",
     fontFamily: "'IBM Plex Sans Arabic', system-ui, sans-serif",
     borderRadius: "0.6rem",
   },

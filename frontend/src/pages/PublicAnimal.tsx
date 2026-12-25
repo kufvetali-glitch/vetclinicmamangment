@@ -59,7 +59,7 @@ export default function PublicAnimalPage({ token }: { token: string }) {
           </div>
           <div className="mb-3 flex flex-wrap gap-1.5">{(Object.keys(CARD_SIZES) as CardSize[]).map((k) => (
             <button key={k} type="button" onClick={() => setSize(k)} data-testid={`public-size-${k}`}
-              className={cn("rounded-lg border px-3 py-1.5 text-sm transition-colors", size === k ? "border-primary bg-primary/10 font-semibold text-primary" : "hover:bg-muted")}>{CARD_SIZES[k].label}</button>
+              className={cn("rounded-lg border px-3 py-1.5 text-sm transition-colors", size === k ? "border-primary bg-primary font-semibold text-primary-foreground" : "hover:bg-muted")}>{CARD_SIZES[k].label}</button>
           ))}</div>
           <div className="rounded-xl bg-muted/60 p-3"><div className={cn("mx-auto shadow", size === "a6" ? "max-w-[640px]" : size === "card" ? "max-w-[480px]" : "max-w-[420px]")}>
             <VaccineCardView design={design} size={size} data={data} style={{ width: "100%" }} testid="public-card" />

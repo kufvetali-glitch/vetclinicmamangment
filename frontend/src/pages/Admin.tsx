@@ -17,10 +17,10 @@ import type { AccountState, AdminStats, AdminClinic, AdminClinicPatch, AdminEntr
 
 const KEY = ["admin", "overview"];
 const STATE: Record<AccountState, [string, string]> = {
-  active: ["فعّال", "border-emerald-200 bg-emerald-50 text-emerald-700"],
-  pending: ["بانتظار الموافقة", "border-amber-200 bg-amber-50 text-amber-800"],
-  suspended: ["موقوف", "border-rose-200 bg-rose-50 text-rose-700"],
-  expired: ["منتهي الاشتراك", "border-orange-200 bg-orange-50 text-orange-700"],
+  active: ["فعّال", "border-emerald-400 bg-emerald-200 text-emerald-950"],
+  pending: ["بانتظار الموافقة", "border-amber-400 bg-amber-200 text-amber-950"],
+  suspended: ["موقوف", "border-rose-400 bg-rose-200 text-rose-950"],
+  expired: ["منتهي الاشتراك", "border-orange-400 bg-orange-200 text-orange-950"],
   deleted: ["محذوف (البيانات محفوظة)", "bg-muted text-muted-foreground"],
 };
 const PERMS = Object.keys(PERM_LABEL) as Perm[];
@@ -72,12 +72,12 @@ export default function AdminPage() {
           <div className="flex flex-wrap items-center gap-2 border-b p-3">
             {(["", "pending", "active", "expired", "suspended", "deleted"] as const).map((k) => (
               <button key={k || "all"} type="button" onClick={() => setFilter(k)} data-testid={`admin-filter-${k || "all"}`}
-                className={cn("rounded-full border px-3 py-1 text-xs transition-colors", filter === k ? "border-primary bg-primary/10 text-primary" : "hover:bg-muted")}>
+                className={cn("rounded-full border px-3 py-1 text-xs transition-colors", filter === k ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted")}>
                 {k ? STATE[k][0] : "الكل"} ({k ? d.clinics.filter((c) => c.state === k).length : d.clinics.length})
               </button>
             ))}
             <button type="button" onClick={() => setFilter("renewal")} data-testid="admin-filter-renewal"
-              className={cn("rounded-full border px-3 py-1 text-xs transition-colors", filter === "renewal" ? "border-primary bg-primary/10 text-primary" : "border-sky-200 text-sky-700 hover:bg-sky-50")}>
+              className={cn("rounded-full border px-3 py-1 text-xs transition-colors", filter === "renewal" ? "border-primary bg-primary text-primary-foreground" : "border-sky-200 text-sky-700 hover:bg-sky-50")}>
               طلبات التجديد ({d.renewals.length})
             </button>
           </div>
@@ -90,8 +90,8 @@ export default function AdminPage() {
                   <td className="px-3 py-2"><p>{c.owner_name}</p><p className="text-xs text-muted-foreground" dir="ltr">{c.owner_email}</p></td>
                   <td className="px-3 py-2 tnum">{fmtDate(c.created_at.slice(0, 10))}</td>
                   <td className="px-3 py-2"><div className="flex flex-wrap gap-1"><Pill className={STATE[c.state][1]} testid="admin-clinic-state">{STATE[c.state][0]}</Pill>
-                    {c.plan_name && <Pill className="border-primary/30 bg-primary/10 text-primary">{c.plan_name}</Pill>}
-                    {c.renewal_pending && <Pill className="border-sky-200 bg-sky-50 text-sky-700" testid="admin-renewal-badge">طلب تجديد</Pill>}</div></td>
+                    {c.plan_name && <Pill className="border-primary/30 bg-primary text-primary-foreground">{c.plan_name}</Pill>}
+                    {c.renewal_pending && <Pill className="border-sky-400 bg-sky-200 text-sky-950" testid="admin-renewal-badge">طلب تجديد</Pill>}</div></td>
                   <td className="px-3 py-2 tnum">{c.expires_at ? fmtDate(c.expires_at) : <span className="text-muted-foreground">بلا حد</span>}</td>
                   <td className="px-3 py-2 text-xs text-muted-foreground">{c.members} حساب · {c.animals} حيوان · {c.invoices} فاتورة</td>
                   <td className="px-3 py-2">
@@ -132,7 +132,7 @@ function ClinicDialog({ c, features, plans, onClose, patch }: { c: AdminClinic; 
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl" data-testid="admin-clinic-dialog">
         <DialogHeader><DialogTitle>{c.name} <Pill className={cn("ms-2", STATE[c.state][1])}>{STATE[c.state][0]}</Pill></DialogTitle></DialogHeader>
         <div className="grid gap-3">
-          <section className={cn(sec, "border-primary/30 bg-primary/5")}>
+          <section className={cn(sec, "border-primary/30 bg-primary/15")}>
             <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold"><Package className="size-4" />تطبيق باقة بضغطة {c.plan_name && <span className="font-normal text-muted-foreground">(الحالية: {c.plan_name})</span>}</p>
             <div className="flex flex-wrap gap-2">{plans.map((p) => (
               <Button key={p.id} size="sm" variant="outline" disabled={apply.isPending} onClick={() => apply.mutate(p.id)} data-testid={`admin-apply-plan-${p.name}`}>{p.name} · {p.days} يوم</Button>
@@ -164,7 +164,7 @@ function ClinicDialog({ c, features, plans, onClose, patch }: { c: AdminClinic; 
             <div className="grid gap-2 sm:grid-cols-2">{features.map((f) => (
               <label key={f.key} className="flex items-center gap-2 text-sm">
                 <Checkbox checked={!!c.features[f.key]} onCheckedChange={(v: boolean) => patch({ features: { [f.key]: v } })} data-testid={`admin-feature-${f.key}`} />
-                {f.label}{!f.builtin && <Pill className="border-violet-200 bg-violet-50 text-violet-700">إضافية</Pill>}
+                {f.label}{!f.builtin && <Pill className="border-violet-400 bg-violet-200 text-violet-950">إضافية</Pill>}
               </label>
             ))}</div>
           </section>
@@ -202,7 +202,7 @@ function MemberRow({ m, clinicId }: { m: Member; clinicId: string }) {
           <select className="field h-8 w-40" value={m.role} onChange={(e) => upd.mutate({ role: e.target.value as Role })} data-testid="admin-member-role">
             {Object.entries(ROLE_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </select>
-          <Pill className={m.status === "active" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "bg-muted"}>{m.status === "active" ? "فعّال" : m.status === "invited" ? "مدعو" : "موقوف"}</Pill>
+          <Pill className={m.status === "active" ? "border-emerald-400 bg-emerald-200 text-emerald-950" : "bg-muted"}>{m.status === "active" ? "فعّال" : m.status === "invited" ? "مدعو" : "موقوف"}</Pill>
           {m.status === "disabled" ? <Button size="sm" variant="outline" onClick={() => upd.mutate({ status: "active" })} data-testid="admin-member-enable"><RotateCcw className="size-4" />تفعيل</Button>
             : <Button size="sm" variant="outline" onClick={() => upd.mutate({ status: "disabled" })} data-testid="admin-member-disable"><Ban className="size-4" />إيقاف</Button>}
           {!owner && <Button size="sm" variant="ghost" className="text-rose-600" onClick={() => window.confirm(`حذف حساب ${m.email} نهائياً؟`) && del.mutate("hard")} data-testid="admin-member-delete"><Trash2 className="size-4" /></Button>}
@@ -257,7 +257,7 @@ function AdminsTab({ admins, me }: { admins: AdminEntry[]; me: string }) {
         {admins.map((a) => (
           <div key={a.email} className="flex items-center justify-between gap-2 border-b py-2.5 last:border-0">
             <div><p className="text-sm font-medium" dir="ltr">{a.email}</p><p className="text-xs text-muted-foreground">{a.root ? "الأدمن الأساسي" : `أضافه ${a.added_by}`}</p></div>
-            {a.root ? <Pill className="border-primary/30 bg-primary/10 text-primary">أساسي</Pill> : a.email !== me && <Button size="sm" variant="ghost" className="text-rose-600" onClick={() => window.confirm(`إزالة ${a.email} من الأدمنية؟`) && del.mutate(a.email)} data-testid="admin-admin-remove"><Trash2 className="size-4" /></Button>}
+            {a.root ? <Pill className="border-primary/30 bg-primary text-primary-foreground">أساسي</Pill> : a.email !== me && <Button size="sm" variant="ghost" className="text-rose-600" onClick={() => window.confirm(`إزالة ${a.email} من الأدمنية؟`) && del.mutate(a.email)} data-testid="admin-admin-remove"><Trash2 className="size-4" /></Button>}
           </div>
         ))}
       </div>
@@ -372,7 +372,7 @@ function SummaryTab({ onOpen }: { onOpen: (id: string) => void }) {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {card("إجمالي العيادات", s.total, "admin-stat-total")}
         {card("عيادات فعّالة", s.by_state.active ?? 0, "admin-stat-active")}
-        {card("قيمة الاشتراكات الفعّالة", iqd(s.active_value), "admin-stat-value", "border-primary/30 bg-primary/5")}
+        {card("قيمة الاشتراكات الفعّالة", iqd(s.active_value), "admin-stat-value", "border-primary/30 bg-primary/15")}
         {card(`تسجيلات جديدة — ${monthName}`, s.new_this_month, "admin-stat-new")}
       </div>
       <div className="grid gap-4 lg:grid-cols-[1fr_1.3fr]">
@@ -403,7 +403,7 @@ function SummaryTab({ onOpen }: { onOpen: (id: string) => void }) {
                   <td className="px-2 py-2"><p className="font-medium">{e.name}</p><p className="text-xs text-muted-foreground" dir="ltr">{e.owner_email}</p></td>
                   <td className="px-2 py-2">{e.plan_name || "—"}</td>
                   <td className="px-2 py-2 tnum">{fmtDate(e.expires_at)}</td>
-                  <td className="px-2 py-2"><Pill className={e.days_left <= 7 ? "border-amber-200 bg-amber-50 text-amber-800" : "bg-muted"}>{e.days_left === 0 ? "اليوم" : `${e.days_left} يوم`}</Pill>{e.renewal_pending && <Pill className="ms-1 border-sky-200 bg-sky-50 text-sky-700">طلب تجديد</Pill>}</td>
+                  <td className="px-2 py-2"><Pill className={e.days_left <= 7 ? "border-amber-400 bg-amber-200 text-amber-950" : "bg-muted"}>{e.days_left === 0 ? "اليوم" : `${e.days_left} يوم`}</Pill>{e.renewal_pending && <Pill className="ms-1 border-sky-400 bg-sky-200 text-sky-950">طلب تجديد</Pill>}</td>
                   <td className="px-2 py-2 text-end"><Button size="sm" variant="outline" onClick={() => onOpen(e.id)} data-testid="admin-expiring-manage">تجديد</Button></td>
                 </tr>
               ))}</tbody>

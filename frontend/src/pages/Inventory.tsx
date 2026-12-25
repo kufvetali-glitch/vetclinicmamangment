@@ -42,8 +42,8 @@ export default function Inventory() {
     { key: "sale_price", label: "البيع", value: (p) => Number(p.sale_price) || 0, render: (p) => <span className="tnum">{iqd(p.sale_price)}</span> },
     { key: "expiry_date", label: "الصلاحية", value: (p) => p.expiry_date ?? "", render: (p) => (
       <span className="flex items-center gap-1 tnum">{fmtDate(p.expiry_date)}
-        {p.expiry_date && p.expiry_date < t && <Pill className="border-rose-200 bg-rose-50 text-rose-700">منتهي</Pill>}
-        {p.expiry_date && p.expiry_date >= t && p.expiry_date <= addDays(t, expDays) && <Pill className="border-amber-200 bg-amber-50 text-amber-800">قريب</Pill>}</span>) },
+        {p.expiry_date && p.expiry_date < t && <Pill className="border-rose-400 bg-rose-200 text-rose-950">منتهي</Pill>}
+        {p.expiry_date && p.expiry_date >= t && p.expiry_date <= addDays(t, expDays) && <Pill className="border-amber-400 bg-amber-200 text-amber-950">قريب</Pill>}</span>) },
     { key: "actions", label: "", render: (p) => can("edit") ? <Button size="icon-sm" variant="ghost" aria-label="تعديل" data-testid="product-edit-button" onClick={(e) => { e.stopPropagation(); dlg.show(p); }}><Pencil className="size-4" /></Button> : null },
   ];
   const moves = [...d.stock_moves].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));

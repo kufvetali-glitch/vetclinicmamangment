@@ -3,7 +3,6 @@ export type Perm = "view" | "create" | "edit" | "delete" | "invoices" | "reports
 export type Role = "owner" | "admin" | "vet" | "receptionist" | "accountant";
 
 export interface Prefs {
-  primary?: string;
   secondary?: string;
   background?: string;
   dark?: boolean;
@@ -50,6 +49,16 @@ export interface VaccineCardDesign {
   layouts: Record<string, Record<string, CardBlock>>;
 }
 
+export type Section = "home" | "animals" | "visits" | "vax" | "bills" | "more" | "admin";
+
+/** Clinic-wide look set by a manager; a missing key means the app's default. */
+export interface ClinicLook {
+  colors: Partial<Record<Section, string>>;
+  names: Partial<Record<Section, string>>;
+  hidden: ("animals" | "visits" | "vax" | "bills")[];
+  blocks: Partial<Record<"quick" | "flow" | "todo" | "stats", boolean>>;
+}
+
 export interface ExpirySettings {
   days: number;
   email: boolean;
@@ -88,6 +97,7 @@ export interface Clinic {
   created_at: string;
   vaccine_card: VaccineCardDesign | null;
   expiry: ExpirySettings | null;
+  look: ClinicLook | null;
   status: string;
   expires_at: string;
   plan_name: string;

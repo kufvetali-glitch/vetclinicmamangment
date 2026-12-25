@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { MessageCircle, Plus, Syringe } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { CommDialog } from "@/components/Comm";
 import { useData } from "@/lib/hooks";
 import { saveRecord } from "@/lib/sync";
 import { useSession } from "@/lib/session";
+import { useLook } from "@/lib/look";
 import { VACCINE_FIELDS } from "@/lib/schema";
 import { ROUTES_ADMIN, addDays, exportXlsx, fmtDate, today } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -19,10 +20,13 @@ export default function Vaccinations() {
   const d = useData();
   const nav = useNavigate();
   const { can } = useSession();
+  const { name } = useLook();
+  const [sp, setSp] = useSearchParams();
   const dlg = useDialog();
-  const [view, setView] = useState<View>("upcoming");
+  const [view, setView] = useState<View>(sp.get("view") === "overdue" ? "overdue" : "upcoming");
   const [comm, setComm] = useState<{ owner?: Rec; animal?: Rec; detail?: string } | null>(null);
   const t = today();
+  useEffect(() => { if (sp.get("new")) { dlg.show({ given_date: t, route: "SC" }); setSp({}, { replace: true }); } }, [sp]); // eslint-disable-line react-hooks/exhaustive-deps
   const am = useMemo(() => new Map(d.animals.map((a) => [a.id, a])), [d.animals]);
   const om = useMemo(() => new Map(d.owners.map((o) => [o.id, o])), [d.owners]);
   // latest dose per animal+vaccine decides what is due
@@ -48,7 +52,7 @@ export default function Vaccinations() {
   const LABEL: Record<View, string> = { upcoming: "المستحقة خلال 30 يوماً", overdue: "المتأخرة", all: "السجل الكامل" };
   return (
     <div>
-      <PageHeader title="اللقاحات والتطعيمات" subtitle="الجدولة، التذكير والتنبيه بالجرعات المتأخرة" icon={<Syringe className="size-5" />}
+      <PageHeader title={name("vax", "اللقاحات والتطعيمات")} subtitle="الجدولة، التذكير والتنبيه بالجرعات المتأخرة" icon={<Syringe className="size-5" />}
         actions={<>
           <Button variant="outline" data-testid="vaccinations-export-button" onClick={() => exportXlsx("اللقاحات", rows.map((v) => ({ الحيوان: am.get(v.animal_id)?.name, الرقم: am.get(v.animal_id)?.code, المربي: om.get(am.get(v.animal_id)?.owner_id)?.full_name, اللقاح: v.vaccine_name, الشركة: v.manufacturer, التشغيلة: v.batch, التاريخ: v.given_date, الجرعة: v.dose, القادمة: v.next_due })))}>Excel</Button>
           {can("create") && <Button onClick={() => dlg.show({ given_date: t, route: "SC" })} data-testid="vaccinations-add-button"><Plus className="size-4" />تسجيل لقاح</Button>}
@@ -60,7 +64,7 @@ export default function Vaccinations() {
             {LABEL[k]} <span className="tnum">({counts[k]})</span>
           </button>
         ))}
-        {view === "overdue" && counts.overdue > 0 && <Pill className="border-rose-200 bg-rose-50 text-rose-700">تواصل مع المربين لإعطاء الجرعات المتأخرة</Pill>}
+        {view === "overdue" && counts.overdue > 0 && <Pill className="border-rose-400 bg-rose-200 text-rose-950">تواصل مع المربين لإعطاء الجرعات المتأخرة</Pill>}
       </div>
       <DataTable testid="vaccinations-table" rows={rows} columns={cols} onRowClick={(v) => nav(`/animals/${v.animal_id}`)} searchPlaceholder="ابحث باللقاح أو الحيوان…" />
       <FormDialog testid="vaccine-form" title="تسجيل لقاح" open={dlg.open} onOpenChange={dlg.setOpen} initial={dlg.initial} fields={VACCINE_FIELDS}
