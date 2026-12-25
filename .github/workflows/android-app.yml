@@ -7,6 +7,8 @@ on:
   workflow_dispatch:
   push:
     tags: ["v*"]
+  pull_request: # build only, nothing is published
+    paths: ["frontend/android/**", "frontend/capacitor.config.json", ".github/workflows/android-app.yml"]
 
 permissions:
   contents: write
@@ -57,6 +59,7 @@ jobs:
           name: VetCare-Pro-Android
           path: out/*.apk
       - name: Publish release
+        if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.apk.outputs.signed == 'true' && 'android-latest' || 'android-unsigned' }}
