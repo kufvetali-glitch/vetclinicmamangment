@@ -96,9 +96,12 @@ if DIST.is_dir():
         if path == "api" or path.startswith("api/"):
             raise HTTPException(status_code=404)
         target = (DIST / path).resolve()
-        if target.is_file() and target.is_relative_to(DIST):
-            return FileResponse(target)
-        return FileResponse(DIST / "index.html")
+        if not (target.is_file() and target.is_relative_to(DIST)):
+            target = DIST / "index.html"
+        # Without this header browsers keep reusing an old index.html for days after a deploy.
+        # Files under assets/ carry a hash in their name, so those never go stale.
+        hashed = target.is_relative_to(DIST / "assets")
+        return FileResponse(target, headers={"Cache-Control": "public, max-age=31536000, immutable" if hashed else "no-cache"})
 
 app.add_middleware(
     CORSMiddleware,
