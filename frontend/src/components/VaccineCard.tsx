@@ -52,13 +52,14 @@ const DEFAULT_LAYOUTS: Record<LayoutKey, OwnLayout> = {
     header: b(0, 0, 100, 13, 3.4), title: b(8, 15.5, 84, 8, 6.5), photo: b(28, 25, 44, 27), animal: b(8, 54.5, 84, 18, 3), qr: b(37, 78, 26, 14),
     owner: b(8, 73, 84, 4.5, 2.9), vaccines: b(5, 40, 90, 30, 1.55, false), next: b(8, 73, 84, 5, 2.4, false), footer: b(5, 92.5, 90, 5.5, 2.3),
   },
+  // the ID's face is the animal's information only; its back is only the QR that opens the information and the vaccine record
   idfront: {
-    header: b(0, 0, 100, 18, 3.8), title: b(35, 20, 34, 8, 3.4), photo: b(72, 22, 25, 57), animal: b(33, 28, 37, 54, 3), qr: b(3, 24, 28, 54, 2.3),
-    owner: b(35, 66, 62, 8, 2.6, false), next: b(35, 66, 62, 8, 2.6, false), vaccines: b(3, 60, 94, 20, 2.4, false), footer: b(0, 83, 100, 17, 3.2),
+    header: b(0, 0, 100, 18, 3.8), title: b(4, 19, 65, 7, 3), photo: b(72, 22, 25, 57), animal: b(4, 26, 65, 48, 2.8), qr: b(4, 28, 26, 50, 2.3, false),
+    owner: b(4, 74, 65, 8, 2.9), next: b(4, 74, 65, 8, 2.6, false), vaccines: b(3, 60, 94, 20, 2.4, false), footer: b(0, 83, 100, 17, 3.2),
   },
   idback: {
-    header: b(0, 0, 100, 16, 3.2), title: b(4, 17, 92, 7, 3, false), photo: b(80, 60, 16, 25, 2, false), animal: b(4, 50, 92, 25, 2.6, false), qr: b(4, 60, 16, 28, 1.6, false),
-    owner: b(4, 78, 92, 8, 2.9), next: b(4, 68, 92, 9, 2.9), vaccines: b(4, 18, 92, 49, 2.7), footer: b(4, 88, 92, 9, 2.4),
+    header: b(0, 0, 100, 16, 3.2, false), title: b(4, 17, 92, 7, 3, false), photo: b(80, 60, 16, 25, 2, false), animal: b(4, 50, 92, 25, 2.6, false), qr: b(18, 6, 64, 88, 3.4),
+    owner: b(4, 78, 92, 8, 2.9, false), next: b(4, 68, 92, 9, 2.9, false), vaccines: b(4, 18, 92, 49, 2.7, false), footer: b(4, 88, 92, 9, 2.4, false),
   },
 };
 export const DEFAULT_DESIGN: VaccineCardDesign = { template: "classic", primary: "#0f766e", accent: "#f59e0b", title: "شهادة تطعيم", id_title: "بطاقة تعريف حيوان", footer: "يرجى إحضار هذا الكارت في كل زيارة", show_logo: true, hidden_fields: [], layouts: {}, bg: "", labels: {}, stamp: "", themes: {} };
@@ -166,7 +167,7 @@ export function VaccineCardView({ design: whole, size, data, style, editor, test
     animal: front ? (
       <div className="flex h-full flex-col">
         <p className="shrink-0 truncate pb-[0.3em] -mb-[0.3em] font-bold leading-tight" style={{ fontSize: "1.6em", color: L.animal.color || P }} data-testid={`${testid}-animal-name`}>{data.animal.name}</p>
-        {ANIMAL_FIELDS.filter(([k]) => !hide.has(k) && k !== "code" && k !== "microchip").map(([k, l]) => { const v = animalValue(data.animal, k); return v && v !== "—" ? <p key={k} className="flex shrink-0 gap-[3%] leading-[1.35]"><span className="w-[34%] shrink-0 opacity-60">{name(k, l)}</span><b className="min-w-0 truncate pb-[0.3em] -mb-[0.3em] font-semibold">{v}</b></p> : null; })}
+        {ANIMAL_FIELDS.filter(([k]) => !hide.has(k) && k !== "code" && k !== "microchip").map(([k, l]) => { const v = animalValue(data.animal, k); return v && v !== "—" ? <p key={k} className="flex shrink-0 gap-[3%] leading-[1.35]"><span className="w-[22%] shrink-0 opacity-60">{name(k, l)}</span><b className="min-w-0 truncate pb-[0.3em] -mb-[0.3em] font-semibold">{v}</b></p> : null; })}
       </div>
     ) : (
       <div className="h-full">
@@ -184,7 +185,7 @@ export function VaccineCardView({ design: whole, size, data, style, editor, test
     ) : qr ? (
       <div className="flex h-full flex-col items-center">
         <img src={qr} alt="QR" className="min-h-0 max-w-full flex-1 object-contain" data-testid={`${testid}-qr`} />
-        {L.qr.text && <p className="shrink-0 text-center leading-tight">{L.qr.text}</p>}
+        {(L.qr.text || size === "idback") && <p className="mt-[0.5em] shrink-0 text-center leading-tight">{L.qr.text || "امسح الباركود لعرض المعلومات وسجل اللقاحات"}</p>}
       </div>
     ) : null,
     owner: <p className="flex h-full items-center truncate" style={{ justifyContent: justify("owner", "flex-start") }}><span className="opacity-60">{L.owner.text || "المربي"}:&nbsp;</span><b>{data.ownerName || "—"}</b>&nbsp;<span dir="ltr">{data.ownerPhone}</span></p>,

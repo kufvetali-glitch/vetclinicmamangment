@@ -22,7 +22,8 @@ def _s(v) -> str:
 
 
 def _pub_clinic(c: dict) -> PublicClinic:
-    return PublicClinic(name=c.get("name", ""), phone=c.get("phone", ""), logo=c.get("logo", ""), vaccine_card=c.get("vaccine_card"),
+    card = c.get("vaccine_card") and {**c["vaccine_card"], "luxe": None}  # only staff print the bilingual booklet
+    return PublicClinic(name=c.get("name", ""), phone=c.get("phone", ""), logo=c.get("logo", ""), vaccine_card=card,
                         address=" — ".join(x for x in [c.get("governorate"), c.get("district"), c.get("address")] if x))
 
 

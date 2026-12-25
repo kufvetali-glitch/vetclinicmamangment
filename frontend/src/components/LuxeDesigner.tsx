@@ -1,0 +1,210 @@
+// Designer of the bilingual booklet: paper, colours, clinic details, every page element, every list and column.
+import { useState } from "react";
+import { Copy, Plus, Printer, RotateCcw, Trash2, Upload } from "lucide-react";
+import { toast } from "sonner";
+import { ColorField, MoveButtons, RangeField, moved } from "@/components/DesignFields";
+import { LuxeFreePage, LuxeTablePage } from "@/components/LuxeBooklet";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { stampDataUrl } from "@/lib/format";
+import { DEFAULT_LUXE, LUXE_SIZES, SOURCES, clinicVars, el, luxeHow, luxeOf, luxePage, luxePages, newId, type LuxeData } from "@/lib/luxe";
+import { cn } from "@/lib/utils";
+import type { Clinic, LuxeClinicKey, LuxeCol, LuxeDesign, LuxeEl, LuxePage, LuxePageKey, LuxeRow, LuxeTable } from "@/lib/types";
+
+const PAGES: [LuxePageKey, string][] = [["cover", "الغلاف العربي"], ["cover_en", "الغلاف الإنجليزي"], ["clinic", "صفحة العيادة"], ["animal", "معلومات الحيوان"]];
+const CLINIC: [LuxeClinicKey, string][] = [["name", "اسم العيادة"], ["name_en", "الاسم بالإنجليزي"], ["address", "العنوان"], ["address_en", "العنوان بالإنجليزي"], ["whatsapp", "رقم واتساب"], ["phone", "الهاتف"], ["facebook", "حساب الفيسبوك"], ["instagram", "حساب الانستقرام"]];
+const KINDS: Record<LuxeEl["kind"], string> = { text: "نص", list: "قائمة معلومات", emblem: "شعار", image: "صورة", photo: "صورة الحيوان", qr: "الباركود", plumage: "نقش الريش", rule: "خط", box: "إطار" };
+const ELEMENT_NAMES: Record<string, string> = { title: "العنوان", subtitle: "العنوان الفرعي", clinic: "اسم العيادة", name: "اسم العيادة", name_en: "الاسم بالإنجليزي", contact: "معلومات التواصل", title_en: "العنوان بالإنجليزي", qr_note: "النص تحت الباركود", details: "بيانات الحيوان" };
+const FONT_NAMES: Record<LuxeEl["font"], string> = { "": "تلقائي", ruqaa: "رقعة فخم", amiri: "نسخ أميري", reem: "كوفي حديث", cormorant: "إنجليزي كلاسيكي" };
+const VALUES: [string, string][] = [["", "سطر فارغ للكتابة"], ["{name}", "اسم الحيوان"], ["{code}", "رقم الملف"], ["{species}", "النوع"], ["{breed}", "السلالة"], ["{sex}", "الجنس"], ["{birth}", "تاريخ الميلاد"], ["{age}", "العمر"], ["{color}", "اللون"], ["{weight}", "الوزن"], ["{microchip}", "الشريحة"], ["{owner}", "المربي"], ["{owner_phone}", "هاتف المربي"],
+  ["{clinic}", "اسم العيادة"], ["{clinic_en}", "اسم العيادة بالإنجليزي"], ["{address}", "عنوان العيادة"], ["{address_en}", "العنوان بالإنجليزي"], ["{phone}", "هاتف العيادة"], ["{whatsapp}", "واتساب"], ["{facebook}", "فيسبوك"], ["{instagram}", "انستقرام"]];
+
+const choice = (on: boolean) => cn("rounded-lg border px-2 py-1.5 text-start transition-colors", on ? "border-primary bg-primary font-semibold text-primary-foreground" : "hover:bg-muted");
+const Section = ({ title, children, open }: { title: string; children: React.ReactNode; open?: boolean }) => (
+  <details open={open} className="rounded-lg border p-3"><summary className="cursor-pointer text-xs font-semibold text-muted-foreground">{title}</summary><div className="mt-3 grid gap-3">{children}</div></details>
+);
+const Num = ({ label, value, min, max, step = 1, onChange, testid }: { label: string; value: number; min: number; max: number; step?: number; onChange: (n: number) => void; testid: string }) => (
+  <Label className="grid gap-1 text-[11px]">{label}<Input key={value} type="number" step={step} className="h-8 px-1.5" defaultValue={value} data-testid={testid}
+    onBlur={(e) => { const n = e.target.valueAsNumber; if (Number.isNaN(n)) e.target.value = String(value); else { const v = Math.min(max, Math.max(min, n)); e.target.value = String(v); if (v !== value) onChange(v); } }}
+    onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} /></Label>
+);
+
+export type LuxeView = LuxePageKey | `t:${string}`;
+
+export function LuxeEditorPanel({ value, clinic, view, onView, sel, onSel, onChange }: {
+  value?: LuxeDesign | null; clinic?: Clinic | null; view: LuxeView; onView: (v: LuxeView) => void; sel: string | null; onSel: (id: string | null) => void; onChange: (d: LuxeDesign) => void;
+}) {
+  const d = luxeOf(value);
+  const set = (p: Partial<LuxeDesign>) => onChange({ ...d, ...p });
+  const table = view.startsWith("t:") ? d.tables.find((t) => `t:${t.id}` === view) : undefined;
+  const count = luxePages(d).length;
+  const [custom, setCustom] = useState(false);
+  const auto = clinicVars({ ...d, clinic: {} }, clinic);
+  return (
+    <>
+      <Section title="حجم الورق والطباعة" open>
+        <div className="grid grid-cols-2 gap-1.5">{LUXE_SIZES.map((s) => {
+          const on = d.page_w === s.w && d.page_h === s.h && d.fold === s.fold;
+          return <button key={s.id} type="button" onClick={() => set({ page_w: s.w, page_h: s.h, fold: s.fold })} data-testid={`luxe-size-${s.id}`} className={choice(on)}>{s.label}<span className={cn("block text-[11px] font-normal", on ? "opacity-85" : "text-muted-foreground")}>{s.hint}</span></button>;
+        })}</div>
+        <label className="flex items-center gap-2"><Checkbox checked={custom} onCheckedChange={(c: boolean) => setCustom(c)} data-testid="luxe-size-custom" />حجم آخر بالمليمتر</label>
+        {custom && <div className="grid grid-cols-2 gap-1.5">
+          <Num label="عرض الصفحة" value={d.page_w} min={60} max={297} step={0.5} onChange={(page_w) => set({ page_w })} testid="luxe-page-w" />
+          <Num label="ارتفاع الصفحة" value={d.page_h} min={80} max={420} step={0.5} onChange={(page_h) => set({ page_h })} testid="luxe-page-h" />
+        </div>}
+        <label className="flex items-center gap-2"><Checkbox checked={d.fold} onCheckedChange={(c: boolean) => set({ fold: c })} data-testid="luxe-fold" />دفتر مطوي من المنتصف</label>
+        <label className="flex items-center gap-2"><Checkbox checked={d.landscape} onCheckedChange={(c: boolean) => set({ landscape: c })} data-testid="luxe-landscape" />الجداول بالعرض</label>
+        <p className="text-xs text-muted-foreground" data-testid="luxe-how">{count} صفحة{d.fold && `، ${count / 4} أوراق`}. {luxeHow(d)}</p>
+        <Button variant="outline" size="sm" onClick={() => window.open("/print/luxe/blank", "_blank")} data-testid="luxe-print-blank"><Printer className="size-4" />طباعة دفتر فارغ بالتصميم المحفوظ</Button>
+      </Section>
+      <Section title="بيانات العيادة في الدفتر" open>
+        {CLINIC.map(([k, l]) => <Label key={k} className="grid gap-1 text-xs">{l}<Input maxLength={160} value={d.clinic[k] ?? ""} placeholder={auto[k]} dir="auto" onChange={(e) => set({ clinic: { ...d.clinic, [k]: e.target.value } })} data-testid={`luxe-clinic-${k}`} /></Label>)}
+      </Section>
+      <Section title="الألوان والخطوط">
+        <div className="grid grid-cols-2 gap-2">
+          {([["primary", "الغلاف والعناوين"], ["accent", "الذهبي والخطوط"], ["paper", "الورقة"], ["ink", "النص"]] as const).map(([k, l]) => <Label key={k} className="grid gap-1 text-xs">{l}<Input type="color" className="h-9 p-1" value={d[k]} onChange={(e) => set({ [k]: e.target.value })} data-testid={`luxe-color-${k}`} /></Label>)}
+        </div>
+        <ColorField label="خلفية عناوين الجدول" value={d.head_bg} auto={d.primary} onChange={(head_bg) => set({ head_bg })} testid="luxe-head-bg" />
+        <ColorField label="نص عناوين الجدول" value={d.head_color} auto="#ffffff" onChange={(head_color) => set({ head_color })} testid="luxe-head-color" />
+        <ColorField label="خطوط الجدول" value={d.line_color} auto={d.accent} onChange={(line_color) => set({ line_color })} testid="luxe-line-color" />
+        <Label className="grid gap-1 text-xs">شكل الخطوط<select className="field" value={d.line} onChange={(e) => set({ line: e.target.value as LuxeDesign["line"] })} data-testid="luxe-line"><option value="solid">متصل</option><option value="dashed">متقطع</option><option value="dotted">منقط</option></select></Label>
+        <RangeField label={`حجم كل النصوص (${Math.round(d.scale * 100)}%)`} min={0.6} max={1.6} step={0.05} value={d.scale} onChange={(scale) => set({ scale })} testid="luxe-scale" />
+        {([["english", "الإنجليزية بجانب العربية"], ["plumage", "نقش ريش الصقر"], ["foot", "اسم العيادة ورقم الصفحة أسفل الجداول"]] as const).map(([k, l]) => <label key={k} className="flex items-center gap-2"><Checkbox checked={d[k]} onCheckedChange={(c: boolean) => set({ [k]: c })} data-testid={`luxe-${k}`} />{l}</label>)}
+        <Button variant="ghost" size="sm" onClick={() => { onChange({ ...DEFAULT_LUXE, clinic: d.clinic }); onView("cover"); onSel(null); }} data-testid="luxe-reset"><RotateCcw className="size-4" />إرجاع الدفتر كله للتصميم الأصلي</Button>
+      </Section>
+      <div className="rounded-lg border p-3">
+        <p className="mb-2 text-xs font-semibold text-muted-foreground">صفحات الدفتر: اختر صفحة لتعديلها</p>
+        <div className="grid grid-cols-2 gap-1.5">
+          {PAGES.map(([k, l]) => <button key={k} type="button" className={choice(view === k)} onClick={() => { onView(k); onSel(null); }} data-testid={`luxe-view-${k}`}>{l}</button>)}
+          {d.tables.map((t) => <button key={t.id} type="button" className={choice(table === t)} onClick={() => onView(`t:${t.id}`)} data-testid={`luxe-view-${t.id}`}>{t.title || "قائمة"}<span className="block text-[11px] font-normal opacity-80">{t.pages} صفحات</span></button>)}
+          {d.tables.length < 8 && <button type="button" className={cn(choice(false), "flex items-center gap-1 border-dashed")} data-testid="luxe-table-add"
+            onClick={() => { const t: LuxeTable = { id: newId(), title: "قائمة جديدة", title_en: "", source: "blank", fill: true, pages: 1, rows: 5, cols: [{ key: "", label: "التاريخ", label_en: "Date", w: 20 }, { key: "", label: "التفاصيل", label_en: "Details", w: 50 }, { key: "", label: "التوقيع", label_en: "Signature", w: 30 }] }; set({ tables: [...d.tables, t] }); onView(`t:${t.id}`); }}><Plus className="size-4" />قائمة جديدة</button>}
+        </div>
+      </div>
+      {table ? <TableEditor key={table.id} d={d} t={table} set={set} onView={onView} /> : !view.startsWith("t:") && <PageEditor d={d} k={view as LuxePageKey} sel={sel} onSel={onSel} set={set} />}
+    </>
+  );
+}
+
+function TableEditor({ d, t, set, onView }: { d: LuxeDesign; t: LuxeTable; set: (p: Partial<LuxeDesign>) => void; onView: (v: LuxeView) => void }) {
+  const at = d.tables.indexOf(t);
+  const edit = (p: Partial<LuxeTable>) => set({ tables: d.tables.map((x) => (x === t ? { ...t, ...p } : x)) });
+  const setCol = (i: number, p: Partial<LuxeCol>) => edit({ cols: t.cols.map((c, k) => (k === i ? { ...c, ...p } : c)) });
+  const src = SOURCES[t.source];
+  return (
+    <div className="grid gap-3 rounded-lg border p-3" data-testid="luxe-table-editor">
+      <div className="flex items-center gap-1"><p className="flex-1 font-semibold">{t.title}</p>
+        <MoveButtons index={at} count={d.tables.length} onMove={(by) => set({ tables: moved(d.tables, at, by) })} />
+        <Button variant="ghost" size="icon-sm" disabled={d.tables.length === 1} aria-label="حذف القائمة" data-testid="luxe-table-remove" onClick={() => { set({ tables: d.tables.filter((x) => x !== t) }); onView("cover"); }}><Trash2 className="size-4" /></Button></div>
+      <Label className="grid gap-1 text-xs">العنوان<Input maxLength={60} value={t.title} onChange={(e) => edit({ title: e.target.value })} data-testid="luxe-table-title" /></Label>
+      <Label className="grid gap-1 text-xs">العنوان بالإنجليزي<Input dir="ltr" maxLength={60} value={t.title_en} onChange={(e) => edit({ title_en: e.target.value })} data-testid="luxe-table-title-en" /></Label>
+      <Label className="grid gap-1 text-xs">تُملأ من<select className="field" value={t.source} data-testid="luxe-table-source"
+        onChange={(e) => { const source = e.target.value as LuxeTable["source"], keys = SOURCES[source].cols.map((c) => c[0]); edit({ source, cols: t.cols.map((c) => (keys.includes(c.key) ? c : { ...c, key: "" })) }); }}>
+        {Object.entries(SOURCES).map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}</select></Label>
+      {t.source !== "blank" && <label className="flex items-center gap-2"><Checkbox checked={t.fill} onCheckedChange={(c: boolean) => edit({ fill: c })} data-testid="luxe-table-fill" />طباعة السجلات الموجودة</label>}
+      <RangeField label={`عدد الصفحات (${t.pages})`} min={1} max={20} value={t.pages} onChange={(pages) => edit({ pages })} testid="luxe-table-pages" />
+      <RangeField label={`عدد الصفوف في الصفحة (${t.rows})`} min={1} max={14} value={t.rows} onChange={(rows) => edit({ rows })} testid="luxe-table-rows" />
+      <p className="text-xs font-semibold text-muted-foreground">الخانات</p>
+      {t.cols.map((c, i) => (
+        <div key={i} className="grid gap-1.5 border-t pt-2" data-testid={`luxe-col-${i}`}>
+          <div className="flex items-center gap-1"><Input className="h-8" maxLength={40} value={c.label} aria-label="اسم الخانة" onChange={(e) => setCol(i, { label: e.target.value })} data-testid={`luxe-col-label-${i}`} />
+            <MoveButtons index={i} count={t.cols.length} onMove={(by) => edit({ cols: moved(t.cols, i, by) })} />
+            <Button variant="ghost" size="icon-sm" disabled={t.cols.length === 1} aria-label="حذف الخانة" onClick={() => edit({ cols: t.cols.filter((_, k) => k !== i) })} data-testid={`luxe-col-remove-${i}`}><Trash2 className="size-4" /></Button></div>
+          <div className="grid grid-cols-2 gap-1.5"><Input className="h-8" dir="ltr" maxLength={40} value={c.label_en} placeholder="English" aria-label="اسم الخانة بالإنجليزي" onChange={(e) => setCol(i, { label_en: e.target.value })} />
+            {src.cols.length > 0 && <select className="field h-8 py-0" value={c.key} aria-label="محتوى الخانة" onChange={(e) => setCol(i, { key: e.target.value })} data-testid={`luxe-col-key-${i}`}><option value="">فارغة للكتابة</option>{src.cols.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>}</div>
+          <input type="range" min={5} max={60} value={c.w} aria-label="عرض الخانة" className="accent-primary" onChange={(e) => setCol(i, { w: Number(e.target.value) })} data-testid={`luxe-col-width-${i}`} />
+        </div>
+      ))}
+      {t.cols.length < 10 && <Button variant="outline" size="sm" onClick={() => edit({ cols: [...t.cols, { key: "", label: "خانة جديدة", label_en: "", w: 15 }] })} data-testid="luxe-col-add"><Plus className="size-4" />خانة جديدة</Button>}
+    </div>
+  );
+}
+
+function PageEditor({ d, k, sel, onSel, set }: { d: LuxeDesign; k: LuxePageKey; sel: string | null; onSel: (id: string | null) => void; set: (p: Partial<LuxeDesign>) => void }) {
+  const page = luxePage(d, k);
+  const setPage = (p: Partial<LuxePage>) => set({ pages: { ...d.pages, [k]: { ...page, ...p } } });
+  const i = page.els.findIndex((e) => e.id === sel), e = page.els[i];
+  const edit = (p: Partial<LuxeEl>) => setPage({ els: page.els.map((x) => (x.id === sel ? { ...x, ...p } : x)) });
+  const setRow = (n: number, p: Partial<LuxeRow>) => edit({ rows: e.rows.map((r, q) => (q === n ? { ...r, ...p } : r)) });
+  const cover = k === "cover" || k === "cover_en";
+  const shown = (c: string, auto: string) => (c === "primary" || c === "accent" ? d[c] : c || auto);
+  const add = (kind: LuxeEl["kind"]) => {
+    const n = el(kind, 20, 40, 60, kind === "rule" ? 0.5 : kind === "text" ? 8 : 25, kind === "text" ? { text: "نص جديد", fs: 6 } : kind === "list" ? { rows: [{ label: "خانة جديدة", label_en: "", value: "", show: true }] } : {});
+    setPage({ els: [...page.els, n] }); onSel(n.id);
+  };
+  const upload = async (f?: File) => { if (!f) return; try { edit({ image: await stampDataUrl(f, 500) }); } catch { toast.error("تعذرت قراءة الصورة"); } };
+  return (
+    <div className="grid gap-3 rounded-lg border p-3" data-testid="luxe-page-editor">
+      <ColorField label="لون هذه الصفحة" value={shown(page.bg, "")} auto={cover ? d.primary : d.paper} onChange={(bg) => setPage({ bg })} testid="luxe-page-bg" />
+      <p className="text-xs font-semibold text-muted-foreground">عناصر الصفحة</p>
+      <div className="grid gap-1">{page.els.map((x) => (
+        <div key={x.id} className={cn("flex items-center gap-2 rounded-md px-1.5 py-1", sel === x.id && "bg-sky-50 dark:bg-sky-950")}>
+          <Checkbox checked={x.show} aria-label="إظهار العنصر" onCheckedChange={(c: boolean) => setPage({ els: page.els.map((y) => (y === x ? { ...x, show: c } : y)) })} data-testid={`luxe-el-toggle-${x.id}`} />
+          <button type="button" className="min-w-0 flex-1 truncate text-start" onClick={() => onSel(x.id)} data-testid={`luxe-el-select-${x.id}`}>{ELEMENT_NAMES[x.id] ?? (x.kind === "text" ? x.text || KINDS.text : KINDS[x.kind])}</button>
+        </div>
+      ))}</div>
+      {page.els.length < 30 && <select className="field" value="" aria-label="إضافة عنصر" onChange={(ev) => ev.target.value && add(ev.target.value as LuxeEl["kind"])} data-testid="luxe-el-add"><option value="">+ إضافة عنصر</option>{Object.entries(KINDS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>}
+      {e ? (
+        <div className="grid gap-3 border-t pt-3" data-testid="luxe-el-editor">
+          <div className="flex items-center gap-1"><p className="flex-1 font-semibold">{ELEMENT_NAMES[e.id] ?? KINDS[e.kind]}</p>
+            <MoveButtons index={i} count={page.els.length} onMove={(by) => setPage({ els: moved(page.els, i, by) })} />
+            <Button variant="ghost" size="icon-sm" aria-label="نسخ" disabled={page.els.length >= 30} onClick={() => { const n = { ...e, id: newId(), y: Math.min(100 - e.h, e.y + 4) }; setPage({ els: [...page.els, n] }); onSel(n.id); }}><Copy className="size-4" /></Button>
+            <Button variant="ghost" size="icon-sm" aria-label="حذف" onClick={() => { setPage({ els: page.els.filter((x) => x !== e) }); onSel(null); }} data-testid="luxe-el-remove"><Trash2 className="size-4" /></Button></div>
+          {e.kind === "text" && <>
+            <Label className="grid gap-1 text-xs">النص<Textarea dir="auto" maxLength={400} value={e.text} onChange={(ev) => edit({ text: ev.target.value })} data-testid="luxe-el-text" /></Label>
+            <select className="field" value="" aria-label="إدراج معلومة" onChange={(ev) => ev.target.value && edit({ text: `${e.text}${ev.target.value}`.slice(0, 400) })}><option value="">إدراج معلومة تلقائية…</option>{VALUES.slice(1).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+            <div className="flex gap-1">{([["start", k === "cover_en" ? "يسار" : "يمين"], ["center", "وسط"], ["end", k === "cover_en" ? "يمين" : "يسار"]] as const).map(([v, l]) => <button key={v} type="button" onClick={() => edit({ align: v })} className={cn(choice(e.align === v), "flex-1 text-center text-xs")} data-testid={`luxe-el-align-${v}`}>{l}</button>)}</div>
+          </>}
+          {(e.kind === "text" || e.kind === "list") && <>
+            <Label className="grid gap-1 text-xs">الخط<select className="field" value={e.font} onChange={(ev) => edit({ font: ev.target.value as LuxeEl["font"] })} data-testid="luxe-el-font">{Object.entries(FONT_NAMES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Label>
+            <RangeField label={`حجم الخط (${e.fs.toFixed(1)})`} min={1.5} max={20} step={0.1} value={e.fs} onChange={(fs) => edit({ fs })} testid="luxe-el-fs" />
+            <label className="flex items-center gap-2"><Checkbox checked={e.bold} onCheckedChange={(c: boolean) => edit({ bold: c })} data-testid="luxe-el-bold" />خط عريض</label>
+          </>}
+          {e.kind === "emblem" && <Label className="grid gap-1 text-xs">الشعار<select className="field" value={e.art} onChange={(ev) => edit({ art: ev.target.value as LuxeEl["art"] })} data-testid="luxe-el-art"><option value="">تلقائي</option><option value="falcon">صقر</option><option value="paw">أثر قدم</option><option value="logo">شعار العيادة المرفوع</option></select></Label>}
+          {e.kind === "image" && <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed p-2 hover:bg-muted"><Upload className="size-4" />{e.image ? "تغيير الصورة" : "رفع صورة"}<input type="file" accept="image/*" className="hidden" onChange={(ev) => upload(ev.target.files?.[0])} data-testid="luxe-el-image" /></label>}
+          {e.kind === "list" && <>
+            <div className="flex gap-1">{[1, 2].map((n) => <button key={n} type="button" onClick={() => edit({ cols: n })} className={cn(choice(e.cols === n), "flex-1 text-center text-xs")} data-testid={`luxe-list-cols-${n}`}>{n === 1 ? "عمود واحد" : "عمودان"}</button>)}</div>
+            {e.rows.map((r, n) => (
+              <div key={n} className="grid gap-1.5 border-t pt-2" data-testid={`luxe-row-${n}`}>
+                <div className="flex items-center gap-1"><Checkbox checked={r.show} aria-label="إظهار" onCheckedChange={(c: boolean) => setRow(n, { show: c })} data-testid={`luxe-row-show-${n}`} />
+                  <Input className="h-8" maxLength={60} value={r.label} aria-label="اسم الخانة" onChange={(ev) => setRow(n, { label: ev.target.value })} data-testid={`luxe-row-label-${n}`} />
+                  <MoveButtons index={n} count={e.rows.length} onMove={(by) => edit({ rows: moved(e.rows, n, by) })} />
+                  <Button variant="ghost" size="icon-sm" aria-label="حذف الخانة" onClick={() => edit({ rows: e.rows.filter((_, q) => q !== n) })} data-testid={`luxe-row-remove-${n}`}><Trash2 className="size-4" /></Button></div>
+                <div className="grid grid-cols-2 gap-1.5"><Input className="h-8" dir="ltr" maxLength={60} value={r.label_en} placeholder="English" aria-label="الاسم بالإنجليزي" onChange={(ev) => setRow(n, { label_en: ev.target.value })} />
+                  <select className="field h-8 py-0" value={VALUES.some(([v]) => v === r.value) ? r.value : "own"} aria-label="محتوى الخانة" onChange={(ev) => setRow(n, { value: ev.target.value === "own" ? "نص" : ev.target.value })} data-testid={`luxe-row-value-${n}`}>{VALUES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}<option value="own">نص أكتبه</option></select></div>
+                {!VALUES.some(([v]) => v === r.value) && <Input className="h-8" dir="auto" maxLength={200} value={r.value} aria-label="النص" onChange={(ev) => setRow(n, { value: ev.target.value })} />}
+              </div>
+            ))}
+            {e.rows.length < 16 && <Button variant="outline" size="sm" onClick={() => edit({ rows: [...e.rows, { label: "خانة جديدة", label_en: "", value: "", show: true }] })} data-testid="luxe-row-add"><Plus className="size-4" />خانة جديدة</Button>}
+          </>}
+          {!["image", "photo", "qr"].includes(e.kind) && <ColorField label="اللون" value={shown(e.color, "")} auto={cover || !["text", "list"].includes(e.kind) ? d.accent : d.ink} onChange={(color) => edit({ color })} testid="luxe-el-color" />}
+          <ColorField label="الخلفية" value={shown(e.bg, "")} auto="#ffffff" onChange={(bg) => edit({ bg })} testid="luxe-el-bg" />
+          <div className="grid grid-cols-4 gap-1.5">{([["x", "من اليسار"], ["y", "من الأعلى"], ["w", "العرض"], ["h", "الارتفاع"]] as const).map(([p, l]) => (
+            <Num key={p} label={l} value={e[p]} step={0.5} min={p === "w" ? 2 : p === "h" ? 0.5 : 0} max={p === "x" ? 100 - e.w : p === "y" ? 100 - e.h : p === "w" ? 100 - e.x : 100 - e.y} onChange={(v) => edit({ [p]: v })} testid={`luxe-el-${p}`} />
+          ))}</div>
+        </div>
+      ) : <p className="text-xs text-muted-foreground">اختر عنصراً، أو اضغط عليه في المعاينة، لتغيير نصه ولونه وحجمه ومكانه.</p>}
+      <Button variant="ghost" size="sm" onClick={() => { const { [k]: _drop, ...rest } = d.pages; void _drop; set({ pages: rest }); onSel(null); }} data-testid="luxe-page-reset"><RotateCcw className="size-4" />إرجاع هذه الصفحة للأصل</Button>
+    </div>
+  );
+}
+
+export function LuxePreview({ design, data, view, sel, onSel, onChange }: { design?: LuxeDesign | null; data: (d: LuxeDesign) => LuxeData; view: LuxeView; sel: string | null; onSel: (id: string) => void; onChange: (f: (d: LuxeDesign) => LuxeDesign) => void }) {
+  const d = luxeOf(design), values = data(d);
+  const t = view.startsWith("t:") ? d.tables.find((x) => `t:${x.id}` === view) : undefined;
+  const k = view as LuxePageKey;
+  if (t) {
+    const no = luxePages(d).findIndex((p) => p.kind === "table" && p.table.id === t.id) + 1;
+    return <div className={cn("mx-auto shadow-lg", d.landscape ? "max-w-[760px]" : "w-[30vh] max-w-[460px] xl:w-auto")}><LuxeTablePage design={d} table={t} n={0} no={no} data={values} upright style={{ width: "100%", aspectRatio: d.landscape ? `${d.page_h} / ${d.page_w}` : `${d.page_w} / ${d.page_h}` }} /></div>;
+  }
+  if (view.startsWith("t:")) return null;
+  return (
+    <div className="mx-auto w-[30vh] max-w-[460px] shadow-lg xl:w-auto">
+      <LuxeFreePage design={d} k={k} data={values} style={{ width: "100%", aspectRatio: `${d.page_w} / ${d.page_h}` }}
+        editor={{ selected: sel, onSelect: onSel, onChange: (id, p) => onChange((x) => { const page = luxePage(x, k); return { ...x, pages: { ...x.pages, [k]: { ...page, els: page.els.map((q) => (q.id === id ? { ...q, ...p } : q)) } } }; }) }} />
+    </div>
+  );
+}

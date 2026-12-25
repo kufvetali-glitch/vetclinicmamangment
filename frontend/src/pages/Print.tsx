@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/kit";
 import { CARD_SIZES, PageSize, PrintableCard, VaccineCardView, designOf, useQr, type CardSize, type CardVaccine } from "@/components/VaccineCard";
 import { BOOKLET_FORMATS, BookletSheets, isBookletFormat } from "@/components/VaccineBooklet";
+import { LuxeSheets } from "@/components/LuxeBooklet";
+import { luxeData, luxeHow, luxeOf } from "@/lib/luxe";
 import { ReceiptDoc } from "@/components/Receipt";
 import { FamilyCard, type FamilyAnimal } from "@/components/FamilyCard";
 import { cardData } from "@/lib/card";
@@ -53,17 +55,17 @@ export default function PrintPage() {
   const size = sp.get("size") ?? "";
   const { me } = useSession();
   const d = useData();
-  const ready = d.animals.length > 0 || d.invoices.length > 0;
+  const ready = (kind === "luxe" && id === "blank") || d.animals.length > 0 || d.invoices.length > 0;
   // animals whose public QR this page prints
   const ids = useMemo<string[]>(() => {
-    if (kind === "vaxcard" || kind === "booklet" || kind === "info" || kind === "card") return id ? [id] : [];
+    if (kind === "vaxcard" || kind === "booklet" || (kind === "luxe" && id !== "blank") || kind === "info" || kind === "card") return id ? [id] : [];
     if (kind === "cards") return JSON.parse(sessionStorage.getItem("vet.cards") || "[]");
     if (kind === "family") return d.animals.filter((a) => a.owner_id === id && a.status !== "archived").map((a) => a.id);
     return [];
   }, [kind, id, d.animals]);
   const share = useShareUrls(ids);
   const auto = ready && share.ready && !share.problem;
-  useEffect(() => { if (auto) { const t = setTimeout(() => window.print(), 900); return () => clearTimeout(t); } }, [auto]);
+  useEffect(() => { if (auto) { let on = true; const t = setTimeout(() => void document.fonts.ready.then(() => { if (on) window.print(); }), 900); return () => { on = false; clearTimeout(t); }; } }, [auto]);
   let body: React.ReactNode = <Empty text="جارٍ التحميل…" />;
   let how = "";
   let bare = false; // exact-size pages (vaccine card, receipts) print edge to edge
@@ -127,6 +129,11 @@ export default function PrintPage() {
         {list.map((a) => <div key={a.id} className="break-inside-avoid"><VaccineCardView design={designOf(me.clinic?.vaccine_card)} size="idfront" data={cardData(a, d.owners, d.vaccinations, me.clinic, share.url(a.id))} style={{ width: "85.6mm", height: "54mm" }} testid="qr-card" /></div>)}
       </div>
     );
+  }
+  if (kind === "luxe") {
+    const a = d.animals.find((x) => x.id === id), design = luxeOf(me.clinic?.vaccine_card?.luxe);
+    bare = true; how = luxeHow(design);
+    if (a || id === "blank") body = <><PageSize w={design.fold ? design.page_w * 2 : design.page_w} h={design.page_h} /><LuxeSheets print design={design} data={luxeData(design, me.clinic, a, { ...d, qrUrl: a ? share.url(a.id) : "" })} /></>;
   }
   if (kind === "invoice") {
     const inv = d.invoices.find((i) => i.id === id);

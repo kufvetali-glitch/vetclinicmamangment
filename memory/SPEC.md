@@ -110,10 +110,14 @@ APK not buildable in this pod (aarch64; Android aapt2 is x86_64-only).
   Admin tab "الملخص والإيرادات" (default tab); "تجديد" on an expiring row opens that clinic's manage dialog.
 
 ## Vaccine booklet and public QR
+- Bilingual vaccine and check-up booklet (`components/LuxeBooklet.tsx`, `LuxeDesigner.tsx`, `lib/luxe.ts`): Arabic cover, clinic page, animal page,
+  tables (vaccines, visits, custom), English cover on the outer sheet's other half. `/print/luxe/:animalId`, or `/print/luxe/blank` for an empty one.
+  Tables are turned a quarter so they run along the page's long side. Design in `clinic.vaccine_card.luxe`; missing pages/tables use the defaults
+  in `lib/luxe.ts`; it is never sent to the public QR endpoints. A folded booklet is filled with note pages up to a multiple of four.
 - Booklet `components/VaccineBooklet.tsx`: fixed cover (VaccineCardView with layout `book`) + 7 ruled pages (date, vaccine label, next dose,
   vet signature). `/print/booklet/:animalId?size=a4|a5|fold5|fold6`. Folded formats are imposed for a right-hand (Arabic) spine, duplex on the short edge.
 - Design in `clinic.vaccine_card.booklet` (titles, rows per page, line style, fill recorded vaccines or blank, column names/widths/order); edited in Settings → `card`.
-- Bank-card size is a two-faced animal ID (layouts `idfront` / `idback`; `/print/vaxcard/:id?size=card|cardA4`, also `/print/card/:id`; sheets use the front).
+- Bank-card size is a two-faced animal ID: face = information only, back = the QR only, which opens the public information and vaccine record (layouts `idfront` / `idback`; `/print/vaxcard/:id?size=card|cardA4`, also `/print/card/:id`; sheets use the front).
 - Every printed QR opens `/p/:token`, no login. Tokens: POST `/api/animals/shares {ids}` (`lib/share.ts`, cached on the device for offline printing).
   Without a token the QR is left out, a warning shows and auto-print is held.
 - GET `/api/public/animal/{token}` never returns the owner's address (strangers can scan it), and the phone only with `public.show_owner_phone`.

@@ -10,17 +10,19 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ColorField, FieldList, MoveButtons, RangeField, moved } from "@/components/DesignFields";
 import { PublicPageEditor, PublicPagePreview } from "@/components/PublicPageDesigner";
+import { LuxeEditorPanel, LuxePreview, type LuxeView } from "@/components/LuxeDesigner";
 import { Panel } from "@/components/kit";
 import { ANIMAL_FIELDS, BLOCKS, CARD_SIZES, isIdCard, TEMPLATES, VAX_COLS, VaccineCardView, designOf, layoutFor, themeKey, themed, type BlockKey, type CardSize, type LayoutKey } from "@/components/VaccineCard";
 import { BookletCover, BookletPage, FIELD_NAMES, bookletOf } from "@/components/VaccineBooklet";
 import { apiPut, errorText } from "@/lib/api";
 import { cardData, sampleCard } from "@/lib/card";
+import { luxeData, luxeOf } from "@/lib/luxe";
 import { stampDataUrl } from "@/lib/format";
 import { useData } from "@/lib/hooks";
 import { queryClient } from "@/lib/queryClient";
 import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
-import type { BookletDesign, BookletField, CardBlock, CardTheme, Clinic, VaccineCardDesign } from "@/lib/types";
+import type { BookletDesign, BookletField, CardBlock, CardTheme, Clinic, LuxeDesign, Rec, VaccineCardDesign } from "@/lib/types";
 
 const FACES = { idfront: "وجه الهوية", idback: "ظهر الهوية" } as const;
 /** Elements whose wording the clinic can replace, and what the text box is called. */
@@ -37,13 +39,20 @@ export default function CardDesigner() {
   const d = useData();
   const [design, setDesign] = useState<VaccineCardDesign>(() => designOf(me.clinic?.vaccine_card));
   const [size, setSize] = useState<LayoutKey>("book");
-  const [pub, setPub] = useState(false); // the page behind the QR
+  const [mode, setMode] = useState<"card" | "public" | "luxe">("luxe"); // the one-page/booklet/ID blocks, the page behind the QR, or the bilingual booklet
+  const pub = mode === "public", luxe = mode === "luxe", card = mode === "card";
+  const [luxeView, setLuxeView] = useState<LuxeView>("cover");
+  const [luxeSel, setLuxeSel] = useState<string | null>(null);
   const [sel, setSel] = useState<BlockKey | null>(null);
   const [dirty, setDirty] = useState(false);
   const sample = useMemo(() => {
     const a = d.animals.find((x) => d.vaccinations.some((v) => v.animal_id === x.id));
     return a ? cardData(a, d.owners, d.vaccinations, me.clinic, `${window.location.origin}/p/sample`) : sampleCard(me.clinic);
   }, [d.animals, d.owners, d.vaccinations, me.clinic]);
+  const luxeSample = (x: LuxeDesign) => {
+    const a = d.animals.find((q) => q.id === sample.animal.id);
+    return a ? luxeData(x, me.clinic, a, { ...d, qrUrl: sample.qrUrl }) : luxeData(x, me.clinic, { ...sample.animal, id: "sample" } as Rec, { owners: [], visits: [], vaccinations: sample.vaccines.map((v) => ({ ...v, animal_id: "sample" })) as unknown as Rec[], qrUrl: sample.qrUrl });
+  };
   const save = useMutation({
     mutationFn: (x: VaccineCardDesign) => apiPut<Clinic>("/clinic/vaccine-card", x as never),
     onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ["me"] }); setDirty(false); toast.success("تم حفظ التصميم"); },
@@ -59,7 +68,7 @@ export default function CardDesigner() {
   const bk = bookletOf(design);
   const setBk = (p: Partial<BookletDesign>) => set({ booklet: { ...bk, ...p } });
   const setField = (i: number, p: Partial<BookletField>) => setBk({ fields: bk.fields.map((f, k) => (k === i ? { ...f, ...p } : f)) });
-  const pick = (k: LayoutKey) => { setSize(k); setSel(null); setPub(false); };
+  const pick = (k: LayoutKey) => { setSize(k); setSel(null); setMode("card"); };
   const choice = (on: boolean) => cn("rounded-lg border px-2 py-1.5 text-start transition-colors", on ? "border-primary bg-primary font-semibold text-primary-foreground" : "hover:bg-muted");
   const hint = (on: boolean) => cn("block text-[11px] font-normal", on ? "opacity-85" : "text-muted-foreground");
   const setBlock = (k: BlockKey, blk: CardBlock) => { setDesign((s) => ({ ...s, layouts: { ...s.layouts, [size]: { ...layoutFor(s, size), [k]: blk } } })); setDirty(true); };
@@ -86,12 +95,14 @@ export default function CardDesigner() {
       <div className="grid gap-5 xl:grid-cols-[300px_1fr]">
         <div className="grid content-start gap-4 text-sm">
           <div className="grid grid-cols-2 gap-1.5">
-            <button type="button" onClick={() => pick("book")} data-testid="design-kind-booklet" className={choice(booklet && !pub)}>دفتر اللقاح<span className={hint(booklet && !pub)}>واجهة + 7 صفحات</span></button>
-            <button type="button" onClick={() => pick("idfront")} data-testid="design-kind-id" className={choice(id && !pub)}>هوية<span className={hint(id && !pub)}>بطاقة بنكية</span></button>
-            <button type="button" onClick={() => pick("a4")} data-testid="design-kind-card" className={choice(!booklet && !id && !pub)}>كارت اللقاح<span className={hint(!booklet && !id && !pub)}>صفحة واحدة</span></button>
-            <button type="button" onClick={() => setPub(true)} data-testid="design-kind-public" className={choice(pub)}>صفحة الباركود<span className={hint(pub)}>ما يراه من يمسحه</span></button>
+            <button type="button" onClick={() => setMode("luxe")} data-testid="design-kind-luxe" className={cn(choice(luxe), "col-span-2")}>دفتر لقاحات وكشوفات<span className={hint(luxe)}>عربي وإنجليزي، جداول عرضية</span></button>
+            <button type="button" onClick={() => pick("book")} data-testid="design-kind-booklet" className={choice(booklet && card)}>دفتر اللقاح<span className={hint(booklet && card)}>واجهة + 7 صفحات</span></button>
+            <button type="button" onClick={() => pick("idfront")} data-testid="design-kind-id" className={choice(id && card)}>هوية<span className={hint(id && card)}>بطاقة بنكية</span></button>
+            <button type="button" onClick={() => pick("a4")} data-testid="design-kind-card" className={choice(!booklet && !id && card)}>كارت اللقاح<span className={hint(!booklet && !id && card)}>صفحة واحدة</span></button>
+            <button type="button" onClick={() => setMode("public")} data-testid="design-kind-public" className={choice(pub)}>صفحة الباركود<span className={hint(pub)}>ما يراه من يمسحه</span></button>
           </div>
-          {pub ? <PublicPageEditor design={design} onChange={(p) => set({ public: p })} /> : <>
+          {luxe ? <LuxeEditorPanel value={design.luxe} clinic={me.clinic} view={luxeView} onView={setLuxeView} sel={luxeSel} onSel={setLuxeSel} onChange={(x) => set({ luxe: x })} />
+            : pub ? <PublicPageEditor design={design} onChange={(p) => set({ public: p })} /> : <>
           {!booklet && <div>
             <p className="mb-1.5 text-xs font-semibold text-muted-foreground">{id ? "الجهة" : "حجم الطباعة"}</p>
             <div className="grid grid-cols-2 gap-1.5">
@@ -197,7 +208,9 @@ export default function CardDesigner() {
         </div>
 
         <div className="sticky top-16 z-20 order-first max-h-[45vh] min-w-0 overflow-y-auto bg-card pb-2 xl:top-20 xl:z-0 xl:order-none xl:max-h-none xl:self-start xl:overflow-visible">
-          {pub ? <PublicPagePreview design={design} sample={sample} /> : <>
+          {luxe ? <div className="rounded-xl bg-muted/60 p-4"><LuxePreview design={design.luxe} data={luxeSample} view={luxeView} sel={luxeSel} onSel={setLuxeSel}
+            onChange={(f) => { setDesign((s) => ({ ...s, luxe: f(luxeOf(s.luxe)) })); setDirty(true); }} /></div>
+            : pub ? <PublicPagePreview design={design} sample={sample} /> : <>
           <p className="mb-2 flex items-center gap-1.5 text-xs text-muted-foreground"><Move className="size-3.5" />اسحب أي عنصر لتحريكه، واسحب المربع الأزرق في زاويته لتغيير حجمه. المعاينة ببيانات {sample.animal.name}.</p>
           <div className="rounded-xl bg-muted/60 p-4">
             <div className={cn("mx-auto shadow-lg", PREVIEW_W[size])}>
@@ -210,7 +223,7 @@ export default function CardDesigner() {
             </>}
           </div>
           </>}
-          {!pub && qrCovered && <p className="mt-2 text-xs font-medium text-destructive" data-testid="card-qr-covered">{qrCovered}: فوق الباركود. أبعده حتى تستطيع الهواتف قراءته.</p>}
+          {card && qrCovered && <p className="mt-2 text-xs font-medium text-destructive" data-testid="card-qr-covered">{qrCovered}: فوق الباركود. أبعده حتى تستطيع الهواتف قراءته.</p>}
           {dirty && <p className="mt-2 text-xs text-amber-700" data-testid="card-design-unsaved">لديك تعديلات غير محفوظة</p>}
         </div>
       </div>
