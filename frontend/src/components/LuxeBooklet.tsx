@@ -8,15 +8,16 @@ import "@fontsource/reem-kufi/400.css";
 import "@fontsource/reem-kufi/700.css";
 import "@fontsource/cormorant-garamond/500.css";
 import "@fontsource/cormorant-garamond/700.css";
+import { PetArt } from "@/components/PetArt";
 import { useQr } from "@/components/VaccineCard";
 import { fmtDate } from "@/lib/format";
 import { fillVars, foldOrder, luxePage, luxePages, type LuxeData, type LuxeSheetPage } from "@/lib/luxe";
 import type { LuxeDesign, LuxeEl, LuxePageKey, LuxeTable, Rec } from "@/lib/types";
 
 const FONTS: Record<LuxeEl["font"], string> = {
-  "": "inherit", ruqaa: "'Aref Ruqaa', serif", amiri: "Amiri, serif", reem: "'Reem Kufi', sans-serif", cormorant: "'Cormorant Garamond', 'Aref Ruqaa', serif",
+  "": "Arial, 'IBM Plex Sans Arabic', sans-serif", ruqaa: "'Aref Ruqaa', serif", amiri: "Amiri, serif", reem: "'Reem Kufi', sans-serif", cormorant: "'Cormorant Garamond', 'Aref Ruqaa', serif",
 };
-const BODY = FONTS[""], LATIN = FONTS.cormorant;
+const BODY = FONTS[""];
 const EXACT: CSSProperties = { printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" };
 
 /** A falcon's head in profile, the eye under a heavy brow. */
@@ -75,7 +76,7 @@ function List({ e, d, data }: { e: LuxeEl; d: LuxeDesign; data: LuxeData }) {
         return (
           <div key={i} className="flex min-w-0 flex-col justify-between overflow-hidden" style={{ borderBottom: `0.25cqw solid ${paint(d, d.line_color) || d.accent}`, paddingBottom: "0.6cqw", paddingTop: "1cqw" }}>
             <span className="flex items-baseline justify-between gap-[4%] whitespace-nowrap leading-none" style={{ fontSize: "0.82em", color: d.accent }}>
-              <span>{r.label}</span>{d.english && <span dir="ltr" style={{ fontFamily: LATIN, fontWeight: 700 }}>{r.label_en}</span>}
+              <span>{r.label}</span>{d.english && <span dir="ltr" style={{ fontWeight: 700 }}>{r.label_en}</span>}
             </span>
             <span dir="auto" className="overflow-hidden text-start leading-[1.35]" style={{ fontSize: "1.08em", textAlign: "right" }}>{v}</span>
           </div>
@@ -89,7 +90,7 @@ function Element({ e, d, data, ratio, dark, ltr }: { ltr: boolean; e: LuxeEl; d:
   const c = paint(d, e.color);
   switch (e.kind) {
     case "plumage": return d.plumage ? <Plumage color={c || d.accent} ratio={(e.h * ratio) / e.w} /> : null;
-    case "emblem": { const a = artOf(e, data); return a === "logo" ? (data.logo ? <img src={data.logo} alt="" className="size-full object-contain" /> : null) : a === "paw" ? <Paw color={c || d.accent} /> : <Falcon color={c || d.accent} hole={dark} />; }
+    case "emblem": { const a = artOf(e, data); if (a === "cat" || a === "dog") return <PetArt pet={a} palette={e.palette} />; return a === "logo" ? (data.logo ? <img src={data.logo} alt="" className="size-full object-contain" /> : null) : a === "paw" ? <Paw color={c || d.accent} /> : <Falcon color={c || d.accent} hole={dark} />; }
     case "rule": return <div className="size-full" style={{ background: c || d.accent }} />;
     case "box": return <div className="size-full" style={{ border: `0.4cqw solid ${c || d.accent}` }} />;
     case "image": return e.image ? <img src={e.image} alt="" className="size-full object-contain" /> : null;
@@ -157,21 +158,21 @@ export function LuxeTablePage({ design: d, table: t, n, no, data, upright, style
   const total = t.cols.reduce((s, c) => s + c.w, 0) || 1;
   const wide = d.landscape, turn = wide && !upright;
   const grid: CSSProperties = { display: "grid", gridTemplateColumns: t.cols.map((c) => `minmax(0, ${c.w}fr)`).join(" ") };
-  const fs = (wide ? 2.1 : 2.5) * d.scale;
+  const fs = (wide ? 2.6 : 2.9) * d.scale;
   const inner = (
     <div dir="rtl" className="flex size-full flex-col overflow-hidden" style={{ containerType: "inline-size" }}>
       <div className="flex min-h-0 flex-1 flex-col" style={{ padding: "3.4cqw 4cqw 2.4cqw", fontSize: `${fs}cqw`, fontFamily: BODY, gap: "1.6cqw" }}>
         <div className="flex shrink-0 items-end justify-between gap-[3%]">
-          <span className="shrink-0 leading-none" style={{ fontFamily: FONTS.ruqaa, fontWeight: 700, fontSize: "1.95em", color: d.primary }}>{t.title}</span>
+          <span className="shrink-0 leading-none" style={{ fontWeight: 700, fontSize: "1.75em", color: d.primary }}>{t.title}</span>
           {d.plumage && <span className="min-w-0 flex-1 self-center" style={{ height: "3.1cqw" }}><Plumage color={d.accent} ratio={0.055} fade={false} /></span>}
-          {d.english && <span dir="ltr" className="shrink-0 leading-none" style={{ fontFamily: LATIN, fontWeight: 700, fontSize: "1.6em", color: d.accent }}>{t.title_en}</span>}
+          {d.english && <span dir="ltr" className="shrink-0 leading-none" style={{ fontWeight: 700, fontSize: "1.35em", color: d.accent }}>{t.title_en}</span>}
         </div>
         <div className="flex min-h-0 flex-1 flex-col" style={{ borderTop: line, borderInlineStart: line }}>
           <div className="shrink-0" style={{ ...grid, background: d.head_bg || d.primary, color: d.head_color || "#ffffff" }}>
             {t.cols.map((c, i) => (
-              <div key={i} className="flex min-w-0 flex-col items-center justify-center overflow-hidden whitespace-nowrap text-center leading-tight" style={{ padding: "0.9cqw 0.3cqw", borderInlineEnd: line }}>
-                <span style={{ fontSize: `min(1em, ${(c.w / total) * 92 / Math.max(5, c.label.length) * 1.7}cqw)` }}>{c.label}</span>
-                {d.english && <span dir="ltr" style={{ fontFamily: LATIN, fontWeight: 700, fontSize: `min(0.88em, ${(c.w / total) * 92 / Math.max(5, c.label_en.length) * 1.9}cqw)`, opacity: 0.85 }}>{c.label_en}</span>}
+              <div key={i} className="flex min-w-0 flex-col items-center justify-center overflow-hidden whitespace-nowrap text-center font-bold leading-tight" style={{ padding: "0.9cqw 0.3cqw", borderInlineEnd: line }}>
+                <span style={{ fontSize: `min(1em, ${(c.w / total) * 92 / Math.max(5, c.label.length) * 1.85}cqw)` }}>{c.label}</span>
+                {d.english && <span dir="ltr" style={{ fontWeight: 700, fontSize: `min(0.88em, ${(c.w / total) * 92 / Math.max(5, c.label_en.length) * 1.9}cqw)`, opacity: 0.85 }}>{c.label_en}</span>}
               </div>
             ))}
           </div>
@@ -192,15 +193,12 @@ export function LuxeTablePage({ design: d, table: t, n, no, data, upright, style
   );
 }
 
-const NOTES: LuxeTable = { id: "notes", title: "ملاحظات", title_en: "Notes", source: "blank", fill: false, pages: 1, rows: 8, cols: [{ key: "", label: "التاريخ", label_en: "Date", w: 18 }, { key: "", label: "الملاحظة", label_en: "Note", w: 82 }] };
-
 /** Every printed side, in print order. */
 export function LuxeSheets({ design: d, data, print }: { design: LuxeDesign; data: LuxeData; print?: boolean }) {
   const pages = luxePages(d), full: CSSProperties = { width: "100%", height: "100%" };
   const draw = (i: number): ReactNode => {
     const p: LuxeSheetPage = pages[i];
     if (p.kind === "table") return <LuxeTablePage design={d} table={p.table} n={p.n} no={i + 1} data={data} style={full} />;
-    if (p.kind === "notes") return <LuxeTablePage design={d} table={NOTES} n={0} no={i + 1} data={data} style={full} />;
     return <LuxeFreePage design={d} k={p.kind} data={data} style={full} />;
   };
   const w = d.fold ? d.page_w * 2 : d.page_w;

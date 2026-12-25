@@ -125,7 +125,8 @@ class LuxeEl(BaseModel):
     align: Literal["start", "center", "end"] = "center"
     bold: bool = False
     font: LuxeFont = ""
-    art: Literal["", "falcon", "paw", "logo"] = ""
+    palette: list[HexColor] = Field(default=[], max_length=5)  # of the cat and dog; empty = the app's
+    art: Literal["", "cat", "dog", "falcon", "paw", "logo"] = ""
     image: ImageData = ""
     cols: int = Field(default=1, ge=1, le=2)
     rows: list[LuxeRow] = Field(default=[], max_length=16)
@@ -155,23 +156,24 @@ class LuxeTable(BaseModel):
 
 
 class LuxeDesign(BaseModel):
-    """Bilingual vaccine and check-up booklet: Arabic cover, clinic, animal, wide tables, English cover."""
+    """Bilingual vaccine booklet: Arabic cover, optional clinic and animal pages, wide tables, English cover."""
     page_w: float = Field(default=105, ge=60, le=297)  # mm, one page
     page_h: float = Field(default=148, ge=80, le=420)
     fold: bool = True  # two pages on each side of a folded sheet
     landscape: bool = True  # tables run along the page's long side
-    primary: HexColor = "#16242e"
-    accent: HexColor = "#c99a3b"
+    primary: HexColor = "#17233f"
+    accent: HexColor = "#1c8c8c"
     paper: HexColor = "#ffffff"
-    ink: HexColor = "#16242e"
+    ink: HexColor = "#17233f"
     head_bg: OptColor = ""
     head_color: OptColor = ""
     line_color: OptColor = ""
     line: Literal["solid", "dashed", "dotted"] = "solid"
     scale: float = Field(default=1, ge=0.6, le=1.6)
     english: bool = True  # English beside the Arabic labels
-    plumage: bool = True
-    foot: bool = True
+    plumage: bool = False
+    foot: bool = False
+    hide: list[Literal["clinic", "animal"]] = Field(default=["clinic", "animal"], max_length=2)  # pages left out
     clinic: dict[Literal["name", "name_en", "address", "address_en", "phone", "whatsapp", "facebook", "instagram"], Annotated[str, Field(max_length=160)]] = {}
     pages: dict[Literal["cover", "clinic", "animal", "cover_en"], LuxePage] = {}  # missing = the app's default page
     tables: list[LuxeTable] = Field(default=[], max_length=8)  # empty = the app's default tables

@@ -38,7 +38,7 @@ export function VaxCardButton({ animal }: { animal: Rec }) {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader><DialogTitle>طباعة دفتر أو كارت اللقاح — {animal.name}</DialogTitle></DialogHeader>
-          <div className="grid grid-cols-2 gap-1.5">{([["luxe", "دفتر لقاحات وكشوفات"], ["booklet", "دفتر اللقاح (واجهة + 7 صفحات)"], ["id", "هوية (بطاقة بنكية)"], ["card", "كارت بصفحة واحدة"]] as const).map(([k, l]) => (
+          <div className="grid grid-cols-2 gap-1.5">{([["luxe", "دفتر اللقاحات"], ["booklet", "دفتر اللقاح البسيط (7 صفحات)"], ["id", "هوية (بطاقة بنكية)"], ["card", "كارت بصفحة واحدة"]] as const).map(([k, l]) => (
             <button key={k} type="button" onClick={() => { setKind(k); if (k === "id" || k === "card") setSize(k === "id" ? "card" : "a4"); }} data-testid={`vaxcard-kind-${k}`} className={cn(choice(kind === k), "flex-1 text-center")}>{l}</button>
           ))}</div>
           {kind === "luxe" ? <p className="text-xs text-muted-foreground" data-testid="luxe-dialog-how">{luxeHow(luxe)}</p> : kind === "booklet" ? (

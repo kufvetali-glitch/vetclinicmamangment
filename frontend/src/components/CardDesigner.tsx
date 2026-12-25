@@ -95,8 +95,8 @@ export default function CardDesigner() {
       <div className="grid gap-5 xl:grid-cols-[300px_1fr]">
         <div className="grid content-start gap-4 text-sm">
           <div className="grid grid-cols-2 gap-1.5">
-            <button type="button" onClick={() => setMode("luxe")} data-testid="design-kind-luxe" className={cn(choice(luxe), "col-span-2")}>دفتر لقاحات وكشوفات<span className={hint(luxe)}>عربي وإنجليزي، جداول عرضية</span></button>
-            <button type="button" onClick={() => pick("book")} data-testid="design-kind-booklet" className={choice(booklet && card)}>دفتر اللقاح<span className={hint(booklet && card)}>واجهة + 7 صفحات</span></button>
+            <button type="button" onClick={() => setMode("luxe")} data-testid="design-kind-luxe" className={cn(choice(luxe), "col-span-2")}>دفتر اللقاحات<span className={hint(luxe)}>غلاف مرسوم عربي وإنجليزي، وخانات عرضية</span></button>
+            <button type="button" onClick={() => pick("book")} data-testid="design-kind-booklet" className={choice(booklet && card)}>دفتر اللقاح البسيط<span className={hint(booklet && card)}>واجهة + 7 صفحات</span></button>
             <button type="button" onClick={() => pick("idfront")} data-testid="design-kind-id" className={choice(id && card)}>هوية<span className={hint(id && card)}>بطاقة بنكية</span></button>
             <button type="button" onClick={() => pick("a4")} data-testid="design-kind-card" className={choice(!booklet && !id && card)}>كارت اللقاح<span className={hint(!booklet && !id && card)}>صفحة واحدة</span></button>
             <button type="button" onClick={() => setMode("public")} data-testid="design-kind-public" className={choice(pub)}>صفحة الباركود<span className={hint(pub)}>ما يراه من يمسحه</span></button>

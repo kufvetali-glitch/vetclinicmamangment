@@ -4,6 +4,7 @@ import { Copy, Plus, Printer, RotateCcw, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { ColorField, MoveButtons, RangeField, moved } from "@/components/DesignFields";
 import { LuxeFreePage, LuxeTablePage } from "@/components/LuxeBooklet";
+import { PET_PALETTE } from "@/components/PetArt";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -16,9 +17,9 @@ import type { Clinic, LuxeClinicKey, LuxeCol, LuxeDesign, LuxeEl, LuxePage, Luxe
 
 const PAGES: [LuxePageKey, string][] = [["cover", "الغلاف العربي"], ["cover_en", "الغلاف الإنجليزي"], ["clinic", "صفحة العيادة"], ["animal", "معلومات الحيوان"]];
 const CLINIC: [LuxeClinicKey, string][] = [["name", "اسم العيادة"], ["name_en", "الاسم بالإنجليزي"], ["address", "العنوان"], ["address_en", "العنوان بالإنجليزي"], ["whatsapp", "رقم واتساب"], ["phone", "الهاتف"], ["facebook", "حساب الفيسبوك"], ["instagram", "حساب الانستقرام"]];
-const KINDS: Record<LuxeEl["kind"], string> = { text: "نص", list: "قائمة معلومات", emblem: "شعار", image: "صورة", photo: "صورة الحيوان", qr: "الباركود", plumage: "نقش الريش", rule: "خط", box: "إطار" };
-const ELEMENT_NAMES: Record<string, string> = { title: "العنوان", subtitle: "العنوان الفرعي", clinic: "اسم العيادة", name: "اسم العيادة", name_en: "الاسم بالإنجليزي", contact: "معلومات التواصل", title_en: "العنوان بالإنجليزي", qr_note: "النص تحت الباركود", details: "بيانات الحيوان" };
-const FONT_NAMES: Record<LuxeEl["font"], string> = { "": "تلقائي", ruqaa: "رقعة فخم", amiri: "نسخ أميري", reem: "كوفي حديث", cormorant: "إنجليزي كلاسيكي" };
+const KINDS: Record<LuxeEl["kind"], string> = { text: "نص", list: "قائمة معلومات", emblem: "رسم أو شعار", image: "صورة", photo: "صورة الحيوان", qr: "الباركود", plumage: "نقش الريش", rule: "خط", box: "إطار" };
+const ELEMENT_NAMES: Record<string, string> = { title: "العنوان", subtitle: "العنوان الفرعي", clinic: "اسم العيادة", name: "اسم العيادة", name_en: "الاسم بالإنجليزي", contact: "معلومات التواصل", title_en: "العنوان بالإنجليزي", pet: "الرسم", qr_note: "النص تحت الباركود", details: "بيانات الحيوان" };
+const FONT_NAMES: Record<LuxeEl["font"], string> = { "": "أريل (تلقائي)", ruqaa: "رقعة فخم", amiri: "نسخ أميري", reem: "كوفي حديث", cormorant: "إنجليزي كلاسيكي" };
 const VALUES: [string, string][] = [["", "سطر فارغ للكتابة"], ["{name}", "اسم الحيوان"], ["{code}", "رقم الملف"], ["{species}", "النوع"], ["{breed}", "السلالة"], ["{sex}", "الجنس"], ["{birth}", "تاريخ الميلاد"], ["{age}", "العمر"], ["{color}", "اللون"], ["{weight}", "الوزن"], ["{microchip}", "الشريحة"], ["{owner}", "المربي"], ["{owner_phone}", "هاتف المربي"],
   ["{clinic}", "اسم العيادة"], ["{clinic_en}", "اسم العيادة بالإنجليزي"], ["{address}", "عنوان العيادة"], ["{address_en}", "العنوان بالإنجليزي"], ["{phone}", "هاتف العيادة"], ["{whatsapp}", "واتساب"], ["{facebook}", "فيسبوك"], ["{instagram}", "انستقرام"]];
 
@@ -65,20 +66,23 @@ export function LuxeEditorPanel({ value, clinic, view, onView, sel, onSel, onCha
       </Section>
       <Section title="الألوان والخطوط">
         <div className="grid grid-cols-2 gap-2">
-          {([["primary", "الغلاف والعناوين"], ["accent", "الذهبي والخطوط"], ["paper", "الورقة"], ["ink", "النص"]] as const).map(([k, l]) => <Label key={k} className="grid gap-1 text-xs">{l}<Input type="color" className="h-9 p-1" value={d[k]} onChange={(e) => set({ [k]: e.target.value })} data-testid={`luxe-color-${k}`} /></Label>)}
+          {([["primary", "الغلاف والعناوين"], ["accent", "الخطوط والإنجليزي"], ["paper", "الورقة"], ["ink", "النص"]] as const).map(([k, l]) => <Label key={k} className="grid gap-1 text-xs">{l}<Input type="color" className="h-9 p-1" value={d[k]} onChange={(e) => set({ [k]: e.target.value })} data-testid={`luxe-color-${k}`} /></Label>)}
         </div>
         <ColorField label="خلفية عناوين الجدول" value={d.head_bg} auto={d.primary} onChange={(head_bg) => set({ head_bg })} testid="luxe-head-bg" />
         <ColorField label="نص عناوين الجدول" value={d.head_color} auto="#ffffff" onChange={(head_color) => set({ head_color })} testid="luxe-head-color" />
         <ColorField label="خطوط الجدول" value={d.line_color} auto={d.accent} onChange={(line_color) => set({ line_color })} testid="luxe-line-color" />
         <Label className="grid gap-1 text-xs">شكل الخطوط<select className="field" value={d.line} onChange={(e) => set({ line: e.target.value as LuxeDesign["line"] })} data-testid="luxe-line"><option value="solid">متصل</option><option value="dashed">متقطع</option><option value="dotted">منقط</option></select></Label>
         <RangeField label={`حجم كل النصوص (${Math.round(d.scale * 100)}%)`} min={0.6} max={1.6} step={0.05} value={d.scale} onChange={(scale) => set({ scale })} testid="luxe-scale" />
-        {([["english", "الإنجليزية بجانب العربية"], ["plumage", "نقش ريش الصقر"], ["foot", "اسم العيادة ورقم الصفحة أسفل الجداول"]] as const).map(([k, l]) => <label key={k} className="flex items-center gap-2"><Checkbox checked={d[k]} onCheckedChange={(c: boolean) => set({ [k]: c })} data-testid={`luxe-${k}`} />{l}</label>)}
+        {([["english", "الإنجليزية بجانب العربية"], ["plumage", "نقش الريش"], ["foot", "اسم العيادة ورقم الصفحة أسفل الجداول"]] as const).map(([k, l]) => <label key={k} className="flex items-center gap-2"><Checkbox checked={d[k]} onCheckedChange={(c: boolean) => set({ [k]: c })} data-testid={`luxe-${k}`} />{l}</label>)}
         <Button variant="ghost" size="sm" onClick={() => { onChange({ ...DEFAULT_LUXE, clinic: d.clinic }); onView("cover"); onSel(null); }} data-testid="luxe-reset"><RotateCcw className="size-4" />إرجاع الدفتر كله للتصميم الأصلي</Button>
       </Section>
       <div className="rounded-lg border p-3">
         <p className="mb-2 text-xs font-semibold text-muted-foreground">صفحات الدفتر: اختر صفحة لتعديلها</p>
+        <div className="mb-2 flex flex-wrap gap-x-4 gap-y-1.5">{([["clinic", "إضافة صفحة العيادة"], ["animal", "إضافة معلومات الحيوان"]] as const).map(([k, l]) => (
+          <label key={k} className="flex items-center gap-2"><Checkbox checked={!d.hide.includes(k)} onCheckedChange={(c: boolean) => { set({ hide: c ? d.hide.filter((x) => x !== k) : [...d.hide, k] }); onView(c ? k : "cover"); onSel(null); }} data-testid={`luxe-include-${k}`} />{l}</label>
+        ))}</div>
         <div className="grid grid-cols-2 gap-1.5">
-          {PAGES.map(([k, l]) => <button key={k} type="button" className={choice(view === k)} onClick={() => { onView(k); onSel(null); }} data-testid={`luxe-view-${k}`}>{l}</button>)}
+          {PAGES.filter(([k]) => !(d.hide as string[]).includes(k)).map(([k, l]) => <button key={k} type="button" className={choice(view === k)} onClick={() => { onView(k); onSel(null); }} data-testid={`luxe-view-${k}`}>{l}</button>)}
           {d.tables.map((t) => <button key={t.id} type="button" className={choice(table === t)} onClick={() => onView(`t:${t.id}`)} data-testid={`luxe-view-${t.id}`}>{t.title || "قائمة"}<span className="block text-[11px] font-normal opacity-80">{t.pages} صفحات</span></button>)}
           {d.tables.length < 8 && <button type="button" className={cn(choice(false), "flex items-center gap-1 border-dashed")} data-testid="luxe-table-add"
             onClick={() => { const t: LuxeTable = { id: newId(), title: "قائمة جديدة", title_en: "", source: "blank", fill: true, pages: 1, rows: 5, cols: [{ key: "", label: "التاريخ", label_en: "Date", w: 20 }, { key: "", label: "التفاصيل", label_en: "Details", w: 50 }, { key: "", label: "التوقيع", label_en: "Signature", w: 30 }] }; set({ tables: [...d.tables, t] }); onView(`t:${t.id}`); }}><Plus className="size-4" />قائمة جديدة</button>}
@@ -128,6 +132,7 @@ function PageEditor({ d, k, sel, onSel, set }: { d: LuxeDesign; k: LuxePageKey; 
   const setPage = (p: Partial<LuxePage>) => set({ pages: { ...d.pages, [k]: { ...page, ...p } } });
   const i = page.els.findIndex((e) => e.id === sel), e = page.els[i];
   const edit = (p: Partial<LuxeEl>) => setPage({ els: page.els.map((x) => (x.id === sel ? { ...x, ...p } : x)) });
+  const pet = e?.kind === "emblem" && (e.art === "cat" || e.art === "dog");
   const setRow = (n: number, p: Partial<LuxeRow>) => edit({ rows: e.rows.map((r, q) => (q === n ? { ...r, ...p } : r)) });
   const cover = k === "cover" || k === "cover_en";
   const shown = (c: string, auto: string) => (c === "primary" || c === "accent" ? d[c] : c || auto);
@@ -163,7 +168,11 @@ function PageEditor({ d, k, sel, onSel, set }: { d: LuxeDesign; k: LuxePageKey; 
             <RangeField label={`حجم الخط (${e.fs.toFixed(1)})`} min={1.5} max={20} step={0.1} value={e.fs} onChange={(fs) => edit({ fs })} testid="luxe-el-fs" />
             <label className="flex items-center gap-2"><Checkbox checked={e.bold} onCheckedChange={(c: boolean) => edit({ bold: c })} data-testid="luxe-el-bold" />خط عريض</label>
           </>}
-          {e.kind === "emblem" && <Label className="grid gap-1 text-xs">الشعار<select className="field" value={e.art} onChange={(ev) => edit({ art: ev.target.value as LuxeEl["art"] })} data-testid="luxe-el-art"><option value="">تلقائي</option><option value="falcon">صقر</option><option value="paw">أثر قدم</option><option value="logo">شعار العيادة المرفوع</option></select></Label>}
+          {e.kind === "emblem" && <Label className="grid gap-1 text-xs">الرسم<select className="field" value={e.art} onChange={(ev) => edit({ art: ev.target.value as LuxeEl["art"] })} data-testid="luxe-el-art"><option value="">تلقائي</option><option value="cat">قطة تشكيلية</option><option value="dog">كلب تشكيلي</option><option value="falcon">صقر</option><option value="paw">أثر قدم</option><option value="logo">شعار العيادة المرفوع</option></select></Label>}
+          {pet && <div className="grid gap-1 text-xs">ألوان الرسم
+            <div className="flex gap-1">{PET_PALETTE.map((c, n) => <Input key={n} type="color" className="h-9 flex-1 p-1" value={e.palette[n] || c} aria-label={`لون الرسم ${n + 1}`} data-testid={`luxe-pet-color-${n}`} onChange={(ev) => edit({ palette: PET_PALETTE.map((x, q) => (q === n ? ev.target.value : e.palette[q] || x)) })} />)}</div>
+            {e.palette.length > 0 && <Button variant="ghost" size="sm" onClick={() => edit({ palette: [] })}><RotateCcw className="size-4" />الألوان الأصلية</Button>}
+          </div>}
           {e.kind === "image" && <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed p-2 hover:bg-muted"><Upload className="size-4" />{e.image ? "تغيير الصورة" : "رفع صورة"}<input type="file" accept="image/*" className="hidden" onChange={(ev) => upload(ev.target.files?.[0])} data-testid="luxe-el-image" /></label>}
           {e.kind === "list" && <>
             <div className="flex gap-1">{[1, 2].map((n) => <button key={n} type="button" onClick={() => edit({ cols: n })} className={cn(choice(e.cols === n), "flex-1 text-center text-xs")} data-testid={`luxe-list-cols-${n}`}>{n === 1 ? "عمود واحد" : "عمودان"}</button>)}</div>
@@ -180,7 +189,7 @@ function PageEditor({ d, k, sel, onSel, set }: { d: LuxeDesign; k: LuxePageKey; 
             ))}
             {e.rows.length < 16 && <Button variant="outline" size="sm" onClick={() => edit({ rows: [...e.rows, { label: "خانة جديدة", label_en: "", value: "", show: true }] })} data-testid="luxe-row-add"><Plus className="size-4" />خانة جديدة</Button>}
           </>}
-          {!["image", "photo", "qr"].includes(e.kind) && <ColorField label="اللون" value={shown(e.color, "")} auto={cover || !["text", "list"].includes(e.kind) ? d.accent : d.ink} onChange={(color) => edit({ color })} testid="luxe-el-color" />}
+          {!pet && !["image", "photo", "qr"].includes(e.kind) && <ColorField label="اللون" value={shown(e.color, "")} auto={cover || !["text", "list"].includes(e.kind) ? d.accent : d.ink} onChange={(color) => edit({ color })} testid="luxe-el-color" />}
           <ColorField label="الخلفية" value={shown(e.bg, "")} auto="#ffffff" onChange={(bg) => edit({ bg })} testid="luxe-el-bg" />
           <div className="grid grid-cols-4 gap-1.5">{([["x", "من اليسار"], ["y", "من الأعلى"], ["w", "العرض"], ["h", "الارتفاع"]] as const).map(([p, l]) => (
             <Num key={p} label={l} value={e[p]} step={0.5} min={p === "w" ? 2 : p === "h" ? 0.5 : 0} max={p === "x" ? 100 - e.w : p === "y" ? 100 - e.h : p === "w" ? 100 - e.x : 100 - e.y} onChange={(v) => edit({ [p]: v })} testid={`luxe-el-${p}`} />

@@ -114,7 +114,8 @@ export interface LuxeEl {
   align: "start" | "center" | "end";
   bold: boolean;
   font: "" | "ruqaa" | "amiri" | "reem" | "cormorant";
-  art: "" | "falcon" | "paw" | "logo";
+  palette: string[];
+  art: "" | "cat" | "dog" | "falcon" | "paw" | "logo";
   image: string;
   cols: number;
   rows: LuxeRow[];
@@ -142,6 +143,7 @@ export interface LuxeDesign {
   english: boolean;
   plumage: boolean;
   foot: boolean;
+  hide: ("clinic" | "animal")[];
   clinic: Partial<Record<LuxeClinicKey, string>>;
   pages: Partial<Record<LuxePageKey, LuxePage>>;
   tables: LuxeTable[];
