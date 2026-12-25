@@ -38,7 +38,7 @@ function createWindow() {
     minHeight: 500,
     title: "إدارة العيادة البيطرية الذكي",
     icon: path.join(__dirname, "build", "icon.png"),
-    backgroundColor: "#F8FAFC",
+    backgroundColor: "#F3F5FA",
     autoHideMenuBar: true,
     webPreferences: { partition: "persist:vetcare", contextIsolation: true, sandbox: true },
   });
