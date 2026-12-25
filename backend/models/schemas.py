@@ -1,6 +1,6 @@
 from typing import Annotated, Any, Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class Member(BaseModel):
@@ -118,6 +118,8 @@ class LuxeEl(BaseModel):
     radius: float = Field(default=0, ge=0, le=50)
     bw: float = Field(default=0, ge=0, le=5)
     bc: PageColor = ""
+    opacity: float = Field(default=1, ge=0.05, le=1)
+    rot: Literal[0, 90, 180, 270] = 0
     cols: int = Field(default=1, ge=1, le=2)
     rows: list[LuxeRow] = Field(default=[], max_length=16)
 
@@ -146,6 +148,8 @@ class LuxeTable(BaseModel):
     rows: int = Field(default=4, ge=1, le=14)
     margin: list[Annotated[float, Field(ge=0, le=40)]] = Field(default=[], max_length=4)  # mm: top, right, bottom, left of the table as read; empty = automatic
     cols: list[LuxeCol] = Field(default=[], max_length=10)
+    art: Optional[LuxeEl] = None  # the clinic's own design or picture behind the table, placed in % of the page as the table is read
+    bare: bool = False  # print only that design, without the table
 
 
 class LuxeDesign(BaseModel):
@@ -171,6 +175,14 @@ class LuxeDesign(BaseModel):
     clinic: dict[Literal["name", "name_en", "address", "address_en", "phone", "whatsapp", "facebook", "instagram"], Annotated[str, Field(max_length=160)]] = {}
     pages: dict[Literal["cover", "clinic", "animal", "cover_en"], LuxePage] = {}  # missing = the app's default page
     tables: list[LuxeTable] = Field(default=[], max_length=8)  # empty = the app's default tables
+
+    @model_validator(mode="after")
+    def _pictures_fit(self):
+        # the design travels with /me and is cached on the device, so all its pictures share one limit
+        els = [e for p in self.pages.values() for e in p.els] + [t.art for t in self.tables if t.art]
+        if len(self.logo) + sum(len(e.image) for e in els) > 3_200_000:
+            raise ValueError("صور الدفتر أكبر من الحد المسموح")
+        return self
 
 
 class VaccineCardDesign(BaseModel):

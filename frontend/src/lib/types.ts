@@ -101,13 +101,13 @@ export interface LuxeEl {
   art: "" | "cat" | "dog" | "falcon" | "paw" | "logo";
   image: string;
   /** Pictures only: how they fill their box, the part that shows, and their edges. */
-  fit?: "" | "contain" | "cover" | "fill"; zoom?: number; px?: number; py?: number; pad?: number; radius?: number; bw?: number; bc?: string;
+  fit?: "" | "contain" | "cover" | "fill"; zoom?: number; px?: number; py?: number; pad?: number; radius?: number; bw?: number; bc?: string; opacity?: number; rot?: 0 | 90 | 180 | 270;
   cols: number;
   rows: LuxeRow[];
 }
 export interface LuxePage { bg: string; els: LuxeEl[] }
 export interface LuxeCol { key: string; label: string; label_en: string; w: number }
-export interface LuxeTable { id: string; title: string; title_en: string; source: "vaccines" | "visits" | "blank"; fill: boolean; ltr: boolean; heading?: boolean; pages: number; rows: number; margin?: number[]; cols: LuxeCol[] }
+export interface LuxeTable { id: string; title: string; title_en: string; source: "vaccines" | "visits" | "blank"; fill: boolean; ltr: boolean; heading?: boolean; pages: number; rows: number; margin?: number[]; cols: LuxeCol[]; /** the clinic's own design behind the table; `bare` prints it without the table */ art?: LuxeEl | null; bare?: boolean }
 export type LuxePageKey = "cover" | "clinic" | "animal" | "cover_en";
 export type LuxeClinicKey = "name" | "name_en" | "address" | "address_en" | "phone" | "whatsapp" | "facebook" | "instagram";
 /** Bilingual vaccine booklet; a missing page or an empty table list means the app's default. */
