@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { FamilyCard } from "@/components/FamilyCard";
 import { designOf } from "@/components/VaccineCard";
 import { apiGet } from "@/lib/api";
+import { publicUrl } from "@/lib/share";
 import type { PublicFamily } from "@/lib/types";
 
 export default function PublicFamilyPage({ token }: { token: string }) {
@@ -17,7 +18,8 @@ export default function PublicFamilyPage({ token }: { token: string }) {
   );
   const data = {
     clinic: p.clinic, design: designOf(p.clinic.vaccine_card), ownerName: p.owner_name, ownerPhone: p.owner_phone, ownerAddress: p.owner_address,
-    animals: p.animals.map((x) => ({ ...x.animal, vaccines: x.vaccines })), qrUrl: () => window.location.href,
+    animals: p.animals.map((x) => ({ ...x.animal, vaccines: x.vaccines })), // this page shows the owner's phone and address, so its own link never goes into a printed QR
+    qrUrl: (a: { id: string }) => { const t = p.animals.find((x) => x.animal.id === a.id)?.token; return t ? publicUrl(t) : ""; },
   };
   return (
     <div className="min-h-dvh bg-muted/60 p-3 sm:p-6 print:bg-white print:p-0" data-testid="public-family-page">

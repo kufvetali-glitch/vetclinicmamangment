@@ -54,7 +54,7 @@ Google Calendar sync: `backend/lib/gcal.py` via the user's Emergent connector (`
 (`app_settings.gcal_clinic`); other clinics get 403. Upcoming vaccine next_due (latest dose per vaccine) + visit follow_up →
 all-day events on `primary`, deterministic event id `vetpro{v|f}{record id}` (POST, 409 → PUT) so re-sync never duplicates.
 Re-synced daily inside `/api/cron/reminders`. Endpoints: GET `/api/calendar/status`, POST `/api/calendar/sync`.
-`/print/card/:animalId` prints an 85.6×54 mm card with a QR to `<origin>/animals/<id>` (staff-only file). Signed-out scans store the path
+`/print/card/:animalId` prints an 85.6×54 mm card with a QR to the animal's public page `/p/:token` (older printed cards point to `/animals/<id>`, staff only). Signed-out scans store the path
 in sessionStorage `vet.next` and land on the animal after sign-in.
 
 ## Android
@@ -108,3 +108,11 @@ APK not buildable in this pod (aarch64; Android aapt2 is x86_64-only).
   clinics per plan (active/total/value = active × price, plus "بدون باقة"), new registrations this month, clinics whose `expires_at` falls in the
   current month (still running, with days left, renewal-pending flag) + expected renewal value, and count already expired this month.
   Admin tab "الملخص والإيرادات" (default tab); "تجديد" on an expiring row opens that clinic's manage dialog.
+
+## Vaccine booklet and public QR
+- Booklet `components/VaccineBooklet.tsx`: fixed cover (VaccineCardView with layout `book` / `bookcard`) + 7 ruled pages (date, vaccine label, next dose,
+  vet signature). `/print/booklet/:animalId?size=a4|a5|fold5|fold6|card|cards`. Folded formats are imposed for a right-hand (Arabic) spine, duplex on the short edge.
+- Design in `clinic.vaccine_card.booklet` (titles, rows per page, line style, fill recorded vaccines or blank, column names/widths/order); edited in Settings → `card`.
+- Every printed QR opens `/p/:token`, no login. Tokens: POST `/api/animals/shares {ids}` (`lib/share.ts`, cached on the device for offline printing).
+  Without a token the QR is left out, a warning shows and auto-print is held.
+- GET `/api/public/animal/{token}` never returns the owner's phone or address (strangers can scan it), only the name.

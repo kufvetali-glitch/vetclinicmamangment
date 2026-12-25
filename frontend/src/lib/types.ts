@@ -38,6 +38,23 @@ export interface CardBlock {
   show: boolean;
 }
 
+export type BookletFieldKey = "date" | "label" | "next" | "sign";
+export interface BookletField {
+  key: BookletFieldKey;
+  label: string;
+  w: number;
+  show: boolean;
+}
+export interface BookletDesign {
+  cover_title: string;
+  page_title: string;
+  rows: number;
+  card_rows: number;
+  line: "solid" | "dashed" | "dotted";
+  fill: boolean;
+  fields: BookletField[];
+}
+
 export interface VaccineCardDesign {
   template: "classic" | "modern" | "minimal";
   primary: string;
@@ -47,6 +64,7 @@ export interface VaccineCardDesign {
   show_logo: boolean;
   hidden_fields: string[];
   layouts: Record<string, Record<string, CardBlock>>;
+  booklet?: BookletDesign | null;
 }
 
 export type Section = "home" | "animals" | "visits" | "vax" | "bills" | "more" | "admin";
@@ -109,6 +127,11 @@ export interface ShareOut {
   created_at: string;
 }
 
+/** animal id → public page token; animals not on the server yet are absent */
+export interface SharesOut {
+  tokens: Record<string, string>;
+}
+
 export interface PublicVaccine {
   vaccine_name: string;
   manufacturer: string;
@@ -144,6 +167,7 @@ export interface PublicClinic {
 
 export interface PublicFamilyAnimal {
   animal: PublicAnimalInfo;
+  token: string;
   vaccines: PublicVaccine[];
 }
 
@@ -159,7 +183,6 @@ export interface PublicAnimal {
   clinic: PublicClinic;
   animal: PublicAnimalInfo;
   owner_name: string;
-  owner_phone: string;
   vaccines: PublicVaccine[];
   follow_ups: string[];
 }

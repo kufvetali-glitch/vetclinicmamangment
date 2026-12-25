@@ -7,13 +7,17 @@ import { SEX, SPECIES, ageText, fmtDate, today } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { CardBlock, VaccineCardDesign } from "@/lib/types";
 
-export type CardSize = "a4" | "a3" | "a6" | "card";
+export type CardSize = "a4" | "a5" | "a3" | "a6" | "card";
 export const CARD_SIZES: Record<CardSize, { label: string; hint: string; w: number; h: number }> = {
   a4: { label: "صفحة A4", hint: "شهادة تطعيم كاملة", w: 210, h: 297 },
+  a5: { label: "صفحة A5", hint: "نصف ورقة A4", w: 148, h: 210 },
   a3: { label: "لوحة A3", hint: "حجم كبير للتعليق", w: 297, h: 420 },
   a6: { label: "دفتر A6 مطوي", hint: "يُطبع على ورقة A5 أفقية ويُطوى من المنتصف", w: 210, h: 148 },
   card: { label: "بطاقة بنكية", hint: "85.6 × 54 مم", w: 85.6, h: 54 },
 };
+/** Pages a layout is designed for: the card sizes + the booklet covers (one for A4/A5/folded, one for the bank-card size). */
+export type LayoutKey = CardSize | "book" | "bookcard";
+const PAGE_DIM: Record<LayoutKey, { w: number; h: number }> = { ...CARD_SIZES, book: { w: 210, h: 297 }, bookcard: { w: 85.6, h: 54 } };
 export type BlockKey = "header" | "title" | "photo" | "animal" | "qr" | "owner" | "vaccines" | "next" | "footer";
 export const BLOCKS: Record<BlockKey, string> = {
   header: "رأس العيادة", title: "العنوان", photo: "صورة الحيوان", animal: "بيانات الحيوان", qr: "رمز QR",
@@ -28,8 +32,9 @@ const PORTRAIT: Record<BlockKey, CardBlock> = {
   header: b(0, 0, 100, 11, 2.4), title: b(5, 12.5, 90, 5, 3.4), photo: b(5, 19, 18, 13), animal: b(26, 19, 48, 13, 1.7), qr: b(77, 19, 18, 13),
   owner: b(5, 33.5, 90, 5, 1.7), vaccines: b(5, 40, 90, 42, 1.55), next: b(5, 83.5, 90, 6, 1.8), footer: b(0, 91, 100, 9, 1.5),
 };
-export const DEFAULT_LAYOUTS: Record<CardSize, Record<BlockKey, CardBlock>> = {
+export const DEFAULT_LAYOUTS: Record<LayoutKey, Record<BlockKey, CardBlock>> = {
   a4: PORTRAIT,
+  a5: PORTRAIT,
   a3: PORTRAIT,
   a6: {
     header: b(52, 3, 46, 15, 2.1), title: b(52, 20, 46, 8, 2.8), photo: b(53, 31, 15, 22), animal: b(70, 31, 28, 30, 1.45), qr: b(54, 58, 13, 19),
@@ -39,13 +44,21 @@ export const DEFAULT_LAYOUTS: Record<CardSize, Record<BlockKey, CardBlock>> = {
     header: b(0, 0, 100, 19, 3.8), title: b(36, 21, 60, 9, 3.6, false), photo: b(76, 21, 20, 30, 2, false), animal: b(36, 21, 61, 27, 3.2), qr: b(3, 22, 28, 44),
     owner: b(36, 49, 61, 9, 3), next: b(36, 58, 61, 9, 3), vaccines: b(3, 68, 94, 21, 2.6), footer: b(0, 90, 100, 10, 2.5),
   },
+  book: {
+    header: b(0, 0, 100, 13, 3.4), title: b(8, 15.5, 84, 8, 6.5), photo: b(28, 25, 44, 27), animal: b(8, 54.5, 84, 18, 3), qr: b(37, 78, 26, 14),
+    owner: b(8, 73, 84, 4.5, 2.9), vaccines: b(5, 40, 90, 30, 1.55, false), next: b(8, 73, 84, 5, 2.4, false), footer: b(5, 92.5, 90, 5.5, 2.3),
+  },
+  bookcard: {
+    header: b(0, 0, 100, 18, 3.8), title: b(32, 20, 65, 11, 5), photo: b(3, 21, 27, 36), animal: b(32, 32, 65, 40, 2.6), qr: b(3, 59, 27, 38),
+    owner: b(32, 74, 65, 9, 3), vaccines: b(3, 60, 94, 30, 2.4, false), next: b(32, 74, 65, 9, 3, false), footer: b(32, 86, 65, 10, 2.6),
+  },
 };
 export const DEFAULT_DESIGN: VaccineCardDesign = { template: "classic", primary: "#0f766e", accent: "#f59e0b", title: "شهادة تطعيم", footer: "يرجى إحضار هذا الكارت في كل زيارة", show_logo: true, hidden_fields: [], layouts: {} };
 
 export function designOf(d?: VaccineCardDesign | null): VaccineCardDesign {
   return { ...DEFAULT_DESIGN, ...(d ?? {}) };
 }
-export function layoutFor(d: VaccineCardDesign, size: CardSize): Record<BlockKey, CardBlock> {
+export function layoutFor(d: VaccineCardDesign, size: LayoutKey): Record<BlockKey, CardBlock> {
   return { ...DEFAULT_LAYOUTS[size], ...((d.layouts?.[size] ?? {}) as Partial<Record<BlockKey, CardBlock>>) };
 }
 
@@ -61,7 +74,7 @@ export interface CardData {
 
 export function useQr(url: string) {
   const [qr, setQr] = useState("");
-  useEffect(() => { if (url) QRCode.toDataURL(url, { margin: 1, width: 360, errorCorrectionLevel: "M" }).then(setQr); }, [url]);
+  useEffect(() => { if (!url) setQr(""); else QRCode.toDataURL(url, { margin: 1, width: 360, errorCorrectionLevel: "M" }).then(setQr); }, [url]);
   return qr;
 }
 
@@ -75,9 +88,10 @@ function animalValue(a: CardData["animal"], k: string): string {
 
 interface Editor { selected: BlockKey | null; onSelect: (k: BlockKey | null) => void; onChange: (k: BlockKey, blk: CardBlock) => void }
 
-export function VaccineCardView({ design, size, data, style, editor, testid = "vaccine-card" }: { design: VaccineCardDesign; size: CardSize; data: CardData; style?: CSSProperties; editor?: Editor; testid?: string }) {
+export function VaccineCardView({ design, size, data, style, editor, testid = "vaccine-card" }: { design: VaccineCardDesign; size: LayoutKey; data: CardData; style?: CSSProperties; editor?: Editor; testid?: string }) {
   const L = layoutFor(design, size);
-  const S = CARD_SIZES[size];
+  const S = PAGE_DIM[size];
+  const cover = size === "book" || size === "bookcard"; // signatures live on the booklet's inner pages
   const qr = useQr(data.qrUrl);
   const root = useRef<HTMLDivElement>(null);
   const hide = new Set(design.hidden_fields);
@@ -150,8 +164,8 @@ export function VaccineCardView({ design, size, data, style, editor, testid = "v
     ),
     footer: (
       <div className="flex h-full items-center justify-between gap-[4%] px-[4%]" style={{ borderTop: `0.2cqw solid ${T === "modern" ? A : P}` }}>
-        <p className="min-w-0 flex-1 truncate opacity-80">{design.footer}</p>
-        <p className="shrink-0">توقيع الطبيب: ________</p>
+        <p className={cn("min-w-0 flex-1 truncate opacity-80", cover && "text-center")}>{design.footer}</p>
+        {!cover && <p className="shrink-0">توقيع الطبيب: ________</p>}
       </div>
     ),
   };

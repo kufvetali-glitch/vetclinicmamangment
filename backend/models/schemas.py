@@ -30,6 +30,25 @@ class CardBlock(BaseModel):
     show: bool = True
 
 
+class BookletField(BaseModel):
+    """One ruled column of the booklet's vaccine pages; w is relative to the other shown columns."""
+    key: Literal["date", "label", "next", "sign"]
+    label: str = Field(max_length=40)
+    w: float = Field(ge=5, le=80)
+    show: bool = True
+
+
+class BookletDesign(BaseModel):
+    """Printable vaccine booklet: a fixed cover (layouts "book"/"bookcard") + 7 ruled vaccine pages."""
+    cover_title: str = Field(default="دفتر اللقاح", max_length=60)
+    page_title: str = Field(default="سجل اللقاحات", max_length=60)
+    rows: int = Field(default=4, ge=1, le=8)
+    card_rows: int = Field(default=2, ge=1, le=3)
+    line: Literal["solid", "dashed", "dotted"] = "solid"
+    fill: bool = True  # print the recorded vaccines; off = empty fields for stickers and handwriting
+    fields: list[BookletField] = Field(default=[], max_length=4)  # empty = the app's default columns
+
+
 class VaccineCardDesign(BaseModel):
     template: Literal["classic", "modern", "minimal"] = "classic"
     primary: str = "#0f766e"
@@ -39,6 +58,7 @@ class VaccineCardDesign(BaseModel):
     show_logo: bool = True
     hidden_fields: list[str] = []
     layouts: dict[str, dict[str, CardBlock]] = {}  # size → block key → block (missing = default layout)
+    booklet: Optional[BookletDesign] = None
 
 
 HexColor = Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]
@@ -104,6 +124,14 @@ class ShareOut(BaseModel):
     created_at: str
 
 
+class SharesIn(BaseModel):
+    ids: list[str] = Field(max_length=500)
+
+
+class SharesOut(BaseModel):
+    tokens: dict[str, str]  # animal id → token; animals not on the server yet are absent
+
+
 class PublicVaccine(BaseModel):
     vaccine_name: str = ""
     manufacturer: str = ""
@@ -141,13 +169,13 @@ class PublicAnimal(BaseModel):
     clinic: PublicClinic
     animal: PublicAnimalInfo
     owner_name: str = ""
-    owner_phone: str = ""
     vaccines: list[PublicVaccine] = []
     follow_ups: list[str] = []
 
 
 class PublicFamilyAnimal(BaseModel):
     animal: PublicAnimalInfo
+    token: str = ""  # the animal's own public page, for the QR printed on the family card
     vaccines: list[PublicVaccine] = []
 
 

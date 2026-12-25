@@ -1,22 +1,23 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
-import QRCode from "qrcode";
 import { Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/kit";
 import { CARD_SIZES, PageSize, VaccineCardView, designOf, useQr, type CardSize, type CardVaccine } from "@/components/VaccineCard";
+import { BOOKLET_FORMATS, BookletSheets, isBookletFormat } from "@/components/VaccineBooklet";
 import { ReceiptDoc } from "@/components/Receipt";
 import { FamilyCard, type FamilyAnimal } from "@/components/FamilyCard";
 import { cardData } from "@/lib/card";
 import { useData } from "@/lib/hooks";
+import { useShareUrls } from "@/lib/share";
 import { useSession } from "@/lib/session";
 import { InvoiceDoc } from "@/pages/InvoiceView";
 import { ANIMAL_STATUS, ROUTES_ADMIN, SEX, SPECIES, ageText, fmtDate, fmtDateTime, today } from "@/lib/format";
 import type { Rec } from "@/lib/types";
 
-function InfoQr({ id }: { id: string }) {
-  const qr = useQr(`${window.location.origin}/animals/${id}`);
-  return qr ? <div className="text-center"><img src={qr} alt="QR" className="size-28" /><p className="text-[10px] text-slate-500">الملف الطبي</p></div> : null;
+function InfoQr({ url }: { url: string }) {
+  const qr = useQr(url);
+  return qr ? <div className="text-center"><img src={qr} alt="QR" className="size-28" /><p className="text-[10px] text-slate-500">معلومات الحيوان ولقاحاته</p></div> : null;
 }
 
 function Header({ title }: { title: string }) {
@@ -46,12 +47,10 @@ function AnimalBox({ a, owner }: { a: Rec; owner?: Rec }) {
   );
 }
 
-function QrCard({ a, owner, compact }: { a: Rec; owner?: Rec; compact?: boolean }) {
+function QrCard({ a, owner, url, compact }: { a: Rec; owner?: Rec; url: string; compact?: boolean }) {
   const { me } = useSession();
   const c = me.clinic!;
-  const [qr, setQr] = useState("");
-  const url = `${window.location.origin}/animals/${a.id}`;
-  useEffect(() => { QRCode.toDataURL(url, { margin: 1, width: 360, errorCorrectionLevel: "M" }).then(setQr); }, [url]);
+  const qr = useQr(url);
   return (
     <div className="flex flex-col items-center gap-4">
       <div className="flex h-[54mm] w-[85.6mm] overflow-hidden rounded-[3mm] border-2 border-teal-700 bg-white text-slate-900" style={{ printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }} data-testid="qr-card">
@@ -72,7 +71,7 @@ function QrCard({ a, owner, compact }: { a: Rec; owner?: Rec; compact?: boolean 
         </div>
         <div className="flex w-[30mm] flex-col items-center justify-center bg-teal-700 p-[2mm] text-white">
           {qr && <img src={qr} alt="QR" className="size-[24mm] rounded bg-white p-[1mm]" data-testid="qr-card-image" />}
-          <p className="mt-[1mm] text-center text-[6.5pt] leading-tight">امسح لفتح الملف الطبي</p>
+          <p className="mt-[1mm] text-center text-[6.5pt] leading-tight">امسح لعرض معلومات الحيوان ولقاحاته</p>
         </div>
       </div>
       {!compact && <p className="text-xs text-slate-500 no-print" dir="ltr" data-testid="qr-card-url">{url}</p>}
@@ -87,15 +86,32 @@ export default function PrintPage() {
   const { me } = useSession();
   const d = useData();
   const ready = d.animals.length > 0 || d.invoices.length > 0;
-  useEffect(() => { if (ready) { const t = setTimeout(() => window.print(), 900); return () => clearTimeout(t); } }, [ready]);
+  // animals whose public QR this page prints
+  const ids = useMemo<string[]>(() => {
+    if (kind === "vaxcard" || kind === "booklet" || kind === "info" || kind === "card") return id ? [id] : [];
+    if (kind === "cards") return JSON.parse(sessionStorage.getItem("vet.cards") || "[]");
+    if (kind === "family") return d.animals.filter((a) => a.owner_id === id && a.status !== "archived").map((a) => a.id);
+    return [];
+  }, [kind, id, d.animals]);
+  const share = useShareUrls(ids);
+  const auto = ready && share.ready && !share.problem;
+  useEffect(() => { if (auto) { const t = setTimeout(() => window.print(), 900); return () => clearTimeout(t); } }, [auto]);
   let body: React.ReactNode = <Empty text="جارٍ التحميل…" />;
+  let how = "";
   let bare = false; // exact-size pages (vaccine card, receipts) print edge to edge
   if (kind === "vaxcard") {
     const a = d.animals.find((x) => x.id === id);
     const cs: CardSize = size in CARD_SIZES ? (size as CardSize) : "a4";
     const S = CARD_SIZES[cs];
     bare = true;
-    if (a) body = <><PageSize w={S.w} h={S.h} /><VaccineCardView design={designOf(me.clinic?.vaccine_card)} size={cs} data={cardData(a, d.owners, d.vaccinations, me.clinic)} style={{ width: `${S.w}mm`, height: `${S.h - 0.5}mm` }} /></>;
+    if (a) body = <><PageSize w={S.w} h={S.h} /><VaccineCardView design={designOf(me.clinic?.vaccine_card)} size={cs} data={cardData(a, d.owners, d.vaccinations, me.clinic, share.url(a.id))} style={{ width: `${S.w}mm`, height: `${S.h - 0.5}mm` }} /></>;
+  }
+  if (kind === "booklet") {
+    const a = d.animals.find((x) => x.id === id);
+    const f = isBookletFormat(size) ? size : "a4";
+    bare = true;
+    how = BOOKLET_FORMATS[f].how;
+    if (a) body = <><PageSize w={BOOKLET_FORMATS[f].w} h={BOOKLET_FORMATS[f].h} /><BookletSheets print format={f} design={designOf(me.clinic?.vaccine_card)} data={cardData(a, d.owners, d.vaccinations, me.clinic, share.url(a.id))} /></>;
   }
   if (kind === "family") {
     const o = d.owners.find((x) => x.id === id);
@@ -104,7 +120,7 @@ export default function PrintPage() {
       clinic: { name: me.clinic?.name ?? "", logo: me.clinic?.logo, phone: me.clinic?.phone, address: [me.clinic?.governorate, me.clinic?.district, me.clinic?.address].filter(Boolean).join(" — ") },
       design: designOf(me.clinic?.vaccine_card), ownerName: o.full_name, ownerPhone: o.phone ?? "", ownerAddress: o.address ?? "",
       animals: d.animals.filter((a) => a.owner_id === o.id && a.status !== "archived").map((a) => ({ ...(a as unknown as FamilyAnimal), vaccines: d.vaccinations.filter((v) => v.animal_id === a.id) as unknown as CardVaccine[] })),
-      qrUrl: (a) => `${window.location.origin}/animals/${a.id}`,
+      qrUrl: (a) => share.url(a.id),
     }} />;
   }
   if (kind === "info") {
@@ -121,7 +137,7 @@ export default function PrintPage() {
             {a.photo && <img src={a.photo} alt="" className="size-32 rounded-xl object-cover" />}
             <div className="flex-1"><p className="mb-2 text-2xl font-bold">{a.name}</p><AnimalBox a={a} owner={owner} />
               <p className="text-sm">الحالة: {ANIMAL_STATUS[a.status] ?? "نشط"} · الوزن: {a.weight ?? "—"} كغ · اللون: {a.color || "—"} · تاريخ الميلاد: {fmtDate(a.birth_date) || "—"}</p></div>
-            <InfoQr id={a.id} />
+            <InfoQr url={share.url(a.id)} />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div><p className="mb-1 font-semibold">اللقاحات</p>
@@ -140,11 +156,11 @@ export default function PrintPage() {
     const list = ids.map((x) => d.animals.find((a) => a.id === x)).filter(Boolean) as Rec[];
     if (list.length) body = (
       <div className="grid grid-cols-2 justify-items-center gap-x-[6mm] gap-y-[4mm]" data-testid="qr-cards-sheet">
-        {list.map((a) => <div key={a.id} className="break-inside-avoid"><QrCard a={a} owner={d.owners.find((o) => o.id === a.owner_id)} compact /></div>)}
+        {list.map((a) => <div key={a.id} className="break-inside-avoid"><QrCard a={a} owner={d.owners.find((o) => o.id === a.owner_id)} url={share.url(a.id)} compact /></div>)}
       </div>
     );
   }
-  if (kind === "card") { const a = d.animals.find((x) => x.id === id); if (a) body = <QrCard a={a} owner={d.owners.find((o) => o.id === a.owner_id)} />; }
+  if (kind === "card") { const a = d.animals.find((x) => x.id === id); if (a) body = <QrCard a={a} owner={d.owners.find((o) => o.id === a.owner_id)} url={share.url(a.id)} />; }
   if (kind === "invoice") {
     const inv = d.invoices.find((i) => i.id === id);
     if (inv && (size === "80" || size === "58")) { bare = true; body = <ReceiptDoc inv={inv} d={d} paper={size === "80" ? 80 : 58} />; }
@@ -182,15 +198,19 @@ export default function PrintPage() {
       );
     }
   }
+  const problem = share.problem && <p className="no-print mx-auto mb-3 max-w-xl rounded-lg border border-rose-300 bg-rose-50 p-3 text-center text-sm text-rose-800" data-testid="print-qr-problem">{share.problem}</p>;
   if (bare) return (
     <div className="min-h-dvh bg-slate-100 p-6 print:bg-white print:p-0" data-testid="print-page">
       <div className="mb-4 flex justify-center no-print"><Button onClick={() => window.print()} data-testid="print-now-button"><Printer className="size-4" />طباعة / حفظ PDF</Button></div>
+      {how && <p className="no-print mx-auto mb-4 max-w-xl text-center text-sm text-slate-600" data-testid="print-how">{how}</p>}
+      {problem}
       <div className="mx-auto w-fit bg-white shadow-lg print:shadow-none">{body}</div>
     </div>
   );
   return (
     <div className="mx-auto max-w-4xl bg-white p-6 text-slate-900" data-testid="print-page">
       <div className="mb-4 flex justify-end no-print"><Button onClick={() => window.print()} data-testid="print-now-button"><Printer className="size-4" />طباعة / حفظ PDF</Button></div>
+      {problem}
       {body}
     </div>
   );

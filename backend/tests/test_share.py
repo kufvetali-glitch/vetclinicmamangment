@@ -1,0 +1,98 @@
+"""Public QR page: anyone may open it, so it must not carry the owner's contact details, and staff may only
+create links for their own clinic. In-process on an in-memory Mongo, like test_clinic_look.py."""
+
+import asyncio
+import os
+
+import httpx
+import pytest
+
+mongomock_motor = pytest.importorskip("mongomock_motor")
+os.environ.setdefault("MONGO_URL", "mongodb://localhost:27017")
+os.environ.setdefault("DB_NAME", "test")
+
+from fastapi import FastAPI, Header  # noqa: E402
+
+from lib import auth, platform  # noqa: E402
+from routers import clinic, share  # noqa: E402
+
+
+@pytest.fixture
+def call(monkeypatch):
+    db = mongomock_motor.AsyncMongoMockClient()["test"]
+    for mod in (auth, platform, clinic, share):
+        monkeypatch.setattr(mod, "db", db)
+
+    async def seed():
+        await db.clinics.insert_many([{"id": c, "name": c, "status": "active", "phone": "0780"} for c in ("c1", "c2")])
+        await db.members.insert_one({"id": "vet", "user_id": "u-vet", "clinic_id": "c1", "email": "vet@example.com", "role": "owner",
+                                     "permissions": auth.ROLE_DEFAULTS["owner"], "status": "active", "created_at": "1"})
+        await db.owners.insert_one({"id": "o1", "clinic_id": "c1", "full_name": "أحمد", "phone": "07701234567", "address": "شارع 14"})
+        await db.animals.insert_many([{"id": "a1", "clinic_id": "c1", "owner_id": "o1", "name": "بوبي", "weight": 28, "photo": "data:image/png;base64,AA", "notes": "سري"},
+                                      {"id": "a2", "clinic_id": "c1", "owner_id": "o1", "name": "لولو"}, {"id": "x1", "clinic_id": "c2", "name": "غريب"}])
+        await db.vaccinations.insert_one({"id": "v1", "clinic_id": "c1", "animal_id": "a1", "vaccine_name": "داء الكلب", "given_date": "2026-01-01", "next_due": "2027-01-01"})
+    asyncio.run(seed())
+
+    app = FastAPI()
+    app.include_router(clinic.router, prefix="/api")
+    app.include_router(share.router, prefix="/api")
+
+    async def fake_user(x_user: str = Header()):
+        return {"user_id": f"u-{x_user}"}
+    app.dependency_overrides[auth.require_user] = fake_user
+
+    def request(user, method, path, body=None):
+        async def go():
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t/api") as c:
+                return await c.request(method, path, json=body, headers={"x-user": user} if user else {})
+        return asyncio.run(go())
+    return request
+
+
+def _tokens(call, *ids):
+    return call("vet", "POST", "/animals/shares", {"ids": list(ids)}).json()["tokens"]
+
+
+def test_tokens_are_reused_and_limited_to_the_clinic(call):
+    first = _tokens(call, "a1", "a2", "x1", "nope")
+    assert set(first) == {"a1", "a2"} and first["a1"] != first["a2"]
+    assert _tokens(call, "a1", "a1") == {"a1": first["a1"]}
+    assert call("vet", "POST", "/animals/a1/share").json()["token"] == first["a1"]
+
+
+def test_public_page_shows_animal_without_owner_contact(call):
+    r = call(None, "GET", f"/public/animal/{_tokens(call, 'a1')['a1']}")
+    assert r.status_code == 200
+    body = r.json()
+    assert (body["animal"]["name"], body["animal"]["photo"]) == ("بوبي", "data:image/png;base64,AA")
+    assert body["vaccines"][0]["next_due"] == "2027-01-01"
+    for private in ("07701234567", "شارع 14", "سري"):
+        assert private not in r.text
+
+
+def test_guessed_or_revoked_link_is_refused(call):
+    token = _tokens(call, "a1")["a1"]
+    assert call(None, "GET", "/public/animal/a1").status_code == 404
+    call("vet", "DELETE", "/animals/a1/share")
+    assert call(None, "GET", f"/public/animal/{token}").status_code == 404
+    assert _tokens(call, "a1")["a1"] != token
+
+
+def test_family_page_gives_each_animal_its_own_link(call):
+    fam = call("vet", "POST", "/owners/o1/share").json()["token"]
+    got = {x["animal"]["id"]: x["token"] for x in call(None, "GET", f"/public/family/{fam}").json()["animals"]}
+    assert got == _tokens(call, "a1", "a2")
+
+
+BOOKLET = {"cover_title": "دفتر", "page_title": "لقاحات", "rows": 5, "card_rows": 1, "line": "dashed", "fill": False,
+           "fields": [{"key": "label", "label": "الليبل", "w": 40, "show": True}]}
+
+
+def test_booklet_design_is_saved(call):
+    assert call("vet", "PUT", "/clinic/vaccine-card", {"booklet": BOOKLET}).status_code == 200
+    assert call("vet", "GET", "/me").json()["clinic"]["vaccine_card"]["booklet"] == BOOKLET
+
+
+@pytest.mark.parametrize("bad", [{"rows": 0}, {"rows": 99}, {"line": "x"}, {"fields": [{"key": "phone", "label": "", "w": 10}]}])
+def test_bad_booklet_is_refused(call, bad):
+    assert call("vet", "PUT", "/clinic/vaccine-card", {"booklet": {**BOOKLET, **bad}}).status_code == 422

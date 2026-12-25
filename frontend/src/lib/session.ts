@@ -35,6 +35,7 @@ export function cachedMe(): MeOut | null {
 }
 export function clearSession() {
   localStorage.removeItem(KEY);
+  localStorage.removeItem("vet.shares");
   setTokenGetter(null);
   queryClient.clear();
 }
