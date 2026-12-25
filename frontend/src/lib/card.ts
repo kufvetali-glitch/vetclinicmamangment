@@ -2,7 +2,7 @@ import type { CardData } from "@/components/VaccineCard";
 import type { Clinic, Rec } from "./types";
 
 /** Vaccine-card data for one animal, read from the local (offline) database. */
-export function cardData(a: Rec, owners: Rec[], vaccinations: Rec[], clinic: Clinic | null | undefined, qrUrl?: string): CardData {
+export function cardData(a: Rec, owners: Rec[], vaccinations: Rec[], clinic: Clinic | null | undefined, qrUrl: string): CardData {
   const o = owners.find((x) => x.id === a.owner_id);
   return {
     clinic: { name: clinic?.name ?? "", logo: clinic?.logo, phone: clinic?.phone, address: [clinic?.governorate, clinic?.district, clinic?.address].filter(Boolean).join(" — ") },
@@ -10,7 +10,7 @@ export function cardData(a: Rec, owners: Rec[], vaccinations: Rec[], clinic: Cli
     ownerName: o?.full_name ?? "",
     ownerPhone: o?.phone ?? "",
     vaccines: vaccinations.filter((v) => v.animal_id === a.id).map((v) => ({ vaccine_name: v.vaccine_name, given_date: v.given_date, next_due: v.next_due, batch: v.batch, manufacturer: v.manufacturer, vet_name: v.vet_name })),
-    qrUrl: qrUrl ?? `${window.location.origin}/animals/${a.id}`,
+    qrUrl,
   };
 }
 
@@ -22,5 +22,5 @@ export function sampleCard(clinic: Clinic | null | undefined): CardData {
     { animal_id: "sample", vaccine_name: "داء الكلب", given_date: d(-200), next_due: d(165), batch: "RB-2291", manufacturer: "Nobivac", vet_name: "د. علي" },
     { animal_id: "sample", vaccine_name: "الثلاثي DHPP", given_date: d(-20), next_due: d(10), batch: "DH-118", manufacturer: "Vanguard", vet_name: "د. علي" },
   ] as unknown as Rec[];
-  return { ...cardData(a, [], v, clinic, `${window.location.origin}/animals/sample`), ownerName: "أحمد كريم", ownerPhone: "07701234567" };
+  return { ...cardData(a, [], v, clinic, `${window.location.origin}/p/sample`), ownerName: "أحمد كريم", ownerPhone: "07701234567" };
 }

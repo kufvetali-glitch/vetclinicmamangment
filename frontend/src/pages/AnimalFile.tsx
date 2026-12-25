@@ -138,7 +138,7 @@ export default function AnimalFile() {
             <ShareWhatsAppButton animal={animal} owner={owner} />
             <Button variant="outline" size="icon" onClick={() => window.open(`/print/info/${animal.id}`, "_blank")} aria-label="طباعة معلومات الحيوان" title="طباعة معلومات الحيوان" data-testid="animal-print-info"><FileText className="size-4" /></Button>
             <Button variant="outline" size="icon" onClick={() => window.open(`/print/animal/${animal.id}`, "_blank")} aria-label="طباعة الملف" data-testid="animal-print-file"><Printer className="size-4" /></Button>
-            <Button variant="outline" size="icon" onClick={() => window.open(`/print/card/${animal.id}`, "_blank")} aria-label="بطاقة QR" title="بطاقة QR" data-testid="animal-qr-card"><QrCode className="size-4" /></Button>
+            <Button variant="outline" size="icon" onClick={() => window.open(`/print/card/${animal.id}`, "_blank")} aria-label="هوية الحيوان" title="هوية الحيوان" data-testid="animal-qr-card"><QrCode className="size-4" /></Button>
             {can("edit") && <Button variant="outline" size="icon" onClick={() => edit.show(animal)} aria-label="تعديل" data-testid="animal-edit-button"><Pencil className="size-4" /></Button>}
             {can("delete") && <Button variant="outline" size="icon" onClick={archive} aria-label="أرشفة" data-testid="animal-archive-button"><Archive className="size-4" /></Button>}
           </div>

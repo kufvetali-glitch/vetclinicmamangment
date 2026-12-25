@@ -113,6 +113,17 @@ export async function fileToDataUrl(file: File, maxSize = 900): Promise<string> 
   return c.toDataURL("image/jpeg", 0.75);
 }
 
+/** A stamp or signature, kept as PNG so its transparent background survives. */
+export async function stampDataUrl(file: File, maxSize = 400): Promise<string> {
+  const img = await createImageBitmap(file);
+  const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(img.width * scale));
+  c.height = Math.max(1, Math.round(img.height * scale));
+  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL("image/png");
+}
+
 export async function exportXlsx(filename: string, rows: Record<string, unknown>[]) {
   const XLSX = await import("xlsx");
   const ws = XLSX.utils.json_to_sheet(rows);
