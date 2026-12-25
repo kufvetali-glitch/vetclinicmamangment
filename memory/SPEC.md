@@ -121,5 +121,5 @@ APK not buildable in this pod (aarch64; Android aapt2 is x86_64-only).
   Without a token the QR is left out, a warning shows and auto-print is held.
 - GET `/api/public/animal/{token}` never returns the owner's address (strangers can scan it), and the phone only with `public.show_owner_phone`.
 - Designer (Settings → `card`): booklet, ID, card, QR page. Each block has place, size, colour, background, align, bold, own wording; extra blocks `text1-3`
-  and `stamp`. `themes.id` overrides the card's colours, fields and labels. `public` (PublicPageDesign, `components/PublicAnimalView.tsx`) sets
+  and `stamp`. `themes.id` overrides the card's colours, fields and labels. `colors` holds one colour per part (`CardColor`; missing = from the template), separate for the ID; a colour on an element of one page size wins over it. `public` (PublicPageDesign, `components/PublicAnimalView.tsx`) sets
   the QR page's sections, order, fields, colours; hidden fields are also stripped from the API response.

@@ -5,7 +5,7 @@ import QRCode from "qrcode";
 import { PawPrint } from "lucide-react";
 import { SEX, SPECIES, ageText, fmtDate, today } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { CardBlock, VaccineCardDesign } from "@/lib/types";
+import type { CardBlock, CardColor, VaccineCardDesign } from "@/lib/types";
 
 export type CardSize = "a4" | "a5" | "a3" | "a6" | "card" | "cardA4";
 export const CARD_SIZES: Record<CardSize, { label: string; hint: string; w: number; h: number }> = {
@@ -58,7 +58,7 @@ const DEFAULT_LAYOUTS: Record<LayoutKey, OwnLayout> = {
     owner: b(4, 78, 92, 8, 2.9, false), next: b(4, 68, 92, 9, 2.9, false), vaccines: b(4, 18, 92, 49, 2.7, false), footer: b(4, 88, 92, 9, 2.4, false),
   },
 };
-export const DEFAULT_DESIGN: VaccineCardDesign = { template: "classic", primary: "#0f766e", accent: "#f59e0b", title: "شهادة تطعيم", id_title: "بطاقة تعريف حيوان", footer: "يرجى إحضار هذا الكارت في كل زيارة", show_logo: true, hidden_fields: [], layouts: {}, bg: "", labels: {}, stamp: "", themes: {} };
+export const DEFAULT_DESIGN: VaccineCardDesign = { template: "classic", primary: "#0f766e", accent: "#f59e0b", title: "شهادة تطعيم", id_title: "بطاقة تعريف حيوان", footer: "يرجى إحضار هذا الكارت في كل زيارة", show_logo: true, hidden_fields: [], layouts: {}, bg: "", labels: {}, colors: {}, stamp: "", themes: {} };
 
 export function designOf(d?: VaccineCardDesign | null): VaccineCardDesign {
   return { ...DEFAULT_DESIGN, ...(d ?? {}) };
@@ -72,7 +72,7 @@ export const themeKey = (size: LayoutKey) => (size === "idfront" || size === "id
 export function themed(d: VaccineCardDesign, key: "id" | null): VaccineCardDesign {
   if (!key) return d;
   // the ID back is small, so it starts with the two dates only
-  const base = key === "id" ? { ...d, hidden_fields: [...d.hidden_fields, "col_manufacturer", "col_batch", "col_vet_name"] } : d;
+  const base = key === "id" ? { ...d, colors: {}, hidden_fields: [...d.hidden_fields, "col_manufacturer", "col_batch", "col_vet_name"] } : d;
   const own = Object.fromEntries(Object.entries(d.themes?.[key] ?? {}).filter(([, v]) => v !== null && v !== undefined));
   return { ...base, ...own };
 }
@@ -87,9 +87,32 @@ export interface CardData {
   qrUrl: string;
 }
 
-export function useQr(url: string) {
+/** A colour laid over white at the given strength. */
+const tint = (hex: string, a: number) => `#${[1, 3, 5].map((i) => Math.round(255 + (parseInt(hex.slice(i, i + 2), 16) - 255) * a).toString(16).padStart(2, "0")).join("")}`;
+/** Phones read a QR only when it is clearly darker than its white background (contrast of 4.5 or more). */
+export function qrReadable(hex: string) {
+  const [r, g, bl] = [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * bl + 0.05) >= 4.5;
+}
+/** Colours the template gives each part of the card, shown in the designer until the clinic picks its own. */
+export function autoColors(d: VaccineCardDesign, size: LayoutKey): Record<CardColor, string> {
+  const { primary: P, accent: A, template: T } = d, front = size === "idfront", paper = d.bg || "#ffffff";
+  return {
+    text: "#0f172a", label: "#64748b", frame: T === "minimal" && !front && size !== "idback" ? paper : P, header_bg: T === "classic" ? P : paper, header_text: T === "classic" ? "#ffffff" : P, header_line: T === "modern" ? A : P, title: T === "modern" ? A : P,
+    name: front ? P : "#0f172a", photo_bg: tint(P, 0.08), photo_icon: P, head_bg: T === "classic" ? P : T === "modern" ? tint(P, 0.12) : paper, head_text: T === "classic" ? "#ffffff" : P,
+    row_text: "#0f172a", row_bg: paper, row_alt: T === "minimal" ? paper : tint(P, 0.04), line: "#cbd5e1", next_bg: T === "minimal" ? paper : tint(A, 0.15), next_text: "#0f172a", next_line: T === "minimal" ? A : paper,
+    footer_bg: front ? tint(P, 0.12) : paper, footer_text: "#0f172a", footer_line: front || T === "modern" ? A : P, qr: "#000000", qr_text: front ? P : "#0f172a",
+  };
+}
+/** Colours an element of one page size may also set for itself; that choice wins over the card's. */
+export const BLOCK_COLORS: Partial<Record<CardColor, [BlockKey, "color" | "bg"]>> = {
+  header_bg: ["header", "bg"], header_text: ["header", "color"], title: ["title", "color"], row_text: ["vaccines", "color"], row_bg: ["vaccines", "bg"], next_bg: ["next", "bg"], next_text: ["next", "color"],
+  footer_bg: ["footer", "bg"], footer_text: ["footer", "color"], qr_text: ["qr", "color"],
+};
+
+export function useQr(url: string, color = "") {
   const [qr, setQr] = useState("");
-  useEffect(() => { if (!url) setQr(""); else QRCode.toDataURL(url, { margin: 1, width: 360, errorCorrectionLevel: "M" }).then(setQr); }, [url]);
+  useEffect(() => { if (!url) setQr(""); else QRCode.toDataURL(url, { margin: 1, width: 360, errorCorrectionLevel: "M", ...(color && qrReadable(color) ? { color: { dark: color, light: "#ffffff" } } : {}) }).then(setQr); }, [url, color]);
   return qr;
 }
 
@@ -108,7 +131,8 @@ export function VaccineCardView({ design: whole, size, data, style, editor, test
   const L = layoutFor(design, size);
   const S = PAGE_DIM[size];
   const front = size === "idfront", id = front || size === "idback";
-  const qr = useQr(data.qrUrl);
+  const C = design.colors ?? {};
+  const qr = useQr(data.qrUrl, C.qr);
   const root = useRef<HTMLDivElement>(null);
   const hide = new Set(design.hidden_fields);
   const P = design.primary, A = design.accent, T = design.template;
@@ -121,7 +145,11 @@ export function VaccineCardView({ design: whole, size, data, style, editor, test
   const name = (k: string, l: string) => design.labels[k] || l;
   const justify = (k: BlockKey, d: string) => ({ start: "flex-start", center: "center", end: "flex-end", "": d })[L[k].align || ""];
   /** the element's own colours, else the template's */
-  const paint = (k: BlockKey, base: CSSProperties): CSSProperties => ({ ...base, ...(L[k].color ? { color: L[k].color } : {}), ...(L[k].bg ? { background: L[k].bg } : {}) });
+  const paint = (k: "header" | "title" | "next" | "footer", base: CSSProperties): CSSProperties => ({
+    ...base, ...((k === "title" ? C.title : C[`${k}_text`]) ? { color: k === "title" ? C.title : C[`${k}_text`] } : {}), ...(k !== "title" && C[`${k}_bg`] ? { background: C[`${k}_bg`] } : {}), ...(L[k].color ? { color: L[k].color } : {}), ...(L[k].bg ? { background: L[k].bg } : {}),
+  });
+  /** field names are a faded shade of the text unless they have a colour */
+  const faded: CSSProperties = C.label ? { color: C.label } : { opacity: 0.6 };
 
   const drag = (k: BlockKey, mode: "move" | "size") => (e: React.PointerEvent) => {
     if (!editor || !root.current) return;
@@ -147,7 +175,7 @@ export function VaccineCardView({ design: whole, size, data, style, editor, test
   const freeText = (k: "text1" | "text2" | "text3") => <p className="flex h-full items-center whitespace-pre-line leading-snug" style={{ justifyContent: justify(k, "center"), textAlign: L[k].align || "center" }}>{L[k].text || (editor ? BLOCKS[k] : "")}</p>;
   const content: Record<BlockKey, ReactNode> = {
     header: (
-      <div className="flex h-full items-center gap-[2%] px-[3%]" style={{ ...paint("header", T === "classic" ? { background: P, color: "#fff" } : T === "modern" ? { borderBottom: `0.6cqw solid ${A}`, color: P } : { borderBottom: `0.25cqw solid ${P}`, color: P }), justifyContent: justify("header", "flex-start") }}>
+      <div className="flex h-full items-center gap-[2%] px-[3%]" style={{ ...paint("header", T === "classic" ? { background: P, color: "#fff", borderBottom: C.header_line ? `0.6cqw solid ${C.header_line}` : undefined } : T === "modern" ? { borderBottom: `0.6cqw solid ${C.header_line || A}`, color: P } : { borderBottom: `0.25cqw solid ${C.header_line || P}`, color: P }), justifyContent: justify("header", "flex-start") }}>
         {design.show_logo && data.clinic.logo && <img src={data.clinic.logo} alt="" className="h-[70%] rounded object-cover" style={{ aspectRatio: "1" }} />}
         <div className="min-w-0">
           <p className="truncate font-bold leading-tight" style={{ fontSize: "1.25em" }} data-testid={`${testid}-clinic`}>{L.header.text || data.clinic.name}</p>
@@ -157,56 +185,56 @@ export function VaccineCardView({ design: whole, size, data, style, editor, test
     ),
     title: <p className="flex h-full items-center font-bold" style={{ ...paint("title", { color: T === "modern" ? A : P }), justifyContent: justify("title", "center") }}>{L.title.text || (id ? design.id_title : design.title)}</p>,
     photo: data.animal.photo ? <img src={data.animal.photo} alt="" className="size-full rounded-[0.8cqw] object-cover" />
-      : <div className="grid size-full place-items-center rounded-[0.8cqw]" style={{ background: `${P}14`, color: P }}><PawPrint className="size-1/2" /></div>,
+      : <div className="grid size-full place-items-center rounded-[0.8cqw]" style={{ background: C.photo_bg || `${P}14`, color: C.photo_icon || P }}><PawPrint className="size-1/2" /></div>,
     // the extra bottom padding keeps truncate from cutting the dots under Arabic letters
     animal: front ? (
       <div className="flex h-full flex-col">
-        <p className="shrink-0 truncate pb-[0.3em] -mb-[0.3em] font-bold leading-tight" style={{ fontSize: "1.6em", color: L.animal.color || P }} data-testid={`${testid}-animal-name`}>{data.animal.name}</p>
-        {ANIMAL_FIELDS.filter(([k]) => !hide.has(k) && k !== "code" && k !== "microchip").map(([k, l]) => { const v = animalValue(data.animal, k); return v && v !== "—" ? <p key={k} className="flex shrink-0 gap-[3%] leading-[1.35]"><span className="w-[22%] shrink-0 opacity-60">{name(k, l)}</span><b className="min-w-0 truncate pb-[0.3em] -mb-[0.3em] font-semibold">{v}</b></p> : null; })}
+        <p className="shrink-0 truncate pb-[0.3em] -mb-[0.3em] font-bold leading-tight" style={{ fontSize: "1.6em", color: C.name || L.animal.color || P }} data-testid={`${testid}-animal-name`}>{data.animal.name}</p>
+        {ANIMAL_FIELDS.filter(([k]) => !hide.has(k) && k !== "code" && k !== "microchip").map(([k, l]) => { const v = animalValue(data.animal, k); return v && v !== "—" ? <p key={k} className="flex shrink-0 gap-[3%] leading-[1.35]"><span className="w-[22%] shrink-0" style={faded}>{name(k, l)}</span><b className="min-w-0 truncate pb-[0.3em] -mb-[0.3em] font-semibold">{v}</b></p> : null; })}
       </div>
     ) : (
       <div className="h-full">
-        <p className="font-bold leading-tight" style={{ fontSize: "1.45em" }} data-testid={`${testid}-animal-name`}>{data.animal.name}</p>
+        <p className="font-bold leading-tight" style={{ fontSize: "1.45em", color: C.name || undefined }} data-testid={`${testid}-animal-name`}>{data.animal.name}</p>
         <div className="mt-[0.4em] grid grid-cols-2 gap-x-[4%] leading-snug">
-          {ANIMAL_FIELDS.filter(([k]) => !hide.has(k)).map(([k, l]) => { const v = animalValue(data.animal, k); return v ? <p key={k} className="truncate pb-[0.3em] -mb-[0.3em]"><span className="opacity-60">{name(k, l)}: </span><span className={k === "code" || k === "microchip" ? "font-mono" : ""}>{v}</span></p> : null; })}
+          {ANIMAL_FIELDS.filter(([k]) => !hide.has(k)).map(([k, l]) => { const v = animalValue(data.animal, k); return v ? <p key={k} className="truncate pb-[0.3em] -mb-[0.3em]"><span style={faded}>{name(k, l)}: </span><span className={k === "code" || k === "microchip" ? "font-mono" : ""}>{v}</span></p> : null; })}
         </div>
       </div>
     ),
     qr: qr && front ? (
       <div className="flex h-full flex-col items-center">
-        <img src={qr} alt="QR" className="w-full rounded-[1.5cqw] bg-white object-contain" style={{ aspectRatio: "1", border: `0.4cqw solid ${P}` }} data-testid={`${testid}-qr`} />
-        <p className="mt-[0.3em] text-center leading-tight" style={{ color: L.qr.color || P }}>{L.qr.text || "امسح لعرض المعلومات"}</p>
+        <img src={qr} alt="QR" className="w-full rounded-[1.5cqw] bg-white object-contain" style={{ aspectRatio: "1", border: `0.4cqw solid ${C.frame || P}` }} data-testid={`${testid}-qr`} />
+        <p className="mt-[0.3em] text-center leading-tight" style={{ color: L.qr.color || C.qr_text || P }}>{L.qr.text || "امسح لعرض المعلومات"}</p>
       </div>
     ) : qr ? (
       <div className="flex h-full flex-col items-center">
         <img src={qr} alt="QR" className="min-h-0 max-w-full flex-1 object-contain" data-testid={`${testid}-qr`} />
-        {(L.qr.text || size === "idback") && <p className="mt-[0.5em] shrink-0 text-center leading-tight">{L.qr.text || "امسح الباركود لعرض المعلومات وسجل اللقاحات"}</p>}
+        {(L.qr.text || size === "idback") && <p className="mt-[0.5em] shrink-0 text-center leading-tight" style={{ color: L.qr.color || C.qr_text || undefined }}>{L.qr.text || "امسح الباركود لعرض المعلومات وسجل اللقاحات"}</p>}
       </div>
     ) : null,
-    owner: <p className="flex h-full items-center truncate" style={{ justifyContent: justify("owner", "flex-start") }}><span className="opacity-60">{L.owner.text || "المربي"}:&nbsp;</span><b>{data.ownerName || "—"}</b>&nbsp;<span dir="ltr">{data.ownerPhone}</span></p>,
+    owner: <p className="flex h-full items-center truncate" style={{ justifyContent: justify("owner", "flex-start") }}><span style={faded}>{L.owner.text || "المربي"}:&nbsp;</span><b>{data.ownerName || "—"}</b>&nbsp;<span dir="ltr">{data.ownerPhone}</span></p>,
     vaccines: (
       <table className="w-full border-collapse" style={{ fontSize: "1em" }} data-testid={`${testid}-table`}>
-        <thead><tr style={T === "classic" ? { background: P, color: "#fff" } : T === "modern" ? { background: `${P}1f`, color: P } : { borderBottom: `0.2cqw solid ${P}`, color: P }}>
+        <thead><tr style={{ background: C.head_bg || (T === "classic" ? P : T === "modern" ? `${P}1f` : undefined), color: C.head_text || (T === "classic" ? "#fff" : P), borderBottom: T === "minimal" ? `0.2cqw solid ${C.line || P}` : undefined }}>
           <th className="px-[0.5em] py-[0.3em] text-start">{name("vaccine_name", "اللقاح")}</th>{cols.map(([k, l]) => <th key={k} className="px-[0.5em] py-[0.3em] text-start">{name(`col_${k}`, l)}</th>)}
         </tr></thead>
         <tbody>{vax.length ? vax.map((v, i) => (
-          <tr key={i} style={{ borderBottom: "0.1cqw solid #cbd5e1", background: T !== "minimal" && i % 2 ? `${P}0a` : undefined }}>
+          <tr key={i} style={{ borderBottom: `0.1cqw solid ${C.line || "#cbd5e1"}`, background: (i % 2 ? C.row_alt || (T !== "minimal" ? `${P}0a` : "") : "") || (L.vaccines.bg ? undefined : C.row_bg) || undefined, color: L.vaccines.color || C.row_text || undefined }}>
             <td className="px-[0.5em] py-[0.25em] font-medium">{v.vaccine_name}</td>
             {cols.map(([k]) => <td key={k} className={cn("px-[0.5em] py-[0.25em]", k === "batch" && "font-mono")}>{k.endsWith("date") || k === "next_due" ? fmtDate(String(v[k as keyof CardVaccine] ?? "")) : String(v[k as keyof CardVaccine] ?? "")}</td>)}
           </tr>)) : <tr><td colSpan={cols.length + 1} className="py-[0.6em] text-center opacity-60">لا توجد لقاحات مسجلة</td></tr>}</tbody>
       </table>
     ),
     next: (
-      <div className="flex h-full items-center gap-[0.5em] rounded-[0.8cqw] px-[0.7em]" style={{ ...paint("next", { background: T === "minimal" ? undefined : `${A}26`, border: T === "minimal" ? `0.15cqw dashed ${A}` : undefined }), justifyContent: justify("next", "flex-start") }}>
+      <div className="flex h-full items-center gap-[0.5em] rounded-[0.8cqw] px-[0.7em]" style={{ ...paint("next", { background: T === "minimal" ? undefined : `${A}26`, border: T === "minimal" ? `0.15cqw dashed ${C.next_line || A}` : C.next_line ? `0.2cqw solid ${C.next_line}` : undefined }), justifyContent: justify("next", "flex-start") }}>
         <span className="opacity-70">{L.next.text || "الجرعة القادمة"}:</span><b data-testid={`${testid}-next`}>{upcoming ? `${upcoming.vaccine_name} — ${fmtDate(String(upcoming.next_due))}` : "لا توجد"}</b>
       </div>
     ),
     footer: front ? (
-      <div className="flex h-full items-center justify-between gap-[3%] px-[4%]" style={paint("footer", { background: `${P}1f`, borderTop: `0.5cqw solid ${A}` })}>
+      <div className="flex h-full items-center justify-between gap-[3%] px-[4%]" style={paint("footer", { background: `${P}1f`, borderTop: `0.5cqw solid ${C.footer_line || A}` })}>
         {([["code", "رقم الهوية"], ["microchip", "رقم الشريحة"]] as [string, string][]).map(([k, l]) => !hide.has(k) && data.animal[k] ? <div key={k} className="leading-tight"><p className="opacity-65" style={{ fontSize: "0.65em" }}>{name(k, l)}</p><p className="whitespace-nowrap font-mono font-bold" dir="ltr" data-testid={`${testid}-${k}`}>{String(data.animal[k])}</p></div> : null)}
       </div>
     ) : (
-      <div className="flex h-full items-center justify-between gap-[4%] px-[4%]" style={paint("footer", { borderTop: `0.2cqw solid ${T === "modern" ? A : P}` })}>
+      <div className="flex h-full items-center justify-between gap-[4%] px-[4%]" style={paint("footer", { borderTop: `0.2cqw solid ${C.footer_line || (T === "modern" ? A : P)}` })}>
         <p className="min-w-0 flex-1 truncate opacity-80" style={{ textAlign: L.footer.align || (id ? "center" : "start") }}>{L.footer.text || design.footer}</p>
         {!id && <p className="shrink-0">{name("sign", "توقيع الطبيب")}: ________</p>}
       </div>
@@ -218,10 +246,10 @@ export function VaccineCardView({ design: whole, size, data, style, editor, test
   return (
     <div ref={root} dir="rtl" data-testid={testid} onPointerDown={() => editor?.onSelect(null)}
       className={cn("relative overflow-hidden bg-white text-slate-900", T === "modern" && "rounded-[1.5cqw]", id && "rounded-[3.7%/5.9%]")}
-      style={{ containerType: "inline-size", aspectRatio: `${S.w} / ${S.h}`, printColorAdjust: "exact", WebkitPrintColorAdjust: "exact", ...(design.bg ? { background: design.bg } : {}), ...style }}>
-      {id && <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[3.7%/5.9%]" style={{ background: design.bg ? undefined : `linear-gradient(135deg, ${P}12, #ffffff 45%, ${A}1c)`, border: `0.4cqw solid ${P}` }}><PawPrint className="absolute bottom-[12%] left-[38%] h-[65%] w-auto -rotate-12" style={{ color: P, opacity: 0.05 }} /></div>}
-      {T === "classic" && !id && <div className="pointer-events-none absolute inset-[1.2%]" style={{ border: `0.35cqw solid ${P}`, borderRadius: "0.6cqw" }} />}
-      {T === "modern" && !id && <div className="pointer-events-none absolute inset-y-0 right-0 w-[1.6%]" style={{ background: `linear-gradient(${P}, ${A})` }} />}
+      style={{ containerType: "inline-size", aspectRatio: `${S.w} / ${S.h}`, printColorAdjust: "exact", WebkitPrintColorAdjust: "exact", ...(design.bg ? { background: design.bg } : {}), ...(C.text ? { color: C.text } : {}), ...style }}>
+      {id && <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[3.7%/5.9%]" style={{ background: design.bg ? undefined : `linear-gradient(135deg, ${P}12, #ffffff 45%, ${A}1c)`, border: `0.4cqw solid ${C.frame || P}` }}><PawPrint className="absolute bottom-[12%] left-[38%] h-[65%] w-auto -rotate-12" style={{ color: P, opacity: 0.05 }} /></div>}
+      {(T === "classic" || (T === "minimal" && C.frame)) && !id && <div className="pointer-events-none absolute inset-[1.2%]" style={{ border: `0.35cqw solid ${C.frame || P}`, borderRadius: "0.6cqw" }} />}
+      {T === "modern" && !id && <div className="pointer-events-none absolute inset-y-0 right-0 w-[1.6%]" style={{ background: C.frame || `linear-gradient(${P}, ${A})` }} />}
       {size === "a6" && <div className="pointer-events-none absolute inset-y-0 left-1/2 border-l border-dashed border-slate-300" />}
       {(Object.keys(L) as BlockKey[]).filter((k) => L[k].show).map((k) => {
         const blk = L[k];

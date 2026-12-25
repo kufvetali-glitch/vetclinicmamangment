@@ -14,7 +14,7 @@ import { PublicPageEditor, PublicPagePreview } from "@/components/PublicPageDesi
 import { LuxeEditorPanel, LuxePreview, type LuxeView } from "@/components/LuxeDesigner";
 import { LuxeStudio } from "@/components/LuxeStudio";
 import { Panel } from "@/components/kit";
-import { ANIMAL_FIELDS, BLOCKS, CARD_SIZES, isIdCard, TEMPLATES, VAX_COLS, VaccineCardView, designOf, layoutFor, themeKey, themed, type BlockKey, type CardSize, type LayoutKey } from "@/components/VaccineCard";
+import { ANIMAL_FIELDS, BLOCK_COLORS, BLOCKS, autoColors, qrReadable, CARD_SIZES, isIdCard, TEMPLATES, VAX_COLS, VaccineCardView, designOf, layoutFor, themeKey, themed, type BlockKey, type CardSize, type LayoutKey } from "@/components/VaccineCard";
 import { apiPut, errorText } from "@/lib/api";
 import { cardData, sampleCard } from "@/lib/card";
 import { luxeData, luxeOf } from "@/lib/luxe";
@@ -23,9 +23,18 @@ import { useData } from "@/lib/hooks";
 import { queryClient } from "@/lib/queryClient";
 import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
-import type { CardBlock, CardTheme, Clinic, LuxeDesign, Rec, VaccineCardDesign } from "@/lib/types";
+import type { CardBlock, CardColor, CardTheme, Clinic, LuxeDesign, Rec, VaccineCardDesign } from "@/lib/types";
 
 const FACES = { idfront: "وجه الهوية", idback: "ظهر الهوية" } as const;
+/** Every colour of the card, by the part it paints. */
+const COLOR_GROUPS: [string, [CardColor, string][]][] = [
+  ["النصوص والإطار", [["text", "كل النصوص"], ["label", "أسماء الحقول"], ["name", "اسم الحيوان"], ["title", "العنوان"], ["frame", "إطار الصفحة"]]],
+  ["رأس العيادة", [["header_bg", "الخلفية"], ["header_text", "النص"], ["header_line", "الخط تحته"]]],
+  ["جدول اللقاحات", [["head_bg", "خلفية العناوين"], ["head_text", "نص العناوين"], ["row_text", "نص الصفوف"], ["row_bg", "خلفية الصفوف"], ["row_alt", "الصفوف المتناوبة"], ["line", "الخطوط"]]],
+  ["الجرعة القادمة", [["next_bg", "الخلفية"], ["next_text", "النص"], ["next_line", "الإطار"]]],
+  ["التذييل والتوقيع", [["footer_bg", "الخلفية"], ["footer_text", "النص"], ["footer_line", "الخط فوقه"]]],
+  ["الباركود ومكان الصورة", [["qr", "الباركود"], ["qr_text", "النص تحت الباركود"], ["photo_bg", "خلفية مكان الصورة"], ["photo_icon", "رسم مكان الصورة"]]],
+];
 /** Elements whose wording the clinic can replace, and what the text box is called. */
 const WORDING: Partial<Record<BlockKey, string>> = {
   header: "اسم العيادة على هذه الصفحة", title: "العنوان على هذه الصفحة", qr: "النص تحت الباركود", owner: "كلمة «المربي»", next: "كلمة «الجرعة القادمة»", footer: "التذييل على هذه الصفحة",
@@ -71,6 +80,19 @@ export default function CardDesigner() {
   const own = themeKey(size);
   const look = themed(design, own);
   const setLook = (p: CardTheme) => (own ? set({ themes: { ...design.themes, [own]: { ...design.themes[own], ...p } } }) : set(p as Partial<VaccineCardDesign>));
+  const colors = look.colors ?? {}, auto = autoColors(look, size);
+  const setColor = (k: CardColor, v: string) => {
+    const { [k]: _old, ...rest } = colors; void _old;
+    setLook({ colors: v ? { ...rest, [k]: v } : rest });
+    // a colour given to the element alone on this page would hide this choice
+    const at = BLOCK_COLORS[k];
+    if (at && L[at[0]][at[1]]) setBlock(at[0], { ...L[at[0]], [at[1]]: "" });
+  };
+  const resetColors = () => {
+    setLook({ colors: {} });
+    for (const at of Object.values(BLOCK_COLORS)) setDesign((x) => { const l = layoutFor(x, size); return l[at[0]][at[1]] ? { ...x, layouts: { ...x.layouts, [size]: { ...l, [at[0]]: { ...l[at[0]], [at[1]]: "" } } } } : x; });
+  };
+  const colorOf = (k: CardColor) => { const at = BLOCK_COLORS[k]; return (at && L[at[0]][at[1]]) || colors[k] || ""; };
   const id = size === "idfront" || size === "idback";
   const pick = (k: LayoutKey) => { setSize(k); setSel(null); setMode("card"); };
   const choice = (on: boolean) => cn("rounded-lg border px-2 py-1.5 text-start transition-colors", on ? "border-primary bg-primary font-semibold text-primary-foreground" : "hover:bg-muted");
@@ -134,6 +156,15 @@ export default function CardDesigner() {
             <Label className="grid gap-1 text-xs">لون التمييز<Input type="color" className="h-9 p-1" value={look.accent} onChange={(e) => setLook({ accent: e.target.value })} data-testid="card-color-accent" /></Label>
             <ColorField label="لون الورقة" value={look.bg} auto="#ffffff" onChange={(bg) => setLook({ bg })} testid="card-color-bg" />
           </div>
+          <details className="rounded-lg border p-3" data-testid="card-colors"><summary className="cursor-pointer font-semibold">كل ألوان {id ? "الهوية" : "الكارت"}</summary>
+            <p className="mt-2 text-xs text-muted-foreground">ما تتركه «تلقائي» يتبع اللون الرئيسي ولون التمييز.</p>
+            {COLOR_GROUPS.map(([g, items]) => (
+              <div key={g} className="mt-3 border-t pt-2"><p className="mb-2 text-xs font-semibold text-muted-foreground">{g}</p>
+                <div className="grid grid-cols-2 gap-2">{items.map(([k, l]) => <ColorField key={k} label={l} value={colorOf(k)} auto={auto[k]} onChange={(v) => setColor(k, v)} testid={`card-color-${k}`} />)}</div></div>
+            ))}
+            {colors.qr && !qrReadable(colors.qr) && <p className="mt-2 text-xs font-medium text-destructive" data-testid="card-qr-pale">لون الباركود فاتح ولن تقرأه الهواتف، لذلك يُطبع أسود. اختر لوناً أغمق.</p>}
+            <Button variant="ghost" size="sm" className="mt-2" onClick={resetColors} data-testid="card-colors-reset"><RotateCcw className="size-4" />إرجاع كل الألوان للتلقائي</Button>
+          </details>
           {id ? <Label className="grid gap-1 text-xs">عنوان الهوية<Input maxLength={60} value={design.id_title} onChange={(e) => set({ id_title: e.target.value })} data-testid="id-title" /></Label>
             : <Label className="grid gap-1 text-xs">عنوان الكارت<Input value={design.title} onChange={(e) => set({ title: e.target.value })} data-testid="card-title" /></Label>}
           <Label className="grid gap-1 text-xs">نص التذييل<Input value={design.footer} onChange={(e) => set({ footer: e.target.value })} data-testid="card-footer" /></Label>

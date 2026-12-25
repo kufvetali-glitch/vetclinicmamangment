@@ -45,6 +45,11 @@ export interface CardBlock {
   text?: string;
 }
 
+/** Every separately coloured part of the card; a missing one follows the template and the two main colours. */
+export type CardColor = "text" | "label" | "frame" | "header_bg" | "header_text" | "header_line" | "title" | "name" | "photo_bg" | "photo_icon" | "head_bg" | "head_text" | "row_text" | "row_bg" | "row_alt"
+  | "line" | "next_bg" | "next_text" | "next_line" | "footer_bg" | "footer_text" | "footer_line" | "qr" | "qr_text";
+export type CardColors = Partial<Record<CardColor, string>>;
+
 /** What the ID may set apart from the one-page card; null or missing follows the card. */
 export interface CardTheme {
   template?: VaccineCardDesign["template"] | null;
@@ -54,6 +59,7 @@ export interface CardTheme {
   show_logo?: boolean | null;
   hidden_fields?: string[] | null;
   labels?: Record<string, string> | null;
+  colors?: CardColors | null;
 }
 
 export type PublicSectionKey = "clinic" | "photo" | "info" | "upcoming" | "vaccines" | "note" | "print";
@@ -140,6 +146,7 @@ export interface VaccineCardDesign {
   hidden_fields: string[];
   layouts: Record<string, Record<string, CardBlock>>;
   bg: string;
+  colors: CardColors;
   labels: Record<string, string>;
   stamp: string;
   themes: Partial<Record<"book" | "id", CardTheme>>;

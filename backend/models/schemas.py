@@ -40,6 +40,11 @@ class CardBlock(BaseModel):
     text: str = Field(default="", max_length=200)  # replaces the element's own wording
 
 
+# every separately coloured part of the card; a missing key follows the template and the two main colours
+CardColors = dict[Literal["text", "label", "frame", "header_bg", "header_text", "header_line", "title", "name", "photo_bg", "photo_icon", "head_bg", "head_text", "row_text", "row_bg", "row_alt",
+                          "line", "next_bg", "next_text", "next_line", "footer_bg", "footer_text", "footer_line", "qr", "qr_text"], OptColor]
+
+
 class CardTheme(BaseModel):
     """What the ID may set apart from the one-page card; a missing value follows the card."""
     template: Optional[Literal["classic", "modern", "minimal"]] = None
@@ -49,6 +54,7 @@ class CardTheme(BaseModel):
     show_logo: Optional[bool] = None
     hidden_fields: Optional[list[str]] = None
     labels: Optional[FieldLabels] = None
+    colors: Optional[CardColors] = None  # never follows the card: the ID has its own
 
 
 class PublicSection(BaseModel):
@@ -179,6 +185,7 @@ class VaccineCardDesign(BaseModel):
     layouts: dict[str, dict[str, CardBlock]] = {}  # size → block key → block (missing = default layout)
     bg: OptColor = ""
     labels: FieldLabels = {}  # field key → the clinic's own name for it
+    colors: CardColors = {}
     stamp: str = Field(default="", max_length=700_000, pattern=r"^(data:image/(png|jpeg);base64,[A-Za-z0-9+/=]+)?$")
     themes: dict[Literal["book", "id"], CardTheme] = {}  # "book" is only read from designs saved before the old booklet was removed
     public: Optional[PublicPageDesign] = None
