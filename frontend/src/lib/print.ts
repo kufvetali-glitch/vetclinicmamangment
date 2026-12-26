@@ -15,7 +15,7 @@ export function printPage() {
   if (!inWebView || !p) { window.print(); return; }
   const s = document.querySelector<HTMLStyleElement>("style[data-page-w]")?.dataset;
   const width = Number(s?.pageW) || 210, height = Number(s?.pageH) || 297;
-  void p.print({ name: document.title, width, height, margins: !s, duplex: !!document.querySelector("[data-print-duplex]") });
+  void p.print({ name: document.title.split(" | ")[0], width, height, margins: !s, duplex: !!document.querySelector("[data-print-duplex]") });
 }
 
 /** Opens a /print page: in a new tab, or in place inside the Android app. */
