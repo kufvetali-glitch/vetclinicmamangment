@@ -133,9 +133,9 @@ function ClinicDialog({ c, features, plans, onClose, patch }: { c: AdminClinic; 
   const sec = "rounded-xl border p-4";
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl" data-testid="admin-clinic-dialog">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl *:min-w-0" data-testid="admin-clinic-dialog">
         <DialogHeader><DialogTitle>{c.name} <Pill className={cn("ms-2", STATE[c.state][1])}>{STATE[c.state][0]}</Pill></DialogTitle></DialogHeader>
-        <div className="grid gap-3">
+        <div className="grid gap-3 *:min-w-0">
           <section className={cn(sec, "border-primary/30 bg-primary/15")}>
             <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold"><Package className="size-4" />تطبيق باقة بضغطة {c.plan_name && <span className="font-normal text-muted-foreground">(الحالية: {c.plan_name})</span>}</p>
             <div className="flex flex-wrap gap-2">{plans.map((p) => (
@@ -154,7 +154,7 @@ function ClinicDialog({ c, features, plans, onClose, patch }: { c: AdminClinic; 
           <section className={sec}>
             <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold"><CalendarClock className="size-4" />صلاحية الاشتراك</p>
             <div className="flex flex-wrap items-center gap-2">
-              <Input type="date" className="w-44" value={exp} onChange={(e) => setExp(e.target.value)} data-testid="admin-expiry-date" />
+              <Input type="date" className="w-44 max-w-full" value={exp} onChange={(e) => setExp(e.target.value)} data-testid="admin-expiry-date" />
               <Button size="sm" onClick={() => patch({ expires_at: exp })} data-testid="admin-expiry-save">حفظ</Button>
               {[[30, "+ شهر"], [90, "+ 3 أشهر"], [365, "+ سنة"]].map(([n, l]) => (
                 <Button key={n} size="sm" variant="outline" onClick={() => { const v = addDays(base, Number(n)); setExp(v); patch({ expires_at: v }); }} data-testid={`admin-expiry-plus-${n}`}>{l}</Button>
@@ -179,11 +179,11 @@ function ClinicDialog({ c, features, plans, onClose, patch }: { c: AdminClinic; 
           <section className="rounded-xl border border-rose-200 bg-rose-50/50 p-4 dark:bg-rose-950/20">
             <p className="mb-2 text-sm font-semibold text-rose-700">حذف حساب العيادة</p>
             <div className="flex flex-wrap items-center gap-2">
-              <Button size="sm" variant="outline" disabled={c.status === "deleted" || del.isPending} onClick={() => del.mutate("soft")} data-testid="admin-clinic-soft-delete"><Trash2 className="size-4" />حذف مع الاحتفاظ بالبيانات</Button>
+              <Button size="sm" variant="outline" disabled={c.status === "deleted" || del.isPending} onClick={() => del.mutate("soft")} className="h-auto min-h-9 max-w-full whitespace-normal" data-testid="admin-clinic-soft-delete"><Trash2 className="size-4" />حذف مع الاحتفاظ بالبيانات</Button>
             </div>
             <p className="mb-1.5 mt-3 text-xs text-rose-700">الحذف النهائي يمسح العيادة وكل سجلاتها وحسابات دخول موظفيها بلا رجعة. اكتب اسم العيادة للتأكيد:</p>
             <div className="flex flex-wrap items-center gap-2">
-              <Input className="w-60" value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder={c.name} data-testid="admin-hard-delete-confirm" />
+              <Input className="w-60 max-w-full" value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder={c.name} data-testid="admin-hard-delete-confirm" />
               <Button size="sm" variant="destructive" disabled={confirm.trim() !== c.name.trim() || del.isPending} onClick={() => del.mutate("hard")} data-testid="admin-clinic-hard-delete"><Trash2 className="size-4" />حذف نهائي</Button>
             </div>
           </section>
@@ -201,7 +201,7 @@ function MemberRow({ m, clinicId }: { m: Member; clinicId: string }) {
   return (
     <div className="rounded-lg border p-3" data-testid="admin-member-row">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div><p className="text-sm font-medium">{[m.first_name, m.surname].filter(Boolean).join(" ") || m.email}</p><p className="text-xs text-muted-foreground" dir="ltr">{m.email}</p></div>
+        <div className="min-w-0 wrap-anywhere"><p className="text-sm font-medium">{[m.first_name, m.surname].filter(Boolean).join(" ") || m.email}</p><p className="text-xs text-muted-foreground" dir="ltr">{m.email}</p></div>
         <div className="flex flex-wrap items-center gap-1.5">
           <select className="field h-8 w-40" value={m.role} onChange={(e) => upd.mutate({ role: e.target.value as Role })} data-testid="admin-member-role">
             {Object.entries(ROLE_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
@@ -232,7 +232,7 @@ function FeaturesTab({ features }: { features: FeatureDef[] }) {
       <div className="rounded-2xl border bg-card p-4" data-testid="admin-features-list">
         {features.map((f) => (
           <div key={f.key} className="flex items-center justify-between gap-2 border-b py-2.5 last:border-0">
-            <div><p className="text-sm font-medium">{f.label} <span className="font-mono text-xs text-muted-foreground">{f.key}</span></p>{f.description && <p className="text-xs text-muted-foreground">{f.description}</p>}</div>
+            <div className="min-w-0 wrap-anywhere"><p className="text-sm font-medium">{f.label} <span className="font-mono text-xs text-muted-foreground">{f.key}</span></p>{f.description && <p className="text-xs text-muted-foreground">{f.description}</p>}</div>
             {f.builtin ? <Pill className="bg-muted">أساسية · مفعّلة افتراضياً</Pill> : <Button size="sm" variant="ghost" className="text-rose-600" onClick={() => window.confirm(`حذف الميزة ${f.label}؟`) && del.mutate(f.key)} data-testid={`admin-feature-delete-${f.key}`}><Trash2 className="size-4" /></Button>}
           </div>
         ))}
@@ -260,7 +260,7 @@ function AdminsTab({ admins, me }: { admins: AdminEntry[]; me: string }) {
       <div className="rounded-2xl border bg-card p-4" data-testid="admin-admins-list">
         {admins.map((a) => (
           <div key={a.email} className="flex items-center justify-between gap-2 border-b py-2.5 last:border-0">
-            <div><p className="text-sm font-medium" dir="ltr">{a.email}</p><p className="text-xs text-muted-foreground">{a.root ? "الأدمن الأساسي" : `أضافه ${a.added_by}`}</p></div>
+            <div className="min-w-0 wrap-anywhere"><p className="text-sm font-medium" dir="ltr">{a.email}</p><p className="text-xs text-muted-foreground">{a.root ? "الأدمن الأساسي" : `أضافه ${a.added_by}`}</p></div>
             {a.root ? <Pill className="border-primary/30 bg-primary text-primary-foreground">أساسي</Pill> : a.email !== me && <Button size="sm" variant="ghost" className="text-rose-600" onClick={() => window.confirm(`إزالة ${a.email} من الأدمنية؟`) && del.mutate(a.email)} data-testid="admin-admin-remove"><Trash2 className="size-4" /></Button>}
           </div>
         ))}
@@ -328,7 +328,7 @@ function PlansTab({ plans, features }: { plans: Plan[]; features: FeatureDef[] }
         {plans.map((p) => (
           <div key={p.id} className="rounded-2xl border bg-card p-4" data-testid="admin-plan-card">
             <div className="flex items-start justify-between gap-2">
-              <div><p className="text-lg font-semibold">{p.name}</p><p className="text-sm text-primary">{p.days} يوم · <span data-testid="admin-plan-price">{p.price ? iqd(p.price) : "مجانية"}</span></p></div>
+              <div className="min-w-0 wrap-anywhere"><p className="text-lg font-semibold">{p.name}</p><p className="text-sm text-primary">{p.days} يوم · <span data-testid="admin-plan-price">{p.price ? iqd(p.price) : "مجانية"}</span></p></div>
               <div className="flex gap-1">
                 <Button size="icon-sm" variant="ghost" aria-label="تعديل" onClick={() => { setEditing(p.id); setV({ name: p.name, days: p.days, price: p.price, description: p.description, features: { ...p.features } }); }} data-testid="admin-plan-edit"><Pencil className="size-4" /></Button>
                 <Button size="icon-sm" variant="ghost" className="text-rose-600" aria-label="حذف" onClick={() => window.confirm(`حذف باقة ${p.name}؟`) && del.mutate(p.id)} data-testid="admin-plan-delete"><Trash2 className="size-4" /></Button>
@@ -343,9 +343,9 @@ function PlansTab({ plans, features }: { plans: Plan[]; features: FeatureDef[] }
         <p className="mb-3 font-semibold">{editing ? "تعديل الباقة" : "باقة جديدة"}</p>
         <div className="grid gap-2">
           <Input placeholder="اسم الباقة" value={v.name} onChange={(e) => setV((s) => ({ ...s, name: e.target.value }))} data-testid="admin-plan-name" />
-          <label className="flex items-center gap-2 text-sm">المدة<Input type="number" min={1} className="w-24" value={v.days} onChange={(e) => setV((s) => ({ ...s, days: Number(e.target.value) || 1 }))} data-testid="admin-plan-days" />يوم
+          <label className="flex flex-wrap items-center gap-2 text-sm">المدة<Input type="number" min={1} className="w-24" value={v.days} onChange={(e) => setV((s) => ({ ...s, days: Number(e.target.value) || 1 }))} data-testid="admin-plan-days" />يوم
             {[30, 90, 365].map((n) => <button key={n} type="button" className="rounded-full border px-2 py-0.5 text-xs hover:bg-muted" onClick={() => setV((s) => ({ ...s, days: n }))}>{n}</button>)}</label>
-          <label className="flex items-center gap-2 text-sm">السعر<Input type="number" min={0} step={1000} className="w-36" value={v.price} onChange={(e) => setV((s) => ({ ...s, price: Math.max(0, Number(e.target.value) || 0) }))} data-testid="admin-plan-price-input" />د.ع للمدة كاملة</label>
+          <label className="flex flex-wrap items-center gap-2 text-sm">السعر<Input type="number" min={0} step={1000} className="w-36" value={v.price} onChange={(e) => setV((s) => ({ ...s, price: Math.max(0, Number(e.target.value) || 0) }))} data-testid="admin-plan-price-input" />د.ع للمدة كاملة</label>
           <Input placeholder="وصف قصير (اختياري)" value={v.description} onChange={(e) => setV((s) => ({ ...s, description: e.target.value }))} data-testid="admin-plan-description" />
           <div className="grid gap-1.5 rounded-lg border p-2">{features.map((f) => (
             <label key={f.key} className="flex items-center gap-2 text-sm"><Checkbox checked={!!v.features[f.key]} onCheckedChange={(c: boolean) => setV((s) => ({ ...s, features: { ...s.features, [f.key]: c } }))} data-testid={`admin-plan-feature-${f.key}`} />{f.label}</label>

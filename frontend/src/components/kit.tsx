@@ -59,7 +59,7 @@ export function StackTable({ className, ...props }: ComponentProps<"table">) {
 }
 
 export function Pill({ className, children, testid }: { className?: string; children: ReactNode; testid?: string }) {
-  return <span data-testid={testid} className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium", className)}>{children}</span>;
+  return <span data-testid={testid} className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 sm:whitespace-nowrap text-xs font-medium", className)}>{children}</span>;
 }
 
 export function PendingDot({ rec }: { rec: Rec }) {

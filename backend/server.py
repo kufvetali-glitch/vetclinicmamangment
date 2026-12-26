@@ -96,9 +96,13 @@ if DIST.is_dir():
         if path == "api" or path.startswith("api/"):
             raise HTTPException(status_code=404)
         target = (DIST / path).resolve()
+        # built files carry a hash in their name; everything else is checked on each load, so a new release shows at once
         if target.is_file() and target.is_relative_to(DIST):
-            return FileResponse(target)
-        return FileResponse(DIST / "index.html")
+            hashed = path.startswith("assets/")
+            return FileResponse(target, headers={"Cache-Control": "public, max-age=31536000, immutable" if hashed else "no-cache"})
+        if path.startswith("assets/"):  # a file of an older release, not a page
+            raise HTTPException(status_code=404)
+        return FileResponse(DIST / "index.html", headers={"Cache-Control": "no-cache"})
 
 app.add_middleware(
     CORSMiddleware,

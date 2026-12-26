@@ -5,12 +5,15 @@ import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import App from './App.tsx'
 import { queryClient } from './lib/queryClient'
+import { watchForUpdates } from './lib/updates'
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch(() => null)
   })
 }
+
+watchForUpdates()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
