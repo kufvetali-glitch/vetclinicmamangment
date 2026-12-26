@@ -16,7 +16,7 @@ export function cardData(a: Rec, owners: Rec[], vaccinations: Rec[], clinic: Cli
 
 /** A card with nothing filled in, for writing by hand. */
 export function blankCard(clinic: Clinic | null | undefined, rows: number): CardData {
-  return { ...cardData({ id: "blank", version: 1 } as Rec, [], [], clinic, ""), blank: "all", rows };
+  return { ...cardData({ id: "blank", version: 1 } as Rec, [], [], clinic, ""), blank: true, rows };
 }
 
 /** Example animal shown in the designer when the clinic has no vaccinated animal yet. */

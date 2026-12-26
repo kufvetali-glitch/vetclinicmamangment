@@ -85,8 +85,8 @@ export interface CardData {
   ownerPhone: string;
   vaccines: CardVaccine[];
   qrUrl: string;
-  /** Left empty for writing by hand: the whole card, or only its vaccine table and next dose. */
-  blank?: "all" | "table";
+  /** Only empty fields to fill in by hand, for no animal in particular. */
+  blank?: boolean;
   /** Empty lines in the vaccine table of a blank card. */
   rows?: number;
 }
@@ -139,7 +139,7 @@ interface Editor { selected: BlockKey | null; onSelect: (k: BlockKey | null) => 
 
 export function VaccineCardView({ design: whole, size, data, style, editor, testid = "vaccine-card" }: { design: VaccineCardDesign; size: LayoutKey; data: CardData; style?: CSSProperties; editor?: Editor; testid?: string }) {
   const design = themed(whole, themeKey(size));
-  const none = data.blank === "all", emptyTable = !!data.blank;
+  const none = !!data.blank;
   let L = layoutFor(design, size);
   // a card for no animal has no QR to open, so its bank-card back carries the empty vaccine table instead
   if (none && size === "idback") L = { ...L, qr: { ...L.qr, show: false }, vaccines: { ...L.vaccines, show: true, x: 4, y: 7, w: 92, h: 86 }, next: { ...L.next, show: false }, footer: { ...L.footer, show: false }, title: { ...L.title, show: false }, header: { ...L.header, show: false }, animal: { ...L.animal, show: false }, owner: { ...L.owner, show: false }, photo: { ...L.photo, show: false } };
@@ -164,6 +164,8 @@ export function VaccineCardView({ design: whole, size, data, style, editor, test
   const paint = (k: "header" | "title" | "next" | "footer", base: CSSProperties): CSSProperties => ({
     ...base, ...((k === "title" ? C.title : C[`${k}_text`]) ? { color: k === "title" ? C.title : C[`${k}_text`] } : {}), ...(k !== "title" && C[`${k}_bg`] ? { background: C[`${k}_bg`] } : {}), ...(L[k].color ? { color: L[k].color } : {}), ...(L[k].bg ? { background: L[k].bg } : {}),
   });
+  /** border of the empty fields on a card filled in by hand */
+  const cell = `0.15cqw solid ${C.line || "#cbd5e1"}`;
   /** field names are a faded shade of the text unless they have a colour */
   const faded: CSSProperties = C.label ? { color: C.label } : { opacity: 0.6 };
 
@@ -204,11 +206,10 @@ export function VaccineCardView({ design: whole, size, data, style, editor, test
       : <div className="grid size-full place-items-center rounded-[0.8cqw]" style={{ background: C.photo_bg || `${P}14`, color: C.photo_icon || P }}><PawPrint className="size-1/2" /></div>,
     // the extra bottom padding keeps truncate from cutting the dots under Arabic letters
     animal: none ? (
-      <div className="flex h-full flex-col justify-between">
-        <p className="flex font-bold leading-tight" style={{ fontSize: "1.25em", color: C.name || (front ? P : undefined) }}>{name("name", "اسم الحيوان")}:&nbsp;<WriteLine /></p>
-        <div className={cn("grid flex-1 content-evenly gap-x-[4%] leading-tight", front ? "grid-cols-1" : "grid-cols-2")}>
-          {ANIMAL_FIELDS.filter(([k]) => !hide.has(k) && !(front && (k === "code" || k === "microchip"))).map(([k, l]) => <p key={k} className="flex"><span style={faded}>{name(k, l)}:&nbsp;</span><WriteLine /></p>)}
-        </div>
+      <div className={cn("grid h-full auto-rows-fr", front ? "grid-cols-1" : "grid-cols-2")} style={{ border: cell, borderRadius: "0.6cqw" }}>
+        {([["name", "اسم الحيوان"], ...ANIMAL_FIELDS.filter(([k]) => !hide.has(k) && !(front && (k === "code" || k === "microchip")))]).map(([k, l], i) => (
+          <p key={k} className={cn("flex items-center overflow-hidden px-[0.5em] leading-none", k === "name" && "col-span-full font-bold")} style={{ borderTop: i ? cell : undefined, borderInlineStart: !front && i && i % 2 === 0 ? cell : undefined, ...(k === "name" ? { color: C.name || (front ? P : undefined) } : faded) }} data-testid={`${testid}-blank-${k}`}>{name(k, l)}:</p>
+        ))}
       </div>
     ) : front ? (
       <div className="flex h-full flex-col">
@@ -234,16 +235,16 @@ export function VaccineCardView({ design: whole, size, data, style, editor, test
         {(L.qr.text || size === "idback") && <p className="mt-[0.5em] shrink-0 text-center leading-tight" style={{ color: L.qr.color || C.qr_text || undefined }}>{L.qr.text || "امسح الباركود لعرض المعلومات وسجل اللقاحات"}</p>}
       </div>
     ) : null,
-    owner: none ? <div className="grid h-full items-center"><p className="flex"><span style={faded}>{L.owner.text || "المربي"}:&nbsp;</span><WriteLine /><span style={faded}>&nbsp;{name("phone", "الهاتف")}:&nbsp;</span><WriteLine /></p></div>
+    owner: none ? <div className="grid h-full grid-cols-2" style={{ border: cell, borderRadius: "0.6cqw" }}>{[L.owner.text || "المربي", name("phone", "الهاتف")].map((l, i) => <p key={i} className="flex items-center overflow-hidden px-[0.5em] leading-none" style={{ ...faded, borderInlineStart: i ? cell : undefined }}>{l}:</p>)}</div>
       : <p className="flex h-full items-center truncate" style={{ justifyContent: justify("owner", "flex-start") }}><span style={faded}>{L.owner.text || "المربي"}:&nbsp;</span><b>{data.ownerName || "—"}</b>&nbsp;<span dir="ltr">{data.ownerPhone}</span></p>,
     vaccines: (
-      <table className={cn("w-full border-collapse", emptyTable && "h-full table-fixed")} style={{ fontSize: "1em" }} data-testid={`${testid}-table`}>
-        <thead><tr style={{ height: emptyTable ? "2em" : undefined, background: C.head_bg || (T === "classic" ? P : T === "modern" ? `${P}1f` : undefined), color: C.head_text || (T === "classic" ? "#fff" : P), borderBottom: T === "minimal" ? `0.2cqw solid ${C.line || P}` : undefined }}>
+      <table className={cn("w-full border-collapse", none && "h-full table-fixed")} style={{ fontSize: "1em" }} data-testid={`${testid}-table`}>
+        <thead><tr style={{ height: none ? "2em" : undefined, background: C.head_bg || (T === "classic" ? P : T === "modern" ? `${P}1f` : undefined), color: C.head_text || (T === "classic" ? "#fff" : P), borderBottom: T === "minimal" ? `0.2cqw solid ${C.line || P}` : undefined }}>
           <th className="px-[0.5em] py-[0.3em] text-start">{name("vaccine_name", "اللقاح")}</th>{cols.map(([k, l]) => <th key={k} className="px-[0.5em] py-[0.3em] text-start">{name(`col_${k}`, l)}</th>)}
         </tr></thead>
-        <tbody>{emptyTable ? Array.from({ length: data.rows ?? 10 }, (_, i) => (
+        <tbody>{none ? Array.from({ length: data.rows ?? 10 }, (_, i) => (
           <tr key={i} data-testid={`${testid}-blank-row`} style={{ background: (i % 2 ? C.row_alt || (T !== "minimal" ? `${P}0a` : "") : "") || (L.vaccines.bg ? undefined : C.row_bg) || undefined }}>
-            {["vaccine_name", ...cols.map(([k]) => k)].map((k) => <td key={k} style={{ border: `0.15cqw solid ${C.line || "#cbd5e1"}` }} />)}
+            {["vaccine_name", ...cols.map(([k]) => k)].map((k) => <td key={k} style={{ border: cell }} />)}
           </tr>)) : vax.length ? vax.map((v, i) => (
           <tr key={i} style={{ borderBottom: `0.1cqw solid ${C.line || "#cbd5e1"}`, background: (i % 2 ? C.row_alt || (T !== "minimal" ? `${P}0a` : "") : "") || (L.vaccines.bg ? undefined : C.row_bg) || undefined, color: L.vaccines.color || C.row_text || undefined }}>
             <td className="px-[0.5em] py-[0.25em] font-medium">{v.vaccine_name}</td>
@@ -253,7 +254,7 @@ export function VaccineCardView({ design: whole, size, data, style, editor, test
     ),
     next: (
       <div className="flex h-full items-center gap-[0.5em] rounded-[0.8cqw] px-[0.7em]" style={{ ...paint("next", { background: T === "minimal" ? undefined : `${A}26`, border: T === "minimal" ? `0.15cqw dashed ${C.next_line || A}` : C.next_line ? `0.2cqw solid ${C.next_line}` : undefined }), justifyContent: justify("next", "flex-start") }}>
-        <span className="opacity-70">{L.next.text || "الجرعة القادمة"}:</span>{emptyTable ? <span className="flex min-w-0 flex-1"><WriteLine />&nbsp;</span> : <b data-testid={`${testid}-next`}>{upcoming ? `${upcoming.vaccine_name} — ${fmtDate(String(upcoming.next_due))}` : "لا توجد"}</b>}
+        <span className="opacity-70">{L.next.text || "الجرعة القادمة"}:</span>{none ? <span className="flex min-w-0 flex-1"><WriteLine />&nbsp;</span> : <b data-testid={`${testid}-next`}>{upcoming ? `${upcoming.vaccine_name} — ${fmtDate(String(upcoming.next_due))}` : "لا توجد"}</b>}
       </div>
     ),
     footer: front ? (

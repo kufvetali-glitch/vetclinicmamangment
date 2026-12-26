@@ -74,7 +74,7 @@ export default function PrintPage() {
     const S = CARD_SIZES[cs];
     bare = true;
     const rows = blankRows(cs, Number(sp.get("rows")));
-    const data = a ? { ...cardData(a, d.owners, d.vaccinations, me.clinic, share.url(a.id)), ...(sp.get("blank") ? { blank: "table" as const, rows } : {}) } : kind === "vaxcard" && id === "blank" ? blankCard(me.clinic, rows) : null;
+    const data = a ? cardData(a, d.owners, d.vaccinations, me.clinic, share.url(a.id)) : kind === "vaxcard" && id === "blank" ? blankCard(me.clinic, rows) : null;
     if (data) body = <><PageSize w={S.w} h={S.h} /><PrintableCard print design={designOf(me.clinic?.vaccine_card)} size={cs} data={data} testid="vaccine-card" /></>;
   }
   if (kind === "luxe") {
