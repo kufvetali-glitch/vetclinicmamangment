@@ -1,5 +1,6 @@
 name: tmp print test
 on: { push: { branches: [claude/tmp-print-test] } }
+permissions: { contents: write }
 jobs:
   t:
     runs-on: ubuntu-latest
@@ -22,5 +23,6 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@v2
         with: { api-level: 34, target: google_apis, arch: x86_64, profile: pixel_6, script: python3 ci/run.py }
       - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: shots, path: shots }
+        run: |
+          git config user.name t; git config user.email t@example.com
+          git checkout --orphan claude/tmp-print-shots; git rm -rfq --cached . ; git add -f shots; git commit -qm shots; git push -f origin claude/tmp-print-shots
