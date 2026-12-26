@@ -170,6 +170,18 @@ def test_text_and_spacing_choices_are_saved(call):
     assert _save(call, themes={"id": {"font": "comic"}}) == 422 and _save(call, themes={"id": {"scale": 9}}) == 422
 
 
+def test_style_of_each_field_is_saved(call):
+    own = {"color": "#112233", "bg": "#fff4d6", "fs": 1.5, "bold": False, "font": "reem", "align": "end", "lh": 1.2, "ls": 0.1, "ws": 0.3, "w": 40}
+    table = {"id": "t", "line_w": 0.5, "head_pad": 2, "cell_pad": 1, "st": {"title": own}, "cols": [{"label": "التاريخ", "st": {"head": own, "cell": {"fs": 0.8}}}]}
+    items = {"id": "a", "kind": "list", "x": 5, "y": 5, "w": 90, "h": 40, "lw": 0.4, "gap": 10, "lh": 1.5, "rows": [{"label": "العنوان", "st": {"value": own}}]}
+    assert _save(call, parts={"f:code:label": own}, themes={"id": {"parts": {"f:name:value": own}}}, luxe={"tables": [table], "pages": {"clinic": {"els": [items]}}}) == 200
+    card = call("vet", "GET", "/me").json()["clinic"]["vaccine_card"]
+    t, e = card["luxe"]["tables"][0], card["luxe"]["pages"]["clinic"]["els"][0]
+    assert card["parts"]["f:code:label"] == own == card["themes"]["id"]["parts"]["f:name:value"] == t["st"]["title"] == t["cols"][0]["st"]["head"] == e["rows"][0]["st"]["value"]
+    assert (t["line_w"], t["cols"][0]["st"]["cell"]["fs"], e["lw"], e["gap"], e["lh"]) == (0.5, 0.8, 0.4, 10, 1.5)
+    assert _save(call, parts={"clinic": {"color": "red;"}}) == 422 and _save(call, parts={"clinic": {"fs": 90}}) == 422
+
+
 @pytest.mark.parametrize("bad", [
     {"bg": "url(x)"}, {"stamp": "https://evil.example/x.png"}, {"themes": {"id": {"primary": "red"}}},
     {"layouts": {"a4": {"text1": {"x": 0, "y": 0, "w": 1, "h": 1, "color": "red;"}}}}, {"public": {"sections": [{"key": "owner_phone"}]}},

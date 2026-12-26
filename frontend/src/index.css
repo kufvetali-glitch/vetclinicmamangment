@@ -156,3 +156,8 @@
   main { padding: 0 !important; margin: 0 !important; }
   @page { margin: 12mm; }
 }
+
+/* parts of a printed design that open their own controls when pressed in the designer */
+[data-part] { cursor: pointer; }
+[data-part]:hover { outline: 1px dashed #38bdf8; outline-offset: -1px; }
+[data-part][data-picked] { outline: 2px solid #0ea5e9; outline-offset: -2px; }

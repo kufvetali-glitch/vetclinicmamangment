@@ -6,6 +6,7 @@ import { PawPrint } from "lucide-react";
 import { SEX, SPECIES, ageText, fmtDate, today } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { fontCss } from "@/lib/fonts";
+import { DRAG_START, partCss, partOf } from "@/lib/parts";
 import type { CardBlock, CardColor, VaccineCardDesign } from "@/lib/types";
 
 export type CardSize = "a4" | "a5" | "a3" | "a6" | "card" | "cardA4";
@@ -21,7 +22,7 @@ const ID = { w: 85.6, h: 54 };
 export const isIdCard = (s: CardSize) => s === "card" || s === "cardA4";
 /** Pages a layout is designed for: one-page cards and the two faces of the bank-card-size ID. */
 export type LayoutKey = Exclude<CardSize, "card" | "cardA4"> | "idfront" | "idback";
-const PAGE_DIM: Record<LayoutKey, { w: number; h: number }> = { ...CARD_SIZES, idfront: ID, idback: ID };
+export const PAGE_DIM: Record<LayoutKey, { w: number; h: number }> = { ...CARD_SIZES, idfront: ID, idback: ID };
 export type BlockKey = "header" | "title" | "photo" | "animal" | "qr" | "owner" | "vaccines" | "next" | "footer" | "text1" | "text2" | "text3" | "stamp";
 export const BLOCKS: Record<BlockKey, string> = {
   header: "رأس العيادة", title: "العنوان", photo: "صورة الحيوان", animal: "بيانات الحيوان", qr: "رمز QR",
@@ -61,7 +62,7 @@ const DEFAULT_LAYOUTS: Record<LayoutKey, OwnLayout> = {
     owner: b(4, 78, 92, 8, 2.9, false), next: b(4, 68, 92, 9, 2.9, false), vaccines: b(4, 18, 92, 49, 2.7, false), footer: b(4, 88, 92, 9, 2.4, false),
   },
 };
-export const DEFAULT_DESIGN: VaccineCardDesign = { template: "classic", primary: "#0f766e", accent: "#f59e0b", title: "شهادة تطعيم", id_title: "بطاقة تعريف حيوان", footer: "يرجى إحضار هذا الكارت في كل زيارة", show_logo: true, hidden_fields: [], layouts: {}, bg: "", labels: {}, colors: {}, stamp: "", themes: {} };
+export const DEFAULT_DESIGN: VaccineCardDesign = { template: "classic", primary: "#0f766e", accent: "#f59e0b", title: "شهادة تطعيم", id_title: "بطاقة تعريف حيوان", footer: "يرجى إحضار هذا الكارت في كل زيارة", show_logo: true, hidden_fields: [], layouts: {}, bg: "", labels: {}, colors: {}, stamp: "", themes: {}, parts: {} };
 
 export function designOf(d?: VaccineCardDesign | null): VaccineCardDesign {
   return { ...DEFAULT_DESIGN, ...(d ?? {}) };
@@ -75,7 +76,7 @@ export const themeKey = (size: LayoutKey) => (size === "idfront" || size === "id
 export function themed(d: VaccineCardDesign, key: "id" | null): VaccineCardDesign {
   if (!key) return d;
   // the ID back is small, so it starts with the two dates only
-  const base = key === "id" ? { ...d, colors: {}, font: null, scale: null, lh: null, ls: null, ws: null, frame_w: null, corner: null, mark: null, hidden_fields: [...d.hidden_fields, "col_manufacturer", "col_batch", "col_vet_name"] } : d;
+  const base = key === "id" ? { ...d, colors: {}, parts: {}, font: null, scale: null, lh: null, ls: null, ws: null, frame_w: null, corner: null, mark: null, hidden_fields: [...d.hidden_fields, "col_manufacturer", "col_batch", "col_vet_name"] } : d;
   const own = Object.fromEntries(Object.entries(d.themes?.[key] ?? {}).filter(([, v]) => v !== null && v !== undefined));
   return { ...base, ...own };
 }
@@ -138,7 +139,8 @@ export const blankRows = (size: CardSize, n: number) => Math.min(BLANK_ROWS[size
 /** A dotted line to write on. */
 const WriteLine = () => <span className="min-w-0 flex-1 self-end" style={{ borderBottom: "0.2cqw dotted currentColor", opacity: 0.55, marginBottom: "0.25em" }} />;
 
-interface Editor { selected: BlockKey | null; onSelect: (k: BlockKey | null) => void; onChange: (k: BlockKey, blk: CardBlock) => void }
+/** `selected` names an element, or one part of it as "element/part". */
+interface Editor { selected: string | null; onSelect: (k: string | null) => void; onChange: (k: BlockKey, blk: CardBlock) => void }
 
 export function VaccineCardView({ design: whole, size, data, style, editor, testid = "vaccine-card" }: { design: VaccineCardDesign; size: LayoutKey; data: CardData; style?: CSSProperties; editor?: Editor; testid?: string }) {
   const design = themed(whole, themeKey(size));
@@ -172,16 +174,23 @@ export function VaccineCardView({ design: whole, size, data, style, editor, test
   /** field names are a faded shade of the text unless they have a colour */
   const faded: CSSProperties = C.label ? { color: C.label } : { opacity: 0.6 };
 
+  /** marks one part of an element, so that pressing it opens its own controls */
+  const at = (part: string) => (editor ? { "data-part": part, "data-picked": editor.selected?.split("/")[1] === part || undefined } : {});
+  const own = (part: string, usual?: string) => partCss(design.parts?.[part], usual);
+
   const drag = (k: BlockKey, mode: "move" | "size") => (e: React.PointerEvent) => {
     if (!editor || !root.current) return;
     e.preventDefault(); e.stopPropagation();
-    editor.onSelect(k);
+    if (mode === "move") editor.onSelect(partOf(k, e.target));
     const rect = root.current.getBoundingClientRect();
     const start = { x: e.clientX, y: e.clientY, blk: L[k] };
     const target = e.currentTarget as HTMLElement;
     target.setPointerCapture(e.pointerId);
     const r1 = (n: number) => Math.round(n * 2) / 2;
+    let moving = false;
     const move = (ev: PointerEvent) => {
+      if (!moving && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < DRAG_START) return;
+      moving = true;
       const dx = ((ev.clientX - start.x) / rect.width) * 100, dy = ((ev.clientY - start.y) / rect.height) * 100;
       const o = start.blk;
       editor.onChange(k, mode === "move"
@@ -202,10 +211,10 @@ export function VaccineCardView({ design: whole, size, data, style, editor, test
   const content: Record<BlockKey, ReactNode> = {
     header: (
       <div className="flex h-full items-center" style={{ gap: em(L.header.gap, "2%"), padding: L.header.pad == null ? "0 3%" : `0 ${L.header.pad}cqw`, ...paint("header", T === "classic" ? { background: P, color: "#fff", borderBottom: C.header_line ? `0.6cqw solid ${C.header_line}` : undefined } : T === "modern" ? { borderBottom: `0.6cqw solid ${C.header_line || A}`, color: P } : { borderBottom: `0.25cqw solid ${C.header_line || P}`, color: P }), justifyContent: justify("header", "flex-start") }}>
-        {design.show_logo && data.clinic.logo && <img src={data.clinic.logo} alt="" className="h-[70%] rounded object-cover" style={{ aspectRatio: "1" }} />}
+        {design.show_logo && data.clinic.logo && <img src={data.clinic.logo} alt="" className="rounded object-cover" style={{ aspectRatio: "1", height: `${Math.min(100, 70 * (design.parts?.logo?.fs ?? 1))}%` }} {...at("logo")} />}
         <div className="min-w-0">
-          <p className="truncate font-bold leading-tight" style={{ fontSize: "1.25em", ...lines("header") }} data-testid={`${testid}-clinic`}>{L.header.text || data.clinic.name}</p>
-          {!hide.has("clinic_line") && <p className="truncate leading-tight opacity-85" style={{ fontSize: second("header", 0.75), ...lines("header") }}>{L.header.text2 || <>{data.clinic.address} {data.clinic.phone && <>· <span dir="ltr">{data.clinic.phone}</span></>}</>}</p>}
+          <p className="truncate font-bold leading-tight" style={{ fontSize: "1.25em", ...lines("header"), ...own("clinic", "1.25em") }} {...at("clinic")} data-testid={`${testid}-clinic`}>{L.header.text || data.clinic.name}</p>
+          {!hide.has("clinic_line") && <p className="truncate leading-tight opacity-85" style={{ fontSize: second("header", 0.75), ...lines("header"), ...own("line", second("header", 0.75)) }} {...at("line")}>{L.header.text2 || <>{data.clinic.address} {data.clinic.phone && <>· <span dir="ltr">{data.clinic.phone}</span></>}</>}</p>}
         </div>
       </div>
     ),
@@ -216,19 +225,19 @@ export function VaccineCardView({ design: whole, size, data, style, editor, test
     animal: none ? (
       <div className={cn("grid h-full auto-rows-fr", front ? "grid-cols-1" : "grid-cols-2")} style={{ border: cell, borderRadius: "0.6cqw" }}>
         {([["name", "اسم الحيوان"], ...ANIMAL_FIELDS.filter(([k]) => !hide.has(k) && !(front && (k === "code" || k === "microchip")))]).map(([k, l], i) => (
-          <p key={k} className={cn("flex items-center overflow-hidden px-[0.5em] leading-none", k === "name" && "col-span-full font-bold")} style={{ borderTop: i ? cell : undefined, borderInlineStart: !front && i && i % 2 === 0 ? cell : undefined, ...(k === "name" ? { color: C.name || (front ? P : undefined) } : faded) }} data-testid={`${testid}-blank-${k}`}>{name(k, l)}:</p>
+          <p key={k} className={cn("flex items-center overflow-hidden px-[0.5em] leading-none", k === "name" && "col-span-full font-bold")} style={{ borderTop: i ? cell : undefined, borderInlineStart: !front && i && i % 2 === 0 ? cell : undefined, ...(k === "name" ? { color: C.name || (front ? P : undefined) } : faded), ...own(`f:${k}:label`) }} {...at(`f:${k}:label`)} data-testid={`${testid}-blank-${k}`}>{name(k, l)}:</p>
         ))}
       </div>
     ) : front ? (
       <div className="flex h-full flex-col" style={{ rowGap: em(L.animal.gap, "0") }}>
-        {!hide.has("name") && <p className="shrink-0 truncate pb-[0.3em] -mb-[0.3em] font-bold leading-tight" style={{ fontSize: second("animal", 1.6), color: C.name || L.animal.color || P, ...lines("animal") }} data-testid={`${testid}-animal-name`}>{design.labels.name && `${design.labels.name}: `}{data.animal.name}</p>}
-        {ANIMAL_FIELDS.filter(([k]) => !hide.has(k) && k !== "code" && k !== "microchip").map(([k, l]) => { const v = animalValue(data.animal, k); return v && v !== "—" ? <p key={k} className="flex shrink-0 gap-[3%] leading-[1.35]" style={lines("animal")}><span className="shrink-0" style={{ width: `${L.animal.lw ?? 22}%`, ...faded }}>{name(k, l)}</span><b className="min-w-0 truncate pb-[0.3em] -mb-[0.3em] font-semibold">{v}</b></p> : null; })}
+        {!hide.has("name") && <p className="shrink-0 truncate pb-[0.3em] -mb-[0.3em] font-bold leading-tight" style={{ fontSize: second("animal", 1.6), color: C.name || L.animal.color || P, ...lines("animal") }} data-testid={`${testid}-animal-name`}>{design.labels.name && <span {...at("f:name:label")} style={own("f:name:label")}>{design.labels.name}: </span>}<span {...at("f:name:value")} style={own("f:name:value")}>{data.animal.name}</span></p>}
+        {ANIMAL_FIELDS.filter(([k]) => !hide.has(k) && k !== "code" && k !== "microchip").map(([k, l]) => { const v = animalValue(data.animal, k); return v && v !== "—" ? <p key={k} className="flex shrink-0 gap-[3%] leading-[1.35]" style={lines("animal")}><span className="shrink-0" style={{ width: `${L.animal.lw ?? 22}%`, ...faded, ...own(`f:${k}:label`) }} {...at(`f:${k}:label`)}>{name(k, l)}</span><b className="min-w-0 truncate pb-[0.3em] -mb-[0.3em] font-semibold" style={own(`f:${k}:value`)} {...at(`f:${k}:value`)}>{v}</b></p> : null; })}
       </div>
     ) : (
       <div className="h-full">
-        {!hide.has("name") && <p className="font-bold leading-tight" style={{ fontSize: second("animal", 1.45), color: C.name || undefined, ...lines("animal") }} data-testid={`${testid}-animal-name`}>{design.labels.name && `${design.labels.name}: `}{data.animal.name}</p>}
+        {!hide.has("name") && <p className="font-bold leading-tight" style={{ fontSize: second("animal", 1.45), color: C.name || undefined, ...lines("animal") }} data-testid={`${testid}-animal-name`}>{design.labels.name && <span {...at("f:name:label")} style={own("f:name:label")}>{design.labels.name}: </span>}<span {...at("f:name:value")} style={own("f:name:value")}>{data.animal.name}</span></p>}
         <div className="mt-[0.4em] grid grid-cols-2 gap-x-[4%] leading-snug" style={{ rowGap: em(L.animal.gap, "0"), ...lines("animal") }}>
-          {ANIMAL_FIELDS.filter(([k]) => !hide.has(k)).map(([k, l]) => { const v = animalValue(data.animal, k); return v ? <p key={k} className="truncate pb-[0.3em] -mb-[0.3em]"><span style={faded}>{name(k, l)}: </span><span className={k === "code" || k === "microchip" ? "font-mono" : ""}>{v}</span></p> : null; })}
+          {ANIMAL_FIELDS.filter(([k]) => !hide.has(k)).map(([k, l]) => { const v = animalValue(data.animal, k); return v ? <p key={k} className="truncate pb-[0.3em] -mb-[0.3em]"><span style={{ ...faded, ...own(`f:${k}:label`) }} {...at(`f:${k}:label`)}>{name(k, l)}: </span><span className={k === "code" || k === "microchip" ? "font-mono" : ""} style={own(`f:${k}:value`)} {...at(`f:${k}:value`)}>{v}</span></p> : null; })}
         </div>
       </div>
     ),
@@ -243,36 +252,36 @@ export function VaccineCardView({ design: whole, size, data, style, editor, test
         {(L.qr.text || size === "idback") && <p className="shrink-0 text-center leading-tight" style={{ marginTop: em(L.qr.gap, "0.5em"), ...lines("qr"), color: L.qr.color || C.qr_text || undefined }}>{L.qr.text || "امسح الباركود لعرض المعلومات وسجل اللقاحات"}</p>}
       </div>
     ) : null,
-    owner: none ? <div className="grid h-full grid-cols-2" style={{ border: cell, borderRadius: "0.6cqw" }}>{[L.owner.text || "المربي", name("phone", "الهاتف")].map((l, i) => <p key={i} className="flex items-center overflow-hidden px-[0.5em] leading-none" style={{ ...faded, borderInlineStart: i ? cell : undefined }}>{l}:</p>)}</div>
-      : <p className="flex h-full items-center truncate" style={{ ...lines("owner"), gap: em(L.owner.gap, "0"), justifyContent: justify("owner", "flex-start") }}><span style={faded}>{L.owner.text || "المربي"}:&nbsp;</span><b>{data.ownerName || "—"}</b>{!hide.has("phone") && data.ownerPhone && <>&nbsp;{design.labels.phone && <span style={faded}>{design.labels.phone}:&nbsp;</span>}<span dir="ltr">{data.ownerPhone}</span></>}</p>,
+    owner: none ? <div className="grid h-full grid-cols-2" style={{ border: cell, borderRadius: "0.6cqw" }}>{[L.owner.text || "المربي", name("phone", "الهاتف")].map((l, i) => <p key={i} className="flex items-center overflow-hidden px-[0.5em] leading-none" style={{ ...faded, borderInlineStart: i ? cell : undefined, ...own(i ? "phone:label" : "owner:label") }}>{l}:</p>)}</div>
+      : <p className="flex h-full items-center truncate" style={{ ...lines("owner"), gap: em(L.owner.gap, "0"), justifyContent: justify("owner", "flex-start") }}><span style={{ ...faded, ...own("owner:label") }} {...at("owner:label")}>{L.owner.text || "المربي"}:&nbsp;</span><b style={own("owner:value")} {...at("owner:value")}>{data.ownerName || "—"}</b>{!hide.has("phone") && data.ownerPhone && <>&nbsp;{design.labels.phone && <span style={{ ...faded, ...own("phone:label") }} {...at("phone:label")}>{design.labels.phone}:&nbsp;</span>}<span dir="ltr" style={own("phone:value")} {...at("phone:value")}>{data.ownerPhone}</span></>}</p>,
     vaccines: (
       <table className={cn("w-full border-collapse", none && "h-full table-fixed")} style={{ fontSize: "1em", ...lines("vaccines") }} data-testid={`${testid}-table`}>
         <thead><tr style={{ height: none ? "2em" : undefined, background: C.head_bg || (T === "classic" ? P : T === "modern" ? `${P}1f` : undefined), color: C.head_text || (T === "classic" ? "#fff" : P), borderBottom: T === "minimal" ? `0.2cqw solid ${C.line || P}` : undefined }}>
-          <th className="px-[0.5em] py-[0.3em] text-start">{name("vaccine_name", "اللقاح")}</th>{cols.map(([k, l]) => <th key={k} className="px-[0.5em] py-[0.3em] text-start">{name(`col_${k}`, l)}</th>)}
+          {[["vaccine_name", name("vaccine_name", "اللقاح")], ...cols.map(([k, l]) => [k, name(`col_${k}`, l)])].map(([k, l]) => <th key={k} className="px-[0.5em] py-[0.3em] text-start" style={{ ...own(`c:${k}:label`), width: design.parts?.[`c:${k}:label`]?.w ? `${design.parts[`c:${k}:label`].w}%` : undefined }} {...at(`c:${k}:label`)}>{l}</th>)}
         </tr></thead>
         <tbody>{none ? Array.from({ length: data.rows ?? 10 }, (_, i) => (
           <tr key={i} data-testid={`${testid}-blank-row`} style={{ background: (i % 2 ? C.row_alt || (T !== "minimal" ? `${P}0a` : "") : "") || (L.vaccines.bg ? undefined : C.row_bg) || undefined }}>
-            {["vaccine_name", ...cols.map(([k]) => k)].map((k) => <td key={k} style={{ border: cell }} />)}
+            {["vaccine_name", ...cols.map(([k]) => k)].map((k) => <td key={k} style={{ border: cell, background: design.parts?.[`c:${k}:value`]?.bg || undefined }} />)}
           </tr>)) : vax.length ? vax.map((v, i) => (
           <tr key={i} style={{ borderBottom: `0.1cqw solid ${C.line || "#cbd5e1"}`, background: (i % 2 ? C.row_alt || (T !== "minimal" ? `${P}0a` : "") : "") || (L.vaccines.bg ? undefined : C.row_bg) || undefined, color: L.vaccines.color || C.row_text || undefined }}>
-            <td className="px-[0.5em] font-medium" style={cellPad}>{v.vaccine_name}</td>
-            {cols.map(([k]) => <td key={k} className={cn("px-[0.5em]", k === "batch" && "font-mono")} style={cellPad}>{k.endsWith("date") || k === "next_due" ? fmtDate(String(v[k as keyof CardVaccine] ?? "")) : String(v[k as keyof CardVaccine] ?? "")}</td>)}
+            <td className="px-[0.5em] font-medium" style={{ ...cellPad, ...own("c:vaccine_name:value") }} {...at("c:vaccine_name:value")}>{v.vaccine_name}</td>
+            {cols.map(([k]) => <td key={k} className={cn("px-[0.5em]", k === "batch" && "font-mono")} style={{ ...cellPad, ...own(`c:${k}:value`) }} {...at(`c:${k}:value`)}>{k.endsWith("date") || k === "next_due" ? fmtDate(String(v[k as keyof CardVaccine] ?? "")) : String(v[k as keyof CardVaccine] ?? "")}</td>)}
           </tr>)) : <tr><td colSpan={cols.length + 1} className="py-[0.6em] text-center opacity-60">لا توجد لقاحات مسجلة</td></tr>}</tbody>
       </table>
     ),
     next: (
       <div className="flex h-full items-center rounded-[0.8cqw] px-[0.7em]" style={{ gap: em(L.next.gap, "0.5em"), ...lines("next"), ...paint("next", { background: T === "minimal" ? undefined : `${A}26`, border: T === "minimal" ? `0.15cqw dashed ${C.next_line || A}` : C.next_line ? `0.2cqw solid ${C.next_line}` : undefined }), justifyContent: justify("next", "flex-start") }}>
-        <span className="opacity-70">{L.next.text || "الجرعة القادمة"}:</span>{none ? <span className="flex min-w-0 flex-1"><WriteLine />&nbsp;</span> : <b data-testid={`${testid}-next`}>{upcoming ? `${upcoming.vaccine_name} — ${fmtDate(String(upcoming.next_due))}` : "لا توجد"}</b>}
+        <span className="opacity-70" style={own("next:label")} {...at("next:label")}>{L.next.text || "الجرعة القادمة"}:</span>{none ? <span className="flex min-w-0 flex-1"><WriteLine />&nbsp;</span> : <b style={own("next:value")} {...at("next:value")} data-testid={`${testid}-next`}>{upcoming ? `${upcoming.vaccine_name} — ${fmtDate(String(upcoming.next_due))}` : "لا توجد"}</b>}
       </div>
     ),
     footer: front ? (
       <div className="flex h-full items-center justify-between" style={{ gap: em(L.footer.gap, "3%"), padding: L.footer.pad == null ? "0 4%" : `0 ${L.footer.pad}cqw`, ...paint("footer", { background: `${P}1f`, borderTop: `0.5cqw solid ${C.footer_line || A}` }) }}>
-        {([["code", "رقم الهوية"], ["microchip", "رقم الشريحة"]] as [string, string][]).map(([k, l]) => !hide.has(k) && none ? <p key={k} className="flex min-w-0 flex-1"><span className="opacity-65" style={{ fontSize: "0.75em" }}>{name(k, l)}:&nbsp;</span><WriteLine /></p> : !hide.has(k) && data.animal[k] ? <div key={k} className="leading-tight" style={lines("footer")}><p className="opacity-65" style={{ fontSize: second("footer", 0.65) }}>{name(k, l)}</p><p className="whitespace-nowrap font-mono font-bold" dir="ltr" data-testid={`${testid}-${k}`}>{String(data.animal[k])}</p></div> : null)}
+        {([["code", "رقم الهوية"], ["microchip", "رقم الشريحة"]] as [string, string][]).map(([k, l]) => !hide.has(k) && none ? <p key={k} className="flex min-w-0 flex-1"><span className="opacity-65" style={{ fontSize: "0.75em", ...own(`f:${k}:label`, "0.75em") }}>{name(k, l)}:&nbsp;</span><WriteLine /></p> : !hide.has(k) && data.animal[k] ? <div key={k} className="leading-tight" style={lines("footer")}><p className="opacity-65" style={{ fontSize: second("footer", 0.65), ...own(`f:${k}:label`, second("footer", 0.65)) }} {...at(`f:${k}:label`)}>{name(k, l)}</p><p className="whitespace-nowrap font-mono font-bold" dir="ltr" style={own(`f:${k}:value`)} {...at(`f:${k}:value`)} data-testid={`${testid}-${k}`}>{String(data.animal[k])}</p></div> : null)}
       </div>
     ) : (
       <div className="flex h-full items-center justify-between gap-[4%] px-[4%]" style={paint("footer", { borderTop: `0.2cqw solid ${C.footer_line || (T === "modern" ? A : P)}` })}>
-        <p className="min-w-0 flex-1 truncate opacity-80" style={{ ...lines("footer"), textAlign: L.footer.align || (id ? "center" : "start") }}>{L.footer.text || design.footer}</p>
-        {!id && <p className="shrink-0">{name("sign", "توقيع الطبيب")}: ________</p>}
+        <p className="min-w-0 flex-1 truncate opacity-80" style={{ ...lines("footer"), textAlign: L.footer.align || (id ? "center" : "start"), ...own("foot") }} {...at("foot")}>{L.footer.text || design.footer}</p>
+        {!id && <p className="shrink-0" style={own("sign")} {...at("sign")}>{name("sign", "توقيع الطبيب")}: ________</p>}
       </div>
     ),
     text1: freeText("text1"), text2: freeText("text2"), text3: freeText("text3"),
@@ -297,14 +306,14 @@ export function VaccineCardView({ design: whole, size, data, style, editor, test
       {size === "a6" && <div className="pointer-events-none absolute inset-y-0 left-1/2 border-l border-dashed border-slate-300" />}
       {(Object.keys(L) as BlockKey[]).filter((k) => L[k].show).map((k) => {
         const blk = L[k];
-        const sel = editor?.selected === k;
+        const sel = editor?.selected?.split("/")[0] === k;
         return (
           <div key={k} data-testid={`${testid}-block-${k}`}
             className={cn("absolute overflow-hidden", k === "header" && T === "classic" && "z-[1]", (k === "stamp" || k.startsWith("text")) && "z-[2]", editor && "cursor-move touch-none outline-1 outline-dashed outline-transparent hover:outline-sky-400", sel && "outline-2 outline-sky-500! z-10")}
             style={{ left: `${blk.x}%`, top: `${blk.y}%`, width: `${blk.w}%`, height: `${blk.h}%`, fontSize: `${blk.fs * (design.scale ?? 1)}cqw`, fontFamily: fontCss(blk.font), ...spaced(blk), color: blk.color || undefined, background: blk.bg || undefined, fontWeight: blk.bold ? 700 : undefined, textAlign: blk.align || undefined }}
             onPointerDown={editor ? drag(k, "move") : undefined}>
             {content[k]}
-            {sel && <span className="absolute bottom-0 right-0 size-3 cursor-nwse-resize rounded-sm bg-sky-500" onPointerDown={drag(k, "size")} data-testid={`${testid}-resize-${k}`} />}
+            {editor?.selected === k && <span className="absolute bottom-0 right-0 size-3 cursor-nwse-resize rounded-sm bg-sky-500" onPointerDown={drag(k, "size")} data-testid={`${testid}-resize-${k}`} />}
           </div>
         );
       })}

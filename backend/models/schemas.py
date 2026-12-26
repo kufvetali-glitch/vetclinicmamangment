@@ -31,6 +31,23 @@ LetterSpace = Annotated[float, Field(ge=-0.1, le=1)]  # em
 WordSpace = Annotated[float, Field(ge=-0.2, le=3)]  # em
 
 
+class PartStyle(BaseModel):
+    """One piece of text inside an element: a field's name, its value, a column's heading… None or "" follows the element."""
+    color: OptColor = ""
+    bg: OptColor = ""
+    fs: Optional[float] = Field(default=None, ge=0.3, le=4)  # multiple of its usual size
+    bold: Optional[bool] = None
+    font: CardFont = ""
+    align: Literal["", "start", "center", "end"] = ""
+    lh: Optional[LineHeight] = None
+    ls: Optional[LetterSpace] = None
+    ws: Optional[WordSpace] = None
+    w: Optional[float] = Field(default=None, ge=3, le=90)  # width of a table column, %
+
+
+PartStyles = Annotated[dict[Annotated[str, Field(max_length=40)], PartStyle], Field(max_length=80)]
+
+
 class CardType(BaseModel):
     """Text and frame of a whole card or ID; None follows the template. An element's own choice wins."""
     font: Optional[CardFont] = None
@@ -85,6 +102,7 @@ class CardTheme(CardType):
     hidden_fields: Optional[list[str]] = None
     labels: Optional[FieldLabels] = None
     colors: Optional[CardColors] = None  # never follows the card: the ID has its own
+    parts: Optional[PartStyles] = None  # as colors
 
 
 class PublicSection(BaseModel):
@@ -118,6 +136,7 @@ class LuxeRow(BaseModel):
     label_en: str = Field(default="", max_length=60)
     value: str = Field(default="", max_length=200)
     show: bool = True
+    st: dict[Literal["label", "en", "value"], PartStyle] = {}
 
 
 class LuxeEl(BaseModel):
@@ -152,6 +171,11 @@ class LuxeEl(BaseModel):
     rot: Literal[0, 90, 180, 270] = 0
     cols: int = Field(default=1, ge=1, le=2)
     rows: list[LuxeRow] = Field(default=[], max_length=16)
+    lh: Optional[LineHeight] = None
+    ls: Optional[LetterSpace] = None
+    ws: Optional[WordSpace] = None
+    lw: Optional[float] = Field(default=None, ge=0, le=3)  # thickness of a list's lines or a box's border, % of the page's width
+    gap: Optional[float] = Field(default=None, ge=0, le=40)  # between a list's columns, %
 
 
 class LuxePage(BaseModel):
@@ -166,6 +190,7 @@ class LuxeCol(BaseModel):
     w: float = Field(default=15, ge=4, le=80)
     bg: OptColor = ""  # this column alone; wins over the rows' colours
     color: OptColor = ""
+    st: dict[Literal["head", "en", "cell"], PartStyle] = {}
 
 
 class LuxeTable(BaseModel):
@@ -183,6 +208,10 @@ class LuxeTable(BaseModel):
     art: Optional[LuxeEl] = None  # the clinic's own design or picture behind the table, placed in % of the page as the table is read
     colors: dict[Literal["page", "head_bg", "head_text", "head_text_en", "row_bg", "row_alt", "text", "line", "title"], OptColor] = {}  # missing = the booklet's own
     bare: bool = False  # print only that design, without the table
+    st: dict[Literal["title", "title_en", "foot"], PartStyle] = {}
+    line_w: Optional[float] = Field(default=None, ge=0, le=2)  # % of the page's width, as are the two below
+    head_pad: Optional[float] = Field(default=None, ge=0, le=6)
+    cell_pad: Optional[float] = Field(default=None, ge=0, le=6)
 
 
 class LuxeDesign(BaseModel):
@@ -232,6 +261,7 @@ class VaccineCardDesign(CardType):
     bg: OptColor = ""
     labels: FieldLabels = {}  # field key → the clinic's own name for it
     colors: CardColors = {}
+    parts: PartStyles = {}
     stamp: str = Field(default="", max_length=700_000, pattern=r"^(data:image/(png|jpeg);base64,[A-Za-z0-9+/=]+)?$")
     themes: dict[Literal["book", "id"], CardTheme] = {}  # "book" is only read from designs saved before the old booklet was removed
     public: Optional[PublicPageDesign] = None

@@ -12,6 +12,7 @@ import { PetArt } from "@/components/PetArt";
 import { useQr } from "@/components/VaccineCard";
 import { fmtDate } from "@/lib/format";
 import { fillVars, foldOrder, luxePage, luxePages, type LuxeData, type LuxeSheetPage } from "@/lib/luxe";
+import { DRAG_START, partAt, partCss, partOf } from "@/lib/parts";
 import type { LuxeDesign, LuxeEl, LuxePageKey, LuxeTable, Rec } from "@/lib/types";
 
 const FONTS: Record<LuxeEl["font"], string> = {
@@ -67,18 +68,18 @@ function Qr({ url }: { url: string }) {
   return qr ? <img src={qr} alt="QR" className="size-full object-contain" /> : null;
 }
 
-function List({ e, d, data }: { e: LuxeEl; d: LuxeDesign; data: LuxeData }) {
-  const rows = e.rows.filter((r) => r.show);
+function List({ e, d, data, at }: { at: At; e: LuxeEl; d: LuxeDesign; data: LuxeData }) {
   return (
-    <div className="grid size-full" style={{ gridTemplateColumns: `repeat(${e.cols}, minmax(0, 1fr))`, gridAutoRows: "minmax(0, 1fr)", columnGap: "6%", fontFamily: FONTS[e.font], fontWeight: e.bold ? 700 : 400 }}>
-      {rows.map((r, i) => {
+    <div className="grid size-full" style={{ gridTemplateColumns: `repeat(${e.cols}, minmax(0, 1fr))`, gridAutoRows: "minmax(0, 1fr)", columnGap: `${e.gap ?? 6}%`, fontFamily: FONTS[e.font], fontWeight: e.bold ? 700 : 400 }}>
+      {e.rows.map((r, i) => {
+        if (!r.show) return null;
         const v = fillVars(r.value, data.vars);
         return (
-          <div key={i} className="flex min-w-0 flex-col justify-between overflow-hidden" style={{ borderBottom: `0.25cqw solid ${paint(d, d.line_color) || d.accent}`, paddingBottom: "0.6cqw", paddingTop: "1cqw" }}>
+          <div key={i} className="flex min-w-0 flex-col justify-between overflow-hidden" {...at(`row:${i}:value`)} style={{ borderBottom: `${e.lw ?? 0.25}cqw solid ${paint(d, d.line_color) || d.accent}`, paddingBottom: "0.6cqw", paddingTop: "1cqw" }}>
             <span className="flex items-baseline justify-between gap-[4%] whitespace-nowrap leading-none" style={{ fontSize: "0.82em", color: d.accent }}>
-              <span>{r.label}</span>{d.english && <span dir="ltr" style={{ fontWeight: 700 }}>{r.label_en}</span>}
+              <span {...at(`row:${i}:label`)} style={partCss(r.st?.label)}>{r.label}</span>{d.english && <span dir="ltr" {...at(`row:${i}:en`)} style={{ fontWeight: 700, ...partCss(r.st?.en) }}>{r.label_en}</span>}
             </span>
-            <span dir="auto" className="overflow-hidden text-start leading-[1.35]" style={{ fontSize: "1.08em", textAlign: "right" }}>{v}</span>
+            <span dir="auto" className="overflow-hidden text-start leading-[1.35]" style={{ fontSize: "1.08em", textAlign: "right", lineHeight: e.lh ?? undefined, ...partCss(r.st?.value, "1.08em"), ...(r.st?.value?.align ? { textAlign: ({ start: "right", center: "center", end: "left" } as const)[r.st.value.align] } : {}) }}>{v}</span>
           </div>
         );
       })}
@@ -110,43 +111,53 @@ function Frame({ e, d, ratio, children }: { e: LuxeEl; d: LuxeDesign; ratio: num
   );
 }
 
-function Element({ e, d, data, ratio, dark, ltr }: { ltr: boolean; e: LuxeEl; d: LuxeDesign; data: LuxeData; ratio: number; dark: string }) {
+function Element({ e, d, data, ratio, dark, ltr, at }: { at: At; ltr: boolean; e: LuxeEl; d: LuxeDesign; data: LuxeData; ratio: number; dark: string }) {
   const c = paint(d, e.color);
   switch (e.kind) {
     case "plumage": return d.plumage ? <Plumage color={c || d.accent} ratio={(e.h * ratio) / e.w} /> : null;
     case "emblem": { const a = artOf(e, data); if (a === "cat" || a === "dog") return <PetArt pet={a} palette={e.palette} fit={svgFit(e)} />; return a === "logo" ? (data.logo ? <img src={data.logo} alt="" className="size-full" style={imgFit(e, "contain")} /> : null) : a === "paw" ? <Paw color={c || d.accent} fit={svgFit(e)} /> : <Falcon color={c || d.accent} hole={dark} fit={svgFit(e)} />; }
     case "rule": return <div className="size-full" style={{ background: c || d.accent }} />;
-    case "box": return <div className="size-full" style={{ border: `0.4cqw solid ${c || d.accent}` }} />;
+    case "box": return <div className="size-full" style={{ border: `${e.lw ?? 0.4}cqw solid ${c || d.accent}` }} />;
     case "image": return e.image ? <img src={e.image} alt="" className="size-full" style={imgFit(e, "contain")} /> : null;
     case "qr": return data.qrUrl ? <Qr url={data.qrUrl} /> : <div className="grid size-full place-items-center text-center" style={{ border: `0.3cqw dashed ${d.accent}`, color: d.accent, fontSize: "3cqw" }}>ليبل الباركود</div>;
     case "photo": return data.photo ? <img src={data.photo} alt="" className="size-full" style={imgFit(e, "cover")} />
       : <div className="grid size-full place-items-center" style={{ border: `0.3cqw solid ${d.accent}`, color: d.accent, fontSize: "3cqw", fontFamily: BODY }}>صورة الحيوان</div>;
-    case "list": return <List e={e} d={d} data={data} />;
+    case "list": return <List e={e} d={d} data={data} at={at} />;
     default: return (
       <div className="flex size-full items-center" style={{ fontFamily: FONTS[e.font], fontWeight: e.bold ? 700 : e.font === "cormorant" ? 500 : 400 }}>
-        <span dir="auto" className="w-full whitespace-pre-line leading-[1.25]" style={{ textAlign: e.align === "center" ? "center" : (e.align === "start") === ltr ? "left" : "right" }}>{fillVars(e.text, data.vars)}</span>
+        <span dir="auto" className="w-full whitespace-pre-line leading-[1.25]" style={{ lineHeight: e.lh ?? undefined, textAlign: e.align === "center" ? "center" : (e.align === "start") === ltr ? "left" : "right" }}>{fillVars(e.text, data.vars)}</span>
       </div>
     );
   }
 }
 
+/** What is selected: an element's id, one of its parts as "id/part", a table's part, or "~page" for the page itself. */
+export const PAGE = "~page";
+export const elementOf = (sel: string | null | undefined) => sel?.split("/")[0];
+/** Marks a part, so that pressing it opens its own controls. */
+type At = (part: string) => { "data-part"?: string; "data-picked"?: boolean };
+const marker = (editor: LuxeEditor | undefined, of?: string): At => (part) => (editor ? { "data-part": part, "data-picked": editor.selected === (of ? `${of}/${part}` : part) || undefined } : {});
+
 export interface LuxeEditor { selected: string | null; onSelect: (id: string) => void; onChange: (id: string, p: Partial<LuxeEl>) => void }
 
 /** Moving and resizing an element of the page in `box` with the pointer. */
-const dragger = (box: RefObject<HTMLDivElement | null>, editor?: LuxeEditor) => (e: LuxeEl, resize: boolean) => (ev: PointerEvent) => {
+const dragger = (box: RefObject<HTMLDivElement | null>, editor?: LuxeEditor) => (e: LuxeEl, resize: boolean, onTap?: (x: number, y: number) => void) => (ev: PointerEvent) => {
   if (!editor || !box.current) return;
-  ev.preventDefault(); ev.stopPropagation(); editor.onSelect(e.id);
+  ev.preventDefault(); ev.stopPropagation(); if (!resize) editor.onSelect(partOf(e.id, ev.target));
   const r = box.current.getBoundingClientRect(), x0 = ev.clientX, y0 = ev.clientY;
   const fit = (n: number, lo: number, hi: number) => Math.round(Math.min(hi, Math.max(lo, n)) * 2) / 2;
+  let moving = false;
   const move = (m: globalThis.PointerEvent) => {
+    if (!moving && Math.hypot(m.clientX - x0, m.clientY - y0) < DRAG_START) return;
+    moving = true;
     const dx = ((m.clientX - x0) / r.width) * 100, dy = ((m.clientY - y0) / r.height) * 100;
     editor.onChange(e.id, resize ? { w: fit(e.w + dx, 2, 100 - e.x), h: fit(e.h + dy, 0.5, 100 - e.y) } : { x: fit(e.x + dx, 0, 100 - e.w), y: fit(e.y + dy, 0, 100 - e.h) });
   };
-  const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); };
+  const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); if (!moving) onTap?.(x0, y0); };
   window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
 };
 const Handle = ({ onPointerDown }: { onPointerDown: (ev: PointerEvent) => void }) => <span onPointerDown={onPointerDown} className="absolute bottom-0 right-0 size-4 cursor-nwse-resize touch-none rounded-sm bg-sky-500" data-testid="luxe-handle" />;
-const held = (editor: LuxeEditor | undefined, id: string) => (editor ? `absolute cursor-move touch-none ${editor.selected === id ? "outline-2 outline-sky-500" : "hover:outline hover:outline-sky-300"}` : "absolute");
+const held = (editor: LuxeEditor | undefined, id: string) => (editor ? `absolute cursor-move touch-none ${elementOf(editor.selected) === id ? "outline-2 outline-sky-500" : "hover:outline hover:outline-sky-300"}` : "absolute");
 
 /** A freely designed page: covers, clinic and animal. */
 export function LuxeFreePage({ design: d, k, data, style, editor }: { design: LuxeDesign; k: LuxePageKey; data: LuxeData; style?: CSSProperties; editor?: LuxeEditor }) {
@@ -155,12 +166,12 @@ export function LuxeFreePage({ design: d, k, data, style, editor }: { design: Lu
   const bg = paint(d, page.bg) || (k === "cover" || k === "cover_en" ? d.primary : d.paper);
   const drag = dragger(box, editor);
   return (
-    <div ref={box} dir={k === "cover_en" ? "ltr" : "rtl"} className="relative overflow-hidden" data-testid={`luxe-page-${k}`} style={{ containerType: "inline-size", background: bg, color: d.ink, ...EXACT, ...style }}>
+    <div ref={box} dir={k === "cover_en" ? "ltr" : "rtl"} onPointerDown={() => editor?.onSelect(PAGE)} className="relative overflow-hidden" data-testid={`luxe-page-${k}`} style={{ containerType: "inline-size", background: bg, color: d.ink, ...EXACT, ...style }}>
       {page.els.filter((e) => e.show && (editor || data.qrUrl || e.id !== "qr_note")).map((e) => (
         <div key={e.id} data-testid={`luxe-el-${e.id}`} onPointerDown={editor && drag(e, false)}
           className={held(editor, e.id)}
-          style={{ left: `${e.x}%`, top: `${e.y}%`, width: `${e.w}%`, height: `${e.h}%`, fontSize: `${e.fs * d.scale}cqw`, color: paint(d, e.color) || (k === "cover" || k === "cover_en" ? d.accent : d.ink), background: paint(d, e.bg) || undefined, borderRadius: isPicture(e) && e.radius ? radiusOf(e, d.page_h / d.page_w) : undefined }}>
-          {(() => { const x = <Element e={e} d={d} data={data} ratio={d.page_h / d.page_w} dark={paint(d, e.bg) || bg} ltr={k === "cover_en"} />; return isPicture(e) ? <Frame e={e} d={d} ratio={d.page_h / d.page_w}>{x}</Frame> : x; })()}
+          style={{ left: `${e.x}%`, top: `${e.y}%`, width: `${e.w}%`, height: `${e.h}%`, fontSize: `${e.fs * d.scale}cqw`, color: paint(d, e.color) || (k === "cover" || k === "cover_en" ? d.accent : d.ink), background: paint(d, e.bg) || undefined, borderRadius: e.radius ? radiusOf(e, d.page_h / d.page_w) : undefined, letterSpacing: e.ls ? `${e.ls}em` : undefined, wordSpacing: e.ws ? `${e.ws}em` : undefined, ...(isPicture(e) ? {} : { padding: e.pad ? `${e.pad}cqw` : undefined, border: e.bw ? `${e.bw}cqw solid ${paint(d, e.bc ?? "") || d.accent}` : undefined }) }}>
+          {(() => { const x = <Element e={e} d={d} data={data} ratio={d.page_h / d.page_w} dark={paint(d, e.bg) || bg} ltr={k === "cover_en"} at={marker(editor, e.id)} />; return isPicture(e) ? <Frame e={e} d={d} ratio={d.page_h / d.page_w}>{x}</Frame> : x; })()}
           {editor?.selected === e.id && <Handle onPointerDown={drag(e, true)} />}
         </div>
       ))}
@@ -174,6 +185,7 @@ export function tableMargin(d: LuxeDesign, t: LuxeTable): number[] {
   return t.margin?.length === 4 ? t.margin : [3.4, 4, 2.4, 4].map((n) => Math.round(n * w) / 100);
 }
 
+const SIDE = { start: "flex-start", center: "center", end: "flex-end" } as const;
 const DATES = ["given_date", "next_due", "visit_at", "follow_up"];
 function Cell({ k, rec }: { k: string; rec?: Rec }) {
   if (!rec || !k) return null;
@@ -189,41 +201,48 @@ function Cell({ k, rec }: { k: string; rec?: Rec }) {
 /** One ruled page. Wide tables are laid out on the page turned a quarter, so they keep the page's long side. */
 export function LuxeTablePage({ design: d, table: t, n, no, data, upright, style, editor }: { editor?: LuxeEditor; design: LuxeDesign; table: LuxeTable; n: number; no: number; data: LuxeData; upright?: boolean; style?: CSSProperties }) {
   const recs = t.fill && t.source !== "blank" ? data[t.source].slice(-t.rows * t.pages).slice(n * t.rows, (n + 1) * t.rows) : [];
-  const K = t.colors ?? {}, line = `0.18cqw ${d.line} ${K.line || d.line_color || d.accent}`;
+  const K = t.colors ?? {}, line = `${t.line_w ?? 0.18}cqw ${d.line} ${K.line || d.line_color || d.accent}`;
   const total = t.cols.reduce((s, c) => s + c.w, 0) || 1;
   const wide = d.landscape, turn = wide && !upright;
   const grid: CSSProperties = { display: "grid", gridTemplateColumns: t.cols.map((c) => `minmax(0, ${c.w}fr)`).join(" ") };
   const fs = (wide ? 2.6 : 2.9) * d.scale;
   const box = useRef<HTMLDivElement>(null), art = t.art?.image ? t.art : null, drag = dragger(box, editor);
   const ratio = wide ? d.page_w / d.page_h : d.page_h / d.page_w;
+  const at = marker(editor), onArt = !!art && editor?.selected === art.id;
+  const press = (ev: PointerEvent) => { ev.stopPropagation(); const part = partOf("", ev.target).slice(1); editor?.onSelect(part || (art ? art.id : PAGE)); };
+  // pressing the design where the table covers it chooses the table's part, so the design never blocks the table
+  const under = (x: number, y: number) => { const part = onArt && !t.bare && box.current && partAt(box.current, x, y); if (part) editor?.onSelect(part); };
   const inner = (
-    <div ref={box} dir={t.ltr ? "ltr" : "rtl"} className="relative flex size-full flex-col overflow-hidden" style={{ containerType: "inline-size" }}>
-      {art && <div data-testid="luxe-table-art" className={held(editor, art.id)} onPointerDown={editor && drag(art, false)} style={{ left: `${art.x}%`, top: `${art.y}%`, width: `${art.w}%`, height: `${art.h}%` }}>
+    <div ref={box} onPointerDown={editor && press} dir={t.ltr ? "ltr" : "rtl"} className="relative flex size-full flex-col overflow-hidden" style={{ containerType: "inline-size" }}>
+      {art && <div data-testid="luxe-table-art" className={held(editor, art.id)} onPointerDown={editor && drag(art, false, under)} style={{ left: `${art.x}%`, top: `${art.y}%`, width: `${art.w}%`, height: `${art.h}%` }}>
         <Frame e={art} d={d} ratio={ratio}><img src={art.image} alt="" className="size-full" style={imgFit(art, "contain")} /></Frame>
         {editor?.selected === art.id && <Handle onPointerDown={drag(art, true)} />}
       </div>}
-      {!(t.bare && art) && <div className={`relative flex min-h-0 flex-1 flex-col ${editor ? "pointer-events-none" : ""}`} style={{ padding: tableMargin(d, t).map((n) => `${((n / (wide ? d.page_h : d.page_w)) * 100).toFixed(3)}cqw`).join(" "), fontSize: `${fs}cqw`, fontFamily: BODY, gap: "1.6cqw" }}>
+      {!(t.bare && art) && <div className={`relative flex min-h-0 flex-1 flex-col ${onArt ? "pointer-events-none" : ""}`} style={{ padding: tableMargin(d, t).map((n) => `${((n / (wide ? d.page_h : d.page_w)) * 100).toFixed(3)}cqw`).join(" "), fontSize: `${fs}cqw`, fontFamily: BODY, gap: "1.6cqw" }}>
         {(t.heading || d.plumage) && <div className="flex shrink-0 items-end justify-between gap-[3%]">
-          {t.heading && <span className="shrink-0 leading-none" style={{ fontWeight: 700, fontSize: "1.75em", color: K.title || d.primary }}>{t.title}</span>}
+          {t.heading && <span className="shrink-0 leading-none" {...at("title:ar")} style={{ fontWeight: 700, fontSize: "1.75em", color: K.title || d.primary, ...partCss(t.st?.title, "1.75em") }}>{t.title}</span>}
           {d.plumage && <span className="min-w-0 flex-1 self-center" style={{ height: "3.1cqw" }}><Plumage color={d.accent} ratio={0.055} fade={false} /></span>}
-          {t.heading && d.english && <span dir="ltr" className="shrink-0 leading-none" style={{ fontWeight: 700, fontSize: "1.35em", color: K.title || d.accent }}>{t.title_en}</span>}
+          {t.heading && d.english && <span dir="ltr" className="shrink-0 leading-none" {...at("title:en")} style={{ fontWeight: 700, fontSize: "1.35em", color: K.title || d.accent, ...partCss(t.st?.title_en, "1.35em") }}>{t.title_en}</span>}
         </div>}
         <div className="flex min-h-0 flex-1 flex-col" style={{ borderTop: line, borderInlineStart: line }}>
           <div className="shrink-0" style={{ ...grid, background: K.head_bg || d.head_bg || d.primary, color: K.head_text || d.head_color || "#ffffff" }}>
-            {t.cols.map((c, i) => (
-              <div key={i} className="flex min-w-0 flex-col items-center justify-center overflow-hidden whitespace-nowrap text-center font-bold leading-tight" style={{ padding: "0.9cqw 0.3cqw", borderInlineEnd: line }}>
-                <span style={{ fontSize: `min(1em, ${(c.w / total) * 92 / Math.max(5, c.label.length) * 1.85}cqw)` }}>{c.label}</span>
-                {d.english && <span dir="ltr" style={{ fontWeight: 700, fontSize: `min(0.88em, ${(c.w / total) * 92 / Math.max(5, c.label_en.length) * 1.9}cqw)`, ...(K.head_text_en ? { color: K.head_text_en } : { opacity: 0.85 }) }}>{c.label_en}</span>}
+            {t.cols.map((c, i) => { const headFs = (text: string, k: number, most: number) => `min(${most}em, ${(c.w / total) * 92 / Math.max(5, text.length) * k}cqw)`; return (
+              <div key={i} className="flex min-w-0 flex-col items-center justify-center overflow-hidden whitespace-nowrap text-center font-bold leading-tight" {...at(`col:${i}:head`)} style={{ padding: `${t.head_pad ?? 0.9}cqw 0.3cqw`, borderInlineEnd: line, background: c.st?.head?.bg || undefined, alignItems: SIDE[c.st?.head?.align || "center"] }}>
+                <span style={{ fontSize: headFs(c.label, 1.85, 1), ...partCss({ ...c.st?.head, bg: "" }, headFs(c.label, 1.85, 1)) }}>{c.label}</span>
+                {d.english && <span dir="ltr" {...at(`col:${i}:en`)} style={{ fontWeight: 700, fontSize: headFs(c.label_en, 1.9, 0.88), ...(K.head_text_en ? { color: K.head_text_en } : { opacity: 0.85 }), ...partCss(c.st?.en, headFs(c.label_en, 1.9, 0.88)) }}>{c.label_en}</span>}
               </div>
-            ))}
+            ); })}
           </div>
           {Array.from({ length: t.rows }, (_, r) => (
             <div key={r} className="min-h-0 flex-1" style={{ ...grid, background: (r % 2 ? K.row_alt : "") || K.row_bg || undefined }} data-testid="luxe-row">
-              {t.cols.map((c, i) => <div key={i} className="flex min-h-0 min-w-0 flex-col overflow-hidden" style={{ padding: "0.8cqw", background: c.bg || undefined, color: c.color || undefined, borderInlineEnd: line, borderBottom: line, fontSize: DATES.includes(c.key) ? `min(1em, ${((c.w / total) * 92 - 1.8) / 5.4}cqw)` : undefined }}><Cell k={c.key} rec={recs[r]} /></div>)}
+              {t.cols.map((c, i) => {
+                const fit = DATES.includes(c.key) ? `min(1em, ${((c.w / total) * 92 - 1.8) / 5.4}cqw)` : undefined, st = c.st?.cell;
+                return <div key={i} {...at(`col:${i}:cell`)} className={`flex min-h-0 min-w-0 flex-col overflow-hidden ${st?.align ? "[&>*]:mx-0!" : ""}`} style={{ padding: `${t.cell_pad ?? 0.8}cqw`, background: c.bg || undefined, color: c.color || undefined, borderInlineEnd: line, borderBottom: line, fontSize: fit, ...partCss(st, fit), alignItems: st?.align ? SIDE[st.align] : undefined }}><Cell k={c.key} rec={recs[r]} /></div>;
+              })}
             </div>
           ))}
         </div>
-        {d.foot && <div className="flex shrink-0 justify-between leading-none" style={{ fontSize: "0.85em", color: d.accent }}><span>{data.vars.clinic}</span><span>{data.vars.name}</span><span dir="ltr">{no}</span></div>}
+        {d.foot && <div className="flex shrink-0 justify-between leading-none" {...at("foot")} style={{ fontSize: "0.85em", color: d.accent, ...partCss(t.st?.foot, "0.85em") }}><span>{data.vars.clinic}</span><span>{data.vars.name}</span><span dir="ltr">{no}</span></div>}
       </div>}
     </div>
   );
