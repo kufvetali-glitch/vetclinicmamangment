@@ -89,12 +89,33 @@ export function luxeData(d: LuxeDesign, clinic: Clinic | null | undefined, a?: R
 export const fillVars = (s: string, vars: Record<string, string>) => s.replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m);
 
 export type LuxeSheetPage = { kind: LuxePageKey } | { kind: "table"; table: LuxeTable; n: number };
+/** Every page and table in the clinic's order, left-out pages included. One the saved order does not know follows its usual neighbour. */
+function fullOrder(d: LuxeDesign): string[] {
+  const usual = ["cover", "clinic", "animal", ...d.tables.map((t) => `t:${t.id}`), "cover_en"];
+  const out = [...new Set(d.order ?? [])].filter((k) => usual.includes(k));
+  if (!out.length) return usual;
+  usual.forEach((k, i) => { if (!out.includes(k)) out.splice(i ? out.indexOf(usual[i - 1]) + 1 : 0, 0, k); });
+  return out;
+}
+/** The pages that are printed, in order: page keys and "t:<table id>". */
+export const luxeOrder = (d: LuxeDesign) => fullOrder(d).filter((k) => !(d.hide as string[]).includes(k));
+/** The order after moving a printed page one place back or forward among the printed ones. */
+export function luxeMove(d: LuxeDesign, key: string, by: number): string[] {
+  const all = fullOrder(d), shown = luxeOrder(d), other = shown[shown.indexOf(key) + by];
+  if (!other) return all;
+  return all.map((k) => (k === key ? other : k === other ? key : k));
+}
+
 /** Pages in reading order. A folded booklet needs a multiple of four, so the first list gets the extra pages. */
 export function luxePages(d: LuxeDesign): LuxeSheetPage[] {
-  const extra = (["clinic", "animal"] as const).filter((k) => !d.hide.includes(k)).map((kind) => ({ kind }));
-  const count = 2 + extra.length + d.tables.reduce((n, t) => n + t.pages, 0);
-  const tables = d.tables.map((t, i) => (i === 0 && d.fold ? { ...t, pages: t.pages + ((4 - (count % 4)) % 4) } : t));
-  return [{ kind: "cover" }, ...extra, ...tables.flatMap((table) => Array.from({ length: table.pages }, (_, n) => ({ kind: "table" as const, table, n }))), { kind: "cover_en" }];
+  const keys = luxeOrder(d), first = keys.find((k) => k.startsWith("t:"));
+  const count = keys.filter((k) => !k.startsWith("t:")).length + d.tables.reduce((n, t) => n + t.pages, 0);
+  return keys.flatMap((k): LuxeSheetPage[] => {
+    const t = d.tables.find((x) => `t:${x.id}` === k);
+    if (!t) return [{ kind: k as LuxePageKey }];
+    const table = k === first && d.fold ? { ...t, pages: t.pages + ((4 - (count % 4)) % 4) } : t;
+    return Array.from({ length: table.pages }, (_, n) => ({ kind: "table" as const, table, n }));
+  });
 }
 /** [left, right] page of every printed side for a right-hand (Arabic) spine; the outer sheet carries both covers. */
 export function foldOrder(n: number): [number, number][] {

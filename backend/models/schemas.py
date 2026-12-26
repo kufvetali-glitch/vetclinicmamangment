@@ -178,6 +178,7 @@ class LuxeDesign(BaseModel):
     clinic: dict[Literal["name", "name_en", "address", "address_en", "phone", "whatsapp", "facebook", "instagram"], Annotated[str, Field(max_length=160)]] = {}
     pages: dict[Literal["cover", "clinic", "animal", "cover_en"], LuxePage] = {}  # missing = the app's default page
     tables: list[LuxeTable] = Field(default=[], max_length=8)  # empty = the app's default tables
+    order: list[Annotated[str, Field(max_length=26)]] = Field(default=[], max_length=12)  # page keys and "t:<table id>"; empty = the usual order
 
     @model_validator(mode="after")
     def _pictures_fit(self):

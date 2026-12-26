@@ -113,6 +113,8 @@ export type LuxePageKey = "cover" | "clinic" | "animal" | "cover_en";
 export type LuxeClinicKey = "name" | "name_en" | "address" | "address_en" | "phone" | "whatsapp" | "facebook" | "instagram";
 /** Bilingual vaccine booklet; a missing page or an empty table list means the app's default. */
 export interface LuxeDesign {
+  /** Page keys and "t:<table id>"; empty means the usual order. */
+  order?: string[];
   page_w: number;
   page_h: number;
   fold: boolean;
