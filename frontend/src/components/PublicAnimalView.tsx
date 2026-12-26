@@ -1,4 +1,5 @@
 // What anyone sees after scanning an animal's QR. Shared by the page itself and its designer preview.
+import { printPage } from "@/lib/print";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { CalendarClock, ChevronDown, PawPrint, Printer, Syringe } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -93,7 +94,7 @@ export function PublicAnimalView({ p, size, onSize, extra }: { p: PublicAnimal; 
             <div className="mb-3 rounded-xl bg-muted/60 p-3"><div className={cn("mx-auto shadow", size === "a6" ? "max-w-[640px]" : size === "card" ? "max-w-[480px]" : "max-w-[420px]")}>
               <PrintableCard design={design} size={size} data={data} testid="public-card" />
             </div></div>
-            <Button onClick={() => window.print()} data-testid="public-print-card"><Printer className="size-4" />طباعة / حفظ PDF</Button>
+            <Button onClick={() => printPage()} data-testid="public-print-card"><Printer className="size-4" />طباعة / حفظ PDF</Button>
           </section>
         )}
       </div>

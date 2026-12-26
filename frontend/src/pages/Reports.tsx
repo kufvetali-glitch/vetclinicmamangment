@@ -1,3 +1,4 @@
+import { printPage } from "@/lib/print";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { BarChart3, FileSpreadsheet, Printer } from "lucide-react";
@@ -74,7 +75,7 @@ export default function Reports() {
       <PageHeader title="التقارير" subtitle="تقارير قابلة للطباعة والتصدير إلى Excel و PDF" icon={<BarChart3 className="size-5" />}
         actions={<>
           <Button variant="outline" onClick={() => exportXlsx(R_LABEL[type], rows)} disabled={!rows.length} data-testid="report-export-excel"><FileSpreadsheet className="size-4" />Excel</Button>
-          <Button variant="outline" onClick={() => window.print()} data-testid="report-print"><Printer className="size-4" />طباعة / PDF</Button>
+          <Button variant="outline" onClick={() => printPage()} data-testid="report-print"><Printer className="size-4" />طباعة / PDF</Button>
         </>} />
       <div className="mb-4 flex flex-wrap gap-2 no-print">
         {types.map((k) => (

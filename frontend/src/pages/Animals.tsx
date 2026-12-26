@@ -1,3 +1,4 @@
+import { openPrint } from "@/lib/print";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { FileSpreadsheet, PawPrint, Plus, QrCode, Users } from "lucide-react";
@@ -48,7 +49,7 @@ export default function Animals() {
           <Button variant="outline" onClick={() => nav("/owners")} data-testid="animals-owners-button"><Users className="size-4" />المربون</Button>
           <Button variant="outline" onClick={exportRows} data-testid="animals-export-button"><FileSpreadsheet className="size-4" />Excel</Button>
           <Button variant="outline" disabled={!rows.length} data-testid="animals-print-qr-cards" title="بطاقات QR لكل الحيوانات الظاهرة (8 في كل صفحة A4)"
-            onClick={() => { sessionStorage.setItem("vet.cards", JSON.stringify(rows.map((a) => a.id))); window.open("/print/cards/selected", "_blank"); }}><QrCode className="size-4" />بطاقات QR ({rows.length})</Button>
+            onClick={() => { sessionStorage.setItem("vet.cards", JSON.stringify(rows.map((a) => a.id))); openPrint("/print/cards/selected"); }}><QrCode className="size-4" />بطاقات QR ({rows.length})</Button>
           {can("create") && <Button onClick={() => dlg.show({ status: "active", sex: "unknown" })} data-testid="animals-add-button"><Plus className="size-4" />تسجيل حيوان</Button>}
         </>} />
       <DataTable testid="animals-table" rows={rows} columns={cols} onRowClick={(a) => nav(`/animals/${a.id}`)} searchPlaceholder="ابحث بالرقم، الاسم، المربي، الهاتف، الشريحة…"

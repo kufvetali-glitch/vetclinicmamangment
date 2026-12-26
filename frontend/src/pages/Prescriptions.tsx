@@ -1,3 +1,4 @@
+import { openPrint } from "@/lib/print";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Pill as PillIcon, Plus, Printer, Trash2 } from "lucide-react";
@@ -108,7 +109,7 @@ export default function Prescriptions() {
       render: (r) => (r.items ?? []).some((i: Rec) => !i.end_date || i.end_date >= t) ? <Pill className="border-sky-400 bg-sky-200 text-sky-950">جارٍ</Pill> : <Pill className="bg-muted">منتهٍ</Pill> },
     { key: "vet_name", label: "الطبيب" },
     { key: "actions", label: "", render: (r) => <span className="flex gap-1" onClick={(e) => e.stopPropagation()}>
-      <Button size="icon-sm" variant="ghost" onClick={() => window.open(`/print/prescription/${r.id}`, "_blank")} aria-label="طباعة" data-testid="prescription-print-button"><Printer className="size-4" /></Button>
+      <Button size="icon-sm" variant="ghost" onClick={() => openPrint(`/print/prescription/${r.id}`)} aria-label="طباعة" data-testid="prescription-print-button"><Printer className="size-4" /></Button>
       {can("edit") && <Button size="sm" variant="ghost" onClick={() => setDlg({ open: true, initial: r })} data-testid="prescription-edit-button">تعديل</Button>}
     </span> },
   ];

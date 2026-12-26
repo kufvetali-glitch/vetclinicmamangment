@@ -1,3 +1,4 @@
+import { openPrint } from "@/lib/print";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Ban, MessageCircle, Plus, Printer } from "lucide-react";
@@ -90,7 +91,7 @@ export default function InvoiceView() {
   };
   const cust = customerOf(inv, d.owners);
   const share = `${INVOICE_TYPE[inv.type ?? "clinic"]} ${invCode(inv)} من ${me.clinic?.name}\nالإجمالي: ${iqd(t.total)}\nالمدفوع: ${iqd(t.paid)}\nالمتبقي: ${iqd(t.remaining)}`;
-  const print = (s: string) => window.open(`/print/invoice/${inv.id}?size=${s}`, "_blank");
+  const print = (s: string) => openPrint(`/print/invoice/${inv.id}?size=${s}`);
   return (
     <div className="mx-auto max-w-3xl">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 no-print">
