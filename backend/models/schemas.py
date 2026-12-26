@@ -134,6 +134,8 @@ class LuxeCol(BaseModel):
     label: str = Field(default="", max_length=40)
     label_en: str = Field(default="", max_length=40)
     w: float = Field(default=15, ge=4, le=80)
+    bg: OptColor = ""  # this column alone; wins over the rows' colours
+    color: OptColor = ""
 
 
 class LuxeTable(BaseModel):
@@ -149,6 +151,7 @@ class LuxeTable(BaseModel):
     margin: list[Annotated[float, Field(ge=0, le=40)]] = Field(default=[], max_length=4)  # mm: top, right, bottom, left of the table as read; empty = automatic
     cols: list[LuxeCol] = Field(default=[], max_length=10)
     art: Optional[LuxeEl] = None  # the clinic's own design or picture behind the table, placed in % of the page as the table is read
+    colors: dict[Literal["page", "head_bg", "head_text", "head_text_en", "row_bg", "row_alt", "text", "line", "title"], OptColor] = {}  # missing = the booklet's own
     bare: bool = False  # print only that design, without the table
 
 

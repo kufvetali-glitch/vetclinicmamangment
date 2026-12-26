@@ -106,8 +106,9 @@ export interface LuxeEl {
   rows: LuxeRow[];
 }
 export interface LuxePage { bg: string; els: LuxeEl[] }
-export interface LuxeCol { key: string; label: string; label_en: string; w: number }
-export interface LuxeTable { id: string; title: string; title_en: string; source: "vaccines" | "visits" | "blank"; fill: boolean; ltr: boolean; heading?: boolean; pages: number; rows: number; margin?: number[]; cols: LuxeCol[]; /** the clinic's own design behind the table; `bare` prints it without the table */ art?: LuxeEl | null; bare?: boolean }
+export interface LuxeCol { key: string; label: string; label_en: string; w: number; bg?: string; color?: string }
+export type LuxeTableColor = "page" | "head_bg" | "head_text" | "head_text_en" | "row_bg" | "row_alt" | "text" | "line" | "title";
+export interface LuxeTable { id: string; title: string; title_en: string; source: "vaccines" | "visits" | "blank"; fill: boolean; ltr: boolean; heading?: boolean; pages: number; rows: number; margin?: number[]; cols: LuxeCol[]; colors?: Partial<Record<LuxeTableColor, string>>; /** the clinic's own design behind the table; `bare` prints it without the table */ art?: LuxeEl | null; bare?: boolean }
 export type LuxePageKey = "cover" | "clinic" | "animal" | "cover_en";
 export type LuxeClinicKey = "name" | "name_en" | "address" | "address_en" | "phone" | "whatsapp" | "facebook" | "instagram";
 /** Bilingual vaccine booklet; a missing page or an empty table list means the app's default. */

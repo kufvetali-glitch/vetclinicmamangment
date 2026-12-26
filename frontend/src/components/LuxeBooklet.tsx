@@ -189,7 +189,7 @@ function Cell({ k, rec }: { k: string; rec?: Rec }) {
 /** One ruled page. Wide tables are laid out on the page turned a quarter, so they keep the page's long side. */
 export function LuxeTablePage({ design: d, table: t, n, no, data, upright, style, editor }: { editor?: LuxeEditor; design: LuxeDesign; table: LuxeTable; n: number; no: number; data: LuxeData; upright?: boolean; style?: CSSProperties }) {
   const recs = t.fill && t.source !== "blank" ? data[t.source].slice(-t.rows * t.pages).slice(n * t.rows, (n + 1) * t.rows) : [];
-  const line = `0.18cqw ${d.line} ${d.line_color || d.accent}`;
+  const K = t.colors ?? {}, line = `0.18cqw ${d.line} ${K.line || d.line_color || d.accent}`;
   const total = t.cols.reduce((s, c) => s + c.w, 0) || 1;
   const wide = d.landscape, turn = wide && !upright;
   const grid: CSSProperties = { display: "grid", gridTemplateColumns: t.cols.map((c) => `minmax(0, ${c.w}fr)`).join(" ") };
@@ -204,22 +204,22 @@ export function LuxeTablePage({ design: d, table: t, n, no, data, upright, style
       </div>}
       {!(t.bare && art) && <div className={`relative flex min-h-0 flex-1 flex-col ${editor ? "pointer-events-none" : ""}`} style={{ padding: tableMargin(d, t).map((n) => `${((n / (wide ? d.page_h : d.page_w)) * 100).toFixed(3)}cqw`).join(" "), fontSize: `${fs}cqw`, fontFamily: BODY, gap: "1.6cqw" }}>
         {(t.heading || d.plumage) && <div className="flex shrink-0 items-end justify-between gap-[3%]">
-          {t.heading && <span className="shrink-0 leading-none" style={{ fontWeight: 700, fontSize: "1.75em", color: d.primary }}>{t.title}</span>}
+          {t.heading && <span className="shrink-0 leading-none" style={{ fontWeight: 700, fontSize: "1.75em", color: K.title || d.primary }}>{t.title}</span>}
           {d.plumage && <span className="min-w-0 flex-1 self-center" style={{ height: "3.1cqw" }}><Plumage color={d.accent} ratio={0.055} fade={false} /></span>}
-          {t.heading && d.english && <span dir="ltr" className="shrink-0 leading-none" style={{ fontWeight: 700, fontSize: "1.35em", color: d.accent }}>{t.title_en}</span>}
+          {t.heading && d.english && <span dir="ltr" className="shrink-0 leading-none" style={{ fontWeight: 700, fontSize: "1.35em", color: K.title || d.accent }}>{t.title_en}</span>}
         </div>}
         <div className="flex min-h-0 flex-1 flex-col" style={{ borderTop: line, borderInlineStart: line }}>
-          <div className="shrink-0" style={{ ...grid, background: d.head_bg || d.primary, color: d.head_color || "#ffffff" }}>
+          <div className="shrink-0" style={{ ...grid, background: K.head_bg || d.head_bg || d.primary, color: K.head_text || d.head_color || "#ffffff" }}>
             {t.cols.map((c, i) => (
               <div key={i} className="flex min-w-0 flex-col items-center justify-center overflow-hidden whitespace-nowrap text-center font-bold leading-tight" style={{ padding: "0.9cqw 0.3cqw", borderInlineEnd: line }}>
                 <span style={{ fontSize: `min(1em, ${(c.w / total) * 92 / Math.max(5, c.label.length) * 1.85}cqw)` }}>{c.label}</span>
-                {d.english && <span dir="ltr" style={{ fontWeight: 700, fontSize: `min(0.88em, ${(c.w / total) * 92 / Math.max(5, c.label_en.length) * 1.9}cqw)`, opacity: 0.85 }}>{c.label_en}</span>}
+                {d.english && <span dir="ltr" style={{ fontWeight: 700, fontSize: `min(0.88em, ${(c.w / total) * 92 / Math.max(5, c.label_en.length) * 1.9}cqw)`, ...(K.head_text_en ? { color: K.head_text_en } : { opacity: 0.85 }) }}>{c.label_en}</span>}
               </div>
             ))}
           </div>
           {Array.from({ length: t.rows }, (_, r) => (
-            <div key={r} className="min-h-0 flex-1" style={grid} data-testid="luxe-row">
-              {t.cols.map((c, i) => <div key={i} className="flex min-h-0 min-w-0 flex-col overflow-hidden" style={{ padding: "0.8cqw", borderInlineEnd: line, borderBottom: line, fontSize: DATES.includes(c.key) ? `min(1em, ${((c.w / total) * 92 - 1.8) / 5.4}cqw)` : undefined }}><Cell k={c.key} rec={recs[r]} /></div>)}
+            <div key={r} className="min-h-0 flex-1" style={{ ...grid, background: (r % 2 ? K.row_alt : "") || K.row_bg || undefined }} data-testid="luxe-row">
+              {t.cols.map((c, i) => <div key={i} className="flex min-h-0 min-w-0 flex-col overflow-hidden" style={{ padding: "0.8cqw", background: c.bg || undefined, color: c.color || undefined, borderInlineEnd: line, borderBottom: line, fontSize: DATES.includes(c.key) ? `min(1em, ${((c.w / total) * 92 - 1.8) / 5.4}cqw)` : undefined }}><Cell k={c.key} rec={recs[r]} /></div>)}
             </div>
           ))}
         </div>
@@ -228,7 +228,7 @@ export function LuxeTablePage({ design: d, table: t, n, no, data, upright, style
     </div>
   );
   return (
-    <div className="relative overflow-hidden" data-testid={`luxe-table-${t.id}-${n}`} style={{ containerType: "size", background: d.paper, color: d.ink, ...EXACT, ...style }}>
+    <div className="relative overflow-hidden" data-testid={`luxe-table-${t.id}-${n}`} style={{ containerType: "size", background: K.page || d.paper, color: K.text || d.ink, ...EXACT, ...style }}>
       {turn ? <div className="absolute left-1/2 top-1/2" style={{ width: "100cqh", height: "100cqw", transform: "translate(-50%, -50%) rotate(90deg)" }}>{inner}</div> : <div className="absolute inset-0">{inner}</div>}
     </div>
   );

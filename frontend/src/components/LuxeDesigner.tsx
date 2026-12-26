@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { pagePicture, stampDataUrl, type PagePicture } from "@/lib/format";
 import { DEFAULT_LUXE, DEFAULT_PAGES, LUXE_SIZES, SOURCES, clinicVars, el, luxeHow, luxeOf, luxePage, luxePages, newId, type LuxeData } from "@/lib/luxe";
 import { cn } from "@/lib/utils";
-import type { Clinic, LuxeClinicKey, LuxeCol, LuxeDesign, LuxeEl, LuxePage, LuxePageKey, LuxeRow, LuxeTable } from "@/lib/types";
+import type { Clinic, LuxeClinicKey, LuxeCol, LuxeDesign, LuxeEl, LuxePage, LuxePageKey, LuxeRow, LuxeTable, LuxeTableColor } from "@/lib/types";
 
 const PAGES: [LuxePageKey, string][] = [["cover", "الغلاف العربي"], ["cover_en", "الغلاف الإنجليزي"], ["clinic", "صفحة العيادة"], ["animal", "معلومات الحيوان"]];
 const CLINIC: [LuxeClinicKey, string][] = [["name", "اسم العيادة"], ["name_en", "الاسم بالإنجليزي"], ["address", "العنوان"], ["address_en", "العنوان بالإنجليزي"], ["whatsapp", "رقم واتساب"], ["phone", "الهاتف"], ["facebook", "حساب الفيسبوك"], ["instagram", "حساب الانستقرام"]];
@@ -110,6 +110,10 @@ function TableEditor({ d, t, set, onView, onSel }: { onSel: (id: string | null) 
   const edit = (p: Partial<LuxeTable>) => set({ tables: d.tables.map((x) => (x === t ? { ...t, ...p } : x)) });
   const setCol = (i: number, p: Partial<LuxeCol>) => edit({ cols: t.cols.map((c, k) => (k === i ? { ...c, ...p } : c)) });
   const src = SOURCES[t.source], margin = tableMargin(d, t), art = t.art;
+  const colors = t.colors ?? {}, paper = colors.page || d.paper;
+  const palette: [LuxeTableColor, string, string][] = [["page", "خلفية الصفحة", d.paper], ["text", "الكتابة في الخانات", d.ink], ["head_bg", "خلفية العناوين", d.head_bg || d.primary], ["head_text", "نص العناوين", d.head_color || "#ffffff"], ["head_text_en", "العناوين بالإنجليزي", colors.head_text || d.head_color || "#ffffff"],
+    ["line", "الخطوط", d.line_color || d.accent], ["row_bg", "خلفية الصفوف", paper], ["row_alt", "الصفوف المتناوبة", colors.row_bg || paper], ...(t.heading ? [["title", "العنوان فوق الجدول", d.primary] as [LuxeTableColor, string, string]] : [])];
+  const setColor = (k: LuxeTableColor, v: string) => { const { [k]: _old, ...rest } = colors; void _old; edit({ colors: v ? { ...rest, [k]: v } : rest }); };
   const editArt = (p: Partial<LuxeEl>) => art && edit({ art: { ...art, ...p } });
   const uploadArt = async (f: File) => {
     const p = await readPicture(d, f);
@@ -131,6 +135,11 @@ function TableEditor({ d, t, set, onView, onSel }: { onSel: (id: string | null) 
           <Button variant="ghost" size="sm" onClick={() => { edit({ art: null, bare: false }); onSel(null); }} data-testid="luxe-table-art-remove"><Trash2 className="size-4" />إزالة التصميم</Button>
         </> : <p className="text-xs text-muted-foreground">يظهر خلف الجدول في كل صفحات هذه القائمة.</p>}
       </div>
+      <Section title={`ألوان ${t.title || "القائمة"}`} open>
+        <div className="grid grid-cols-2 gap-2" data-testid="luxe-table-colors">{palette.map(([k, l, a]) => <ColorField key={k} label={l} value={colors[k] ?? ""} auto={a} onChange={(v) => setColor(k, v)} testid={`luxe-tc-${k}`} />)}</div>
+        <p className="text-xs text-muted-foreground">لكل خانة لونها أيضاً في قسم «الخانات» أدناه.</p>
+        <Button variant="ghost" size="sm" onClick={() => edit({ colors: {}, cols: t.cols.map((c) => ({ ...c, bg: "", color: "" })) })} data-testid="luxe-tc-reset"><RotateCcw className="size-4" />الألوان الأصلية</Button>
+      </Section>
       <Label className="grid gap-1 text-xs">العنوان<Input maxLength={60} value={t.title} onChange={(e) => edit({ title: e.target.value })} data-testid="luxe-table-title" /></Label>
       <Label className="grid gap-1 text-xs">العنوان بالإنجليزي<Input dir="ltr" maxLength={60} value={t.title_en} onChange={(e) => edit({ title_en: e.target.value })} data-testid="luxe-table-title-en" /></Label>
       <label className="flex items-center gap-2"><Checkbox checked={!!t.heading} onCheckedChange={(c: boolean) => edit({ heading: c })} data-testid="luxe-table-heading" />طباعة العنوان فوق الجدول</label>
@@ -155,6 +164,7 @@ function TableEditor({ d, t, set, onView, onSel }: { onSel: (id: string | null) 
           <div className="grid grid-cols-2 gap-1.5"><Input className="h-8" dir="ltr" maxLength={40} value={c.label_en} placeholder="English" aria-label="اسم الخانة بالإنجليزي" onChange={(e) => setCol(i, { label_en: e.target.value })} />
             {src.cols.length > 0 && <select className="field h-8 py-0" value={c.key} aria-label="محتوى الخانة" onChange={(e) => setCol(i, { key: e.target.value })} data-testid={`luxe-col-key-${i}`}><option value="">فارغة للكتابة</option>{src.cols.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>}</div>
           <input type="range" min={5} max={60} value={c.w} aria-label="عرض الخانة" className="accent-primary" onChange={(e) => setCol(i, { w: Number(e.target.value) })} data-testid={`luxe-col-width-${i}`} />
+          <div className="grid grid-cols-2 gap-2"><ColorField label="خلفية الخانة" value={c.bg ?? ""} auto={colors.row_bg || paper} onChange={(bg) => setCol(i, { bg })} testid={`luxe-col-bg-${i}`} /><ColorField label="كتابة الخانة" value={c.color ?? ""} auto={colors.text || d.ink} onChange={(color) => setCol(i, { color })} testid={`luxe-col-color-${i}`} /></div>
         </div>
       ))}
       {t.cols.length < 10 && <Button variant="outline" size="sm" onClick={() => edit({ cols: [...t.cols, { key: "", label: "خانة جديدة", label_en: "", w: 15 }] })} data-testid="luxe-col-add"><Plus className="size-4" />خانة جديدة</Button>}
