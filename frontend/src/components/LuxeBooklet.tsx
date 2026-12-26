@@ -247,9 +247,12 @@ export function LuxeSheets({ design: d, data, print }: { design: LuxeDesign; dat
   // half a millimetre short, so rounding never spills onto an extra blank sheet
   const box: CSSProperties = print ? { width: `${w}mm`, height: `${d.page_h - 0.5}mm` } : { width: "100%", aspectRatio: `${w} / ${d.page_h}` };
   // the covers' colour also fills the hairline between them and that half millimetre
-  const paper = (k: LuxePageKey) => paint(d, luxePage(d, k).bg) || d.primary;
+  const paper = (p: LuxeSheetPage) => (p.kind === "table" ? "" : paint(d, luxePage(d, p.kind).bg) || (p.kind.startsWith("cover") ? d.primary : ""));
   const bleed = (i: number): CSSProperties => {
-    const c = i === 0 ? paper("cover") : !d.fold && i === pages.length - 1 ? paper("cover_en") : "";
+    const c = i === 0 || (!d.fold && i === pages.length - 1) ? paper(pages[i]) : "", back = d.fold ? paper(pages[pages.length - 1]) : c;
+    if (i > 0 && !c) return {};
+    // two different covers side by side: each half keeps its own colour
+    if (back !== c) return i === 0 ? { background: `linear-gradient(to right, ${c || "#ffffff"} 50%, ${back || "#ffffff"} 50%)`, ...EXACT } : {};
     return c ? { background: c, ...EXACT, ...(print ? { boxShadow: `0 1mm 0 ${c}` } : {}) } : {};
   };
   return (

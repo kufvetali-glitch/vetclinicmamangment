@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { pagePicture, stampDataUrl, type PagePicture } from "@/lib/format";
-import { DEFAULT_LUXE, DEFAULT_PAGES, LUXE_SIZES, SOURCES, clinicVars, el, luxeHow, luxeOf, luxePage, luxePages, newId, type LuxeData } from "@/lib/luxe";
+import { DEFAULT_LUXE, DEFAULT_PAGES, LUXE_SIZES, SOURCES, clinicVars, el, luxeHow, luxeMove, luxeOf, luxeOrder, luxePage, luxePages, newId, type LuxeData } from "@/lib/luxe";
 import { cn } from "@/lib/utils";
 import type { Clinic, LuxeClinicKey, LuxeCol, LuxeDesign, LuxeEl, LuxePage, LuxePageKey, LuxeRow, LuxeTable, LuxeTableColor } from "@/lib/types";
 
@@ -100,13 +100,25 @@ export function LuxeEditorPanel({ value, clinic, view, onView, sel, onSel, onCha
             onClick={() => { const t: LuxeTable = { id: newId(), title: "قائمة جديدة", title_en: "", source: "blank", fill: true, ltr: true, pages: 1, rows: 5, cols: [{ key: "", label: "التاريخ", label_en: "Date", w: 20 }, { key: "", label: "التفاصيل", label_en: "Details", w: 50 }, { key: "", label: "التوقيع", label_en: "Signature", w: 30 }] }; set({ tables: [...d.tables, t] }); onView(`t:${t.id}`); }}><Plus className="size-4" />قائمة جديدة</button>}
         </div>
       </div>
+      <div className={cn("grid", big && "-order-2")}><Section title="ترتيب صفحات الدفتر">
+        <ol className="grid gap-1" data-testid="luxe-order">{luxeViews(d).map(([k, l], n, all) => {
+          const t = d.tables.find((x) => `t:${x.id}` === k);
+          return (
+            <li key={k} className={cn("flex items-center gap-2 rounded-md px-1.5 py-1", view === k && "bg-sky-50 dark:bg-sky-950")} data-testid={`luxe-order-${k}`}>
+              <span className="tnum w-4 text-center text-xs text-muted-foreground">{n + 1}</span>
+              <button type="button" className="min-w-0 flex-1 truncate text-start" onClick={() => { onView(k); onSel(null); }}>{l}{t && <span className="text-xs text-muted-foreground"> ({t.pages} صفحات)</span>}</button>
+              <MoveButtons index={n} count={all.length} onMove={(by) => set({ order: luxeMove(d, k, by) })} />
+            </li>);
+        })}</ol>
+        <p className="text-xs text-muted-foreground">الأولى هي وجه الدفتر والأخيرة ظهره.</p>
+        {!!d.order?.length && <Button variant="ghost" size="sm" onClick={() => set({ order: [] })} data-testid="luxe-order-reset"><RotateCcw className="size-4" />الترتيب الأصلي</Button>}
+      </Section></div>
       <div className={cn("grid", big && "-order-1")}>{table ? <TableEditor key={table.id} d={d} t={table} set={set} onView={onView} onSel={onSel} /> : !view.startsWith("t:") && <PageEditor d={d} k={view as LuxePageKey} sel={sel} onSel={onSel} set={set} clinicLogo={clinic?.logo ?? ""} />}</div>
     </>
   );
 }
 
 function TableEditor({ d, t, set, onView, onSel }: { onSel: (id: string | null) => void; d: LuxeDesign; t: LuxeTable; set: (p: Partial<LuxeDesign>) => void; onView: (v: LuxeView) => void }) {
-  const at = d.tables.indexOf(t);
   const edit = (p: Partial<LuxeTable>) => set({ tables: d.tables.map((x) => (x === t ? { ...t, ...p } : x)) });
   const setCol = (i: number, p: Partial<LuxeCol>) => edit({ cols: t.cols.map((c, k) => (k === i ? { ...c, ...p } : c)) });
   const src = SOURCES[t.source], margin = tableMargin(d, t), art = t.art;
@@ -125,7 +137,6 @@ function TableEditor({ d, t, set, onView, onSel }: { onSel: (id: string | null) 
   return (
     <div className="grid gap-3 rounded-lg border p-3" data-testid="luxe-table-editor">
       <div className="flex items-center gap-1"><p className="flex-1 font-semibold">{t.title}</p>
-        <MoveButtons index={at} count={d.tables.length} onMove={(by) => set({ tables: moved(d.tables, at, by) })} />
         <Button variant="ghost" size="icon-sm" disabled={d.tables.length === 1} aria-label="حذف القائمة" data-testid="luxe-table-remove" onClick={() => { set({ tables: d.tables.filter((x) => x !== t) }); onView("cover"); }}><Trash2 className="size-4" /></Button></div>
       <div className="grid gap-3 border-b pb-3" data-testid="luxe-table-design">
         <PickImage label={art ? "تغيير التصميم" : "رفع تصميم أو صورة لهذه الصفحات"} onPick={(f) => void uploadArt(f)} testid="luxe-table-art-file" />
@@ -337,7 +348,7 @@ function PageEditor({ d, k, sel, onSel, set, clinicLogo }: { clinicLogo: string;
 /** Pages in reading order, for stepping through the booklet. */
 export function luxeViews(design?: LuxeDesign | null): [LuxeView, string][] {
   const d = luxeOf(design), name = (k: LuxePageKey): [LuxeView, string] => [k, PAGES.find((p) => p[0] === k)![1]];
-  return [name("cover"), ...(["clinic", "animal"] as const).filter((k) => !d.hide.includes(k)).map(name), ...d.tables.map((t): [LuxeView, string] => [`t:${t.id}`, t.title || "قائمة"]), name("cover_en")];
+  return luxeOrder(d).map((k): [LuxeView, string] => { const t = d.tables.find((x) => `t:${x.id}` === k); return t ? [`t:${t.id}`, t.title || "قائمة"] : name(k as LuxePageKey); });
 }
 
 /** The page being designed; `zoom` makes it fill the space it is given (1 = the whole page shows). */
