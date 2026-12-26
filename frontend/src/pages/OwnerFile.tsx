@@ -1,3 +1,4 @@
+import { openPrint } from "@/lib/print";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Archive, IdCard, Mail, MessageCircle, Pencil, Phone, Plus, Receipt } from "lucide-react";
@@ -62,7 +63,7 @@ export default function OwnerFile() {
           {owner.email && <Button variant="outline" size="icon" render={<a href={`mailto:${owner.email}`} />} aria-label="بريد" data-testid="owner-email-button"><Mail className="size-4" /></Button>}
           {can("create") && <Button variant="outline" onClick={() => nav(`/animals?new=1&owner=${owner.id}`)} data-testid="owner-add-animal"><Plus className="size-4" />حيوان</Button>}
           {can("invoices") && can("create") && <Button variant="outline" onClick={() => setInv({ open: true, initial: { owner_id: owner.id } })} data-testid="owner-new-invoice"><Receipt className="size-4" />فاتورة</Button>}
-          <Button variant="outline" onClick={() => window.open(`/print/family/${owner.id}`, "_blank")} data-testid="owner-family-card"><IdCard className="size-4" />كارت لقاح عائلي</Button>
+          <Button variant="outline" onClick={() => openPrint(`/print/family/${owner.id}`)} data-testid="owner-family-card"><IdCard className="size-4" />كارت لقاح عائلي</Button>
           <FamilyShareButton owner={owner} />
           {can("edit") && <Button variant="outline" size="icon" onClick={() => edit.show(owner)} aria-label="تعديل" data-testid="owner-edit-button"><Pencil className="size-4" /></Button>}
           {can("delete") && <Button variant="outline" size="icon" onClick={archive} aria-label="أرشفة" data-testid="owner-archive-button"><Archive className="size-4" /></Button>}

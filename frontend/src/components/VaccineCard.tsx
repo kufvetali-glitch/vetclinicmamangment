@@ -317,5 +317,5 @@ export function PrintableCard({ design, size, data, print, testid }: { design: V
 
 /** Sets the printer page to the card's exact size with no margins. */
 export function PageSize({ w, h }: { w: number; h: number | "auto" }) {
-  return <style>{`@media print { @page { size: ${w}mm ${h === "auto" ? "auto" : `${h}mm`}; margin: 0; } html, body { background: #fff !important; } }`}</style>;
+  return <style data-page-w={w} data-page-h={h}>{`@media print { @page { size: ${w}mm ${h === "auto" ? "auto" : `${h}mm`}; margin: 0; } html, body { background: #fff !important; } }`}</style>;
 }

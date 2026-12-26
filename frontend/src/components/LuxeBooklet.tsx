@@ -256,7 +256,7 @@ export function LuxeSheets({ design: d, data, print }: { design: LuxeDesign; dat
     return c ? { background: c, ...EXACT, ...(print ? { boxShadow: `0 1mm 0 ${c}` } : {}) } : {};
   };
   return (
-    <div className="grid gap-4 print:block" data-testid="luxe-sheets">
+    <div className="grid gap-4 print:block" data-testid="luxe-sheets" data-print-duplex={(print && d.fold) || undefined}>
       {sides.map((s, i) => <div key={i} className={`overflow-hidden bg-white print:[&:not(:last-child)]:break-after-page ${print ? "" : "shadow"}`} style={{ ...box, ...bleed(i) }} data-testid="luxe-side">{s}</div>)}
     </div>
   );

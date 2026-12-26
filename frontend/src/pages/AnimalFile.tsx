@@ -1,3 +1,4 @@
+import { openPrint } from "@/lib/print";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Archive, FileText, MessageCircle, Paperclip, PawPrint, Pencil, Pill as PillIcon, Printer, QrCode, Receipt, Stethoscope, Syringe, Trash2 } from "lucide-react";
@@ -136,9 +137,9 @@ export default function AnimalFile() {
             <Button variant="outline" size="icon" onClick={() => setComm(true)} aria-label="تواصل" data-testid="animal-contact-owner"><MessageCircle className="size-4" /></Button>
             <VaxCardButton animal={animal} />
             <ShareWhatsAppButton animal={animal} owner={owner} />
-            <Button variant="outline" size="icon" onClick={() => window.open(`/print/info/${animal.id}`, "_blank")} aria-label="طباعة معلومات الحيوان" title="طباعة معلومات الحيوان" data-testid="animal-print-info"><FileText className="size-4" /></Button>
-            <Button variant="outline" size="icon" onClick={() => window.open(`/print/animal/${animal.id}`, "_blank")} aria-label="طباعة الملف" data-testid="animal-print-file"><Printer className="size-4" /></Button>
-            <Button variant="outline" size="icon" onClick={() => window.open(`/print/card/${animal.id}`, "_blank")} aria-label="هوية الحيوان" title="هوية الحيوان" data-testid="animal-qr-card"><QrCode className="size-4" /></Button>
+            <Button variant="outline" size="icon" onClick={() => openPrint(`/print/info/${animal.id}`)} aria-label="طباعة معلومات الحيوان" title="طباعة معلومات الحيوان" data-testid="animal-print-info"><FileText className="size-4" /></Button>
+            <Button variant="outline" size="icon" onClick={() => openPrint(`/print/animal/${animal.id}`)} aria-label="طباعة الملف" data-testid="animal-print-file"><Printer className="size-4" /></Button>
+            <Button variant="outline" size="icon" onClick={() => openPrint(`/print/card/${animal.id}`)} aria-label="هوية الحيوان" title="هوية الحيوان" data-testid="animal-qr-card"><QrCode className="size-4" /></Button>
             {can("edit") && <Button variant="outline" size="icon" onClick={() => edit.show(animal)} aria-label="تعديل" data-testid="animal-edit-button"><Pencil className="size-4" /></Button>}
             {can("delete") && <Button variant="outline" size="icon" onClick={archive} aria-label="أرشفة" data-testid="animal-archive-button"><Archive className="size-4" /></Button>}
           </div>
@@ -200,7 +201,7 @@ export default function AnimalFile() {
 
       {tab === "vaccinations" && (
         <div className="rounded-xl border bg-card shadow-sm">
-          <div className="flex justify-end border-b p-2"><Button size="sm" variant="ghost" onClick={() => window.open(`/print/vaccines/${animal.id}`, "_blank")} data-testid="animal-print-vaccines"><Printer className="size-4" />طباعة سجل التطعيم</Button></div>
+          <div className="flex justify-end border-b p-2"><Button size="sm" variant="ghost" onClick={() => openPrint(`/print/vaccines/${animal.id}`)} data-testid="animal-print-vaccines"><Printer className="size-4" />طباعة سجل التطعيم</Button></div>
           {mine.vaccinations.length ? (
             <div className="overflow-x-auto"><table className="w-full text-sm" data-testid="animal-vaccines-table">
               <thead className="bg-muted/60 text-xs text-muted-foreground"><tr>{["اللقاح", "التاريخ", "الجرعة", "الطريقة", "التشغيلة", "الجرعة القادمة", ""].map((h) => <th key={h} className="p-2.5 text-start font-medium">{h}</th>)}</tr></thead>
@@ -223,7 +224,7 @@ export default function AnimalFile() {
           <div key={r.id} className="rounded-xl border bg-card p-4 shadow-sm" data-testid="animal-prescription-item">
             <div className="mb-2 flex items-center justify-between"><span className="text-sm font-semibold">{fmtDate(r.date)} <span className="font-mono text-xs text-muted-foreground">{r.code}</span></span>
               <span className="flex gap-1">
-                <Button size="icon-sm" variant="ghost" onClick={() => window.open(`/print/prescription/${r.id}`, "_blank")} aria-label="طباعة" data-testid="animal-prescription-print"><Printer className="size-4" /></Button>
+                <Button size="icon-sm" variant="ghost" onClick={() => openPrint(`/print/prescription/${r.id}`)} aria-label="طباعة" data-testid="animal-prescription-print"><Printer className="size-4" /></Button>
                 {can("invoices") && <Button size="sm" variant="ghost" onClick={() => setInv({ open: true, initial: { animal_id: animal.id, owner_id: animal.owner_id, prescription_id: r.id } })} data-testid="animal-prescription-invoice">فوترة</Button>}
                 {can("edit") && <Button size="sm" variant="ghost" onClick={() => setRx({ open: true, initial: r })} data-testid="animal-prescription-edit">تعديل</Button>}
               </span></div>

@@ -1,4 +1,5 @@
 // Public family vaccine card the owner opens from the WhatsApp link — no login; the token is the only key.
+import { printPage } from "@/lib/print";
 import { useQuery } from "@tanstack/react-query";
 import { PawPrint, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,7 @@ export default function PublicFamilyPage({ token }: { token: string }) {
     <div className="min-h-dvh bg-muted/60 p-3 sm:p-6 print:bg-white print:p-0" data-testid="public-family-page">
       <div className="mx-auto mb-4 flex max-w-[210mm] flex-wrap items-center justify-between gap-2 print:hidden">
         <div><p className="font-heading text-lg font-semibold" data-testid="public-family-clinic">{p.clinic.name}</p><p className="text-sm text-muted-foreground">الكارت العائلي لـ {p.owner_name} — {p.animals.length} حيوان</p></div>
-        <Button onClick={() => window.print()} data-testid="public-family-print"><Printer className="size-4" />طباعة / حفظ PDF</Button>
+        <Button onClick={() => printPage()} data-testid="public-family-print"><Printer className="size-4" />طباعة / حفظ PDF</Button>
       </div>
       <style>{`@media print { .family-fit { zoom: 1 !important; } }`}</style>
       <div className="print:overflow-visible"><div className="family-fit mx-auto w-fit shadow-lg print:shadow-none" style={{ zoom: Math.min(1, (window.innerWidth - 24) / 794) }}><FamilyCard data={data} /></div></div>

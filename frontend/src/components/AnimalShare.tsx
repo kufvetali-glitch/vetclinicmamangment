@@ -1,4 +1,5 @@
 // Animal-file actions: vaccine card / booklet print dialog (size picker + live preview) and "send to owner" over WhatsApp.
+import { openPrint } from "@/lib/print";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { IdCard, Palette, Printer, Send } from "lucide-react";
@@ -64,7 +65,7 @@ export function VaxCardButton({ animal }: { animal: Rec }) {
           </div>
           <DialogFooter>
             {can("settings") && <Button variant="ghost" onClick={() => nav("/settings?tab=card")} data-testid="vaxcard-edit-design"><Palette className="size-4" />تعديل التصميم</Button>}
-            <Button onClick={() => window.open(kind === "luxe" ? `/print/luxe/${target}` : `/print/vaxcard/${target}?size=${size}${blank ? `&rows=${rows}` : ""}`, "_blank")} data-testid="vaxcard-print"><Printer className="size-4" />طباعة</Button>
+            <Button onClick={() => openPrint(kind === "luxe" ? `/print/luxe/${target}` : `/print/vaxcard/${target}?size=${size}${blank ? `&rows=${rows}` : ""}`)} data-testid="vaxcard-print"><Printer className="size-4" />طباعة</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
