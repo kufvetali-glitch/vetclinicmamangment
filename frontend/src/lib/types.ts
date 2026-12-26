@@ -1,3 +1,4 @@
+import type { CardFont } from "./fonts";
 // Hand-written mirrors of backend/models/schemas.py — keep in sync.
 export type Perm = "view" | "create" | "edit" | "delete" | "invoices" | "reports" | "staff" | "settings";
 export type Role = "owner" | "admin" | "vet" | "receptionist" | "accountant";
@@ -43,6 +44,23 @@ export interface CardBlock {
   bold?: boolean;
   /** replaces the element's own wording */
   text?: string;
+  /** the second line of the clinic's header */
+  text2?: string;
+  font?: CardFont;
+  /** the element's other text size, as a multiple of fs */
+  fs2?: number | null;
+  /** line height; letter and word spacing in em */
+  lh?: number | null; ls?: number | null; ws?: number | null;
+  /** between the element's parts (em), and the width of its field names (%) */
+  gap?: number | null; lw?: number | null;
+  /** inner margin, corners and border, in % of the page width */
+  pad?: number | null; radius?: number | null; bw?: number | null; bc?: string;
+}
+
+/** Text and frame of a whole card or ID; null or missing follows the template. An element's own choice wins. */
+export interface CardType {
+  font?: CardFont | null; scale?: number | null; lh?: number | null; ls?: number | null; ws?: number | null;
+  frame_w?: number | null; corner?: number | null; mark?: boolean | null;
 }
 
 /** Every separately coloured part of the card; a missing one follows the template and the two main colours. */
@@ -51,7 +69,7 @@ export type CardColor = "text" | "label" | "frame" | "header_bg" | "header_text"
 export type CardColors = Partial<Record<CardColor, string>>;
 
 /** What the ID may set apart from the one-page card; null or missing follows the card. */
-export interface CardTheme {
+export interface CardTheme extends CardType {
   template?: VaccineCardDesign["template"] | null;
   primary?: string | null;
   accent?: string | null;
@@ -138,7 +156,7 @@ export interface LuxeDesign {
   tables: LuxeTable[];
 }
 
-export interface VaccineCardDesign {
+export interface VaccineCardDesign extends CardType {
   template: "classic" | "modern" | "minimal";
   primary: string;
   accent: string;
