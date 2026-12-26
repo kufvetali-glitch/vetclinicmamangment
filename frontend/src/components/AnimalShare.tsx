@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CARD_SIZES, PrintableCard, blankRows, designOf, isIdCard, type CardSize } from "@/components/VaccineCard";
-import { BlankRowsField } from "@/components/BlankCard";
+import { BlankRowsField } from "@/components/BlankPrint";
 import { LuxeSheets } from "@/components/LuxeBooklet";
 import { luxeData, luxeHow, luxeOf } from "@/lib/luxe";
 import { apiPost, errorText } from "@/lib/api";

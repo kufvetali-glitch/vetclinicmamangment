@@ -13,7 +13,7 @@ import { ColorField, FieldList, MoveButtons, RangeField, moved } from "@/compone
 import { PublicPageEditor, PublicPagePreview } from "@/components/PublicPageDesigner";
 import { LuxeEditorPanel, LuxePreview, type LuxeView } from "@/components/LuxeDesigner";
 import { LuxeStudio } from "@/components/LuxeStudio";
-import { BlankCardButton } from "@/components/BlankCard";
+import { BlankBookletButton } from "@/components/BlankPrint";
 import { Panel } from "@/components/kit";
 import { ANIMAL_FIELDS, BLOCK_COLORS, BLOCKS, autoColors, qrReadable, CARD_SIZES, isIdCard, TEMPLATES, VAX_COLS, VaccineCardView, designOf, layoutFor, themeKey, themed, type BlockKey, type CardSize, type LayoutKey } from "@/components/VaccineCard";
 import { apiPut, errorText } from "@/lib/api";
@@ -133,9 +133,8 @@ export default function CardDesigner() {
             <button type="button" onClick={() => pick("a4")} data-testid="design-kind-card" className={choice(!id && card)}>كارت اللقاح<span className={hint(!id && card)}>صفحة واحدة</span></button>
             <button type="button" onClick={() => setMode("public")} data-testid="design-kind-public" className={choice(pub)}>صفحة الباركود<span className={hint(pub)}>ما يراه من يمسحه</span></button>
           </div>
-          {luxe ? luxePanel
+          {luxe ? <><BlankBookletButton />{dirty && <p className="text-xs text-muted-foreground">يُطبع بآخر تصميم محفوظ، فاحفظ تعديلاتك أولاً.</p>}{luxePanel}</>
             : pub ? <PublicPageEditor design={design} onChange={(p) => set({ public: p })} /> : <>
-          <BlankCardButton />
           <div>
             <p className="mb-1.5 text-xs font-semibold text-muted-foreground">{id ? "الجهة" : "حجم الطباعة"}</p>
             <div className="grid grid-cols-2 gap-1.5">
