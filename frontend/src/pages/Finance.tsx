@@ -60,7 +60,7 @@ export default function Finance() {
     <div>
       <PageHeader title="المالية والمصروفات" subtitle="الإيرادات، المصروفات وصافي الربح" icon={<Wallet className="size-5" />}
         actions={<>
-          <div className="flex items-center gap-1 text-xs text-muted-foreground">من<Input type="date" className="w-36" value={from} onChange={(e) => setFrom(e.target.value)} data-testid="finance-from" />إلى<Input type="date" className="w-36" value={to} onChange={(e) => setTo(e.target.value)} data-testid="finance-to" /></div>
+          <div className="flex min-w-0 flex-wrap items-center gap-1 text-xs text-muted-foreground">من<Input type="date" className="w-36 min-w-0" value={from} onChange={(e) => setFrom(e.target.value)} data-testid="finance-from" />إلى<Input type="date" className="w-36 min-w-0" value={to} onChange={(e) => setTo(e.target.value)} data-testid="finance-to" /></div>
           {can("create") && <Button onClick={() => dlg.show({ date: t, category: "other" })} data-testid="finance-add-expense"><Plus className="size-4" />مصروف</Button>}
         </>} />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
