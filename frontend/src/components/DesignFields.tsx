@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CARD_FONTS, type CardFont } from "@/lib/fonts";
 
 /** A colour that may be left to the template ("" = automatic). */
 export function ColorField({ label, value, auto, onChange, testid }: { label: string; value: string; auto: string; onChange: (v: string) => void; testid: string }) {
@@ -22,6 +23,27 @@ export function RangeField({ label, value, min, max, step = 1, onChange, testid 
   return (
     <Label className="grid gap-1 text-xs">{label}
       <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="accent-primary" data-testid={testid} /></Label>
+  );
+}
+
+/** A slider that may be left to the template (null = automatic). */
+export function AutoRange({ label, value, auto, min, max, step, show, onChange, testid }: { label: string; value?: number | null; auto: number; min: number; max: number; step: number; show: (n: number) => string; onChange: (v: number | null) => void; testid: string }) {
+  const own = value !== null && value !== undefined;
+  return (
+    <div className="flex items-end gap-1">
+      <div className="grid flex-1"><RangeField label={`${label} (${own ? show(value) : "تلقائي"})`} min={min} max={max} step={step} value={own ? value : auto} onChange={onChange} testid={testid} /></div>
+      {own && <Button variant="ghost" size="icon-sm" onClick={() => onChange(null)} aria-label={`${label}: تلقائي`} title="تلقائي" data-testid={`${testid}-auto`}><X className="size-4" /></Button>}
+    </div>
+  );
+}
+
+export function FontField({ value, auto, onChange, testid }: { value: CardFont; auto: string; onChange: (v: CardFont) => void; testid: string }) {
+  return (
+    <Label className="grid gap-1 text-xs">نوع الخط
+      <select className="field" value={value} onChange={(e) => onChange(e.target.value as CardFont)} data-testid={testid}>
+        <option value="">تلقائي ({auto})</option>
+        {Object.entries(CARD_FONTS).map(([k, f]) => <option key={k} value={k} style={{ fontFamily: f.css }}>{f.label}</option>)}
+      </select></Label>
   );
 }
 

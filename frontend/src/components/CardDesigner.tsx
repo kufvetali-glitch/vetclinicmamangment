@@ -1,5 +1,5 @@
 // Settings → كارت اللقاح (booklet, ID, card, QR page): template, colours, texts and fields, then every element: place, size, colours, alignment, wording.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { Maximize2, Move, RotateCcw, Save, Upload } from "lucide-react";
@@ -9,13 +9,13 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { ColorField, FieldList, MoveButtons, RangeField, moved } from "@/components/DesignFields";
+import { AutoRange, ColorField, FieldList, FontField, MoveButtons, RangeField, moved } from "@/components/DesignFields";
 import { PublicPageEditor, PublicPagePreview } from "@/components/PublicPageDesigner";
 import { LuxeEditorPanel, LuxePreview, type LuxeView } from "@/components/LuxeDesigner";
 import { LuxeStudio } from "@/components/LuxeStudio";
 import { BlankBookletButton } from "@/components/BlankPrint";
 import { Panel } from "@/components/kit";
-import { ANIMAL_FIELDS, BLOCK_COLORS, BLOCKS, autoColors, qrReadable, CARD_SIZES, isIdCard, TEMPLATES, VAX_COLS, VaccineCardView, designOf, layoutFor, themeKey, themed, type BlockKey, type CardSize, type LayoutKey } from "@/components/VaccineCard";
+import { ANIMAL_FIELDS, OTHER_FIELDS, BLOCK_COLORS, BLOCKS, autoColors, qrReadable, CARD_SIZES, isIdCard, TEMPLATES, VAX_COLS, VaccineCardView, designOf, layoutFor, themeKey, themed, type BlockKey, type CardSize, type LayoutKey } from "@/components/VaccineCard";
 import { apiPut, errorText } from "@/lib/api";
 import { cardData, sampleCard } from "@/lib/card";
 import { luxeData, luxeOf } from "@/lib/luxe";
@@ -41,6 +41,12 @@ const WORDING: Partial<Record<BlockKey, string>> = {
   header: "اسم العيادة على هذه الصفحة", title: "العنوان على هذه الصفحة", qr: "النص تحت الباركود", owner: "كلمة «المربي»", next: "كلمة «الجرعة القادمة»", footer: "التذييل على هذه الصفحة",
   text1: "النص", text2: "النص", text3: "النص",
 };
+/** The other text size inside an element: what it is called and the usual multiple. */
+const SECOND: Partial<Record<BlockKey, [string, number]>> = { header: ["حجم سطر العنوان والهاتف", 0.75], animal: ["حجم اسم الحيوان", 1.6], footer: ["حجم أسماء الأرقام", 0.65] };
+/** What the space between an element's parts separates, and its usual size in em. */
+const GAPS: Partial<Record<BlockKey, [string, number]>> = { header: ["بين الشعار والنص", 0.5], animal: ["بين أسطر البيانات", 0], qr: ["بين الباركود والنص", 0.5], owner: ["بين الكلمة والاسم", 0], next: ["بين الكلمة والتاريخ", 0.5], footer: ["بين الأرقام", 1], vaccines: ["ارتفاع الصفوف", 0.25] };
+const pct = (n: number) => `${Math.round(n * 100)}%`;
+const fixed = (n: number) => n.toFixed(2).replace(/\.?0+$/, "");
 const ALIGNABLE: BlockKey[] = ["header", "title", "owner", "next", "footer", "text1", "text2", "text3"];
 // on phones a portrait page is sized to fit whole above the controls
 const PREVIEW_W: Record<LayoutKey, string> = { idfront: "max-w-[600px]", idback: "max-w-[600px]", a4: "w-[30vh] xl:w-auto max-w-[520px]", a5: "w-[30vh] xl:w-auto max-w-[520px]", a3: "w-[30vh] xl:w-auto max-w-[520px]", a6: "max-w-[760px]" };
@@ -112,6 +118,13 @@ export default function CardDesigner() {
   // anything lying on the QR may stop phones from reading it
   const qrCovered = L.qr.show && (Object.keys(L) as BlockKey[]).filter((k) => k !== "qr" && L[k].show && (k === "stamp" || k.startsWith("text") || L[k].bg)
     && L[k].x < L.qr.x + L.qr.w && L.qr.x < L[k].x + L[k].w && L[k].y < L.qr.y + L.qr.h && L.qr.y < L[k].y + L[k].h).map((k) => BLOCKS[k]).join("، ");
+  // text that no longer fits its element is cut off in print
+  const preview = useRef<HTMLDivElement>(null), [cut, setCut] = useState("");
+  useEffect(() => {
+    const over = [...(preview.current?.querySelectorAll<HTMLElement>("[data-testid^=card-preview-block-]") ?? [])].filter((e) => e.scrollHeight > e.clientHeight + 2 || e.scrollWidth > e.clientWidth + 2)
+      .map((e) => BLOCKS[e.dataset.testid!.replace("card-preview-block-", "") as BlockKey]).join("، ");
+    setCut(over);
+  }, [design, size, mode, sample]);
   const resetLayout = () => { const { [size]: _drop, ...rest } = design.layouts; void _drop; set({ layouts: rest }); setSel(null); };
 
   const fieldProps = { hidden: look.hidden_fields, labels: look.labels, onHidden: (hidden_fields: string[]) => setLook({ hidden_fields }), onLabels: (labels: Record<string, string>) => setLook({ labels }) };
@@ -169,6 +182,19 @@ export default function CardDesigner() {
           {id ? <Label className="grid gap-1 text-xs">عنوان الهوية<Input maxLength={60} value={design.id_title} onChange={(e) => set({ id_title: e.target.value })} data-testid="id-title" /></Label>
             : <Label className="grid gap-1 text-xs">عنوان الكارت<Input value={design.title} onChange={(e) => set({ title: e.target.value })} data-testid="card-title" /></Label>}
           <Label className="grid gap-1 text-xs">نص التذييل<Input value={design.footer} onChange={(e) => set({ footer: e.target.value })} data-testid="card-footer" /></Label>
+          <details className="rounded-lg border p-3" data-testid="card-type"><summary className="cursor-pointer font-semibold">خط {id ? "الهوية" : "الكارت"} والتباعد والإطار</summary>
+            <p className="mt-2 text-xs text-muted-foreground">تسري على {id ? "وجه الهوية وظهرها" : "الكارت كله"}. ولتغيير عنصر واحد، اختره من قائمة العناصر.</p>
+            <div className="mt-3 grid gap-3">
+              <FontField value={look.font ?? ""} auto="خط التطبيق" onChange={(font) => setLook({ font: font || null })} testid="card-font" />
+              <AutoRange label="حجم كل النصوص" value={look.scale} auto={1} min={0.5} max={2} step={0.05} show={pct} onChange={(scale) => setLook({ scale })} testid="card-scale" />
+              <AutoRange label="بين الأسطر" value={look.lh} auto={1.3} min={0.8} max={3} step={0.05} show={fixed} onChange={(lh) => setLook({ lh })} testid="card-lh" />
+              <AutoRange label="بين الحروف الإنجليزية والأرقام" value={look.ls} auto={0} min={-0.1} max={1} step={0.01} show={fixed} onChange={(ls) => setLook({ ls })} testid="card-ls" />
+              <AutoRange label="بين الكلمات" value={look.ws} auto={0} min={-0.2} max={3} step={0.05} show={fixed} onChange={(ws) => setLook({ ws })} testid="card-ws" />
+              <AutoRange label="سماكة الإطار" value={look.frame_w} auto={0.4} min={0} max={3} step={0.1} show={fixed} onChange={(frame_w) => setLook({ frame_w })} testid="card-frame-w" />
+              <AutoRange label="استدارة الزوايا" value={look.corner} auto={id ? 3.7 : 0.6} min={0} max={12} step={0.1} show={fixed} onChange={(corner) => setLook({ corner })} testid="card-corner" />
+              {id && <label className="flex items-center gap-2 text-xs"><Checkbox checked={look.mark !== false} onCheckedChange={(c: boolean) => setLook({ mark: c ? null : false })} data-testid="card-mark" />رسم المخلب الباهت في الخلفية</label>}
+            </div>
+          </details>
           <label className="flex items-center gap-2"><Checkbox checked={look.show_logo} onCheckedChange={(c: boolean) => setLook({ show_logo: c })} data-testid="card-show-logo" />إظهار شعار العيادة</label>
 
           <div className="rounded-lg border p-3">
@@ -185,19 +211,40 @@ export default function CardDesigner() {
                 {WORDING[sel] && !(sel === "footer" && size === "idfront") && <Label className="grid gap-1 text-xs">{WORDING[sel]}
                   {sel.startsWith("text") ? <Textarea maxLength={200} value={L[sel].text ?? ""} onChange={(e) => edit({ text: e.target.value })} data-testid="card-block-text" />
                     : <Input maxLength={200} value={L[sel].text ?? ""} placeholder="تلقائي" onChange={(e) => edit({ text: e.target.value })} data-testid="card-block-text" />}</Label>}
+                {sel === "header" && <>
+                  <Label className="grid gap-1 text-xs">سطر العنوان والهاتف<Input maxLength={200} value={L.header.text2 ?? ""} placeholder="تلقائي" onChange={(e) => edit({ text2: e.target.value })} data-testid="card-block-text2" /></Label>
+                  <label className="flex items-center gap-2 text-xs"><Checkbox checked={!look.hidden_fields.includes("clinic_line")} onCheckedChange={(c: boolean) => setLook({ hidden_fields: c ? look.hidden_fields.filter((x) => x !== "clinic_line") : [...look.hidden_fields, "clinic_line"] })} data-testid="card-clinic-line" />إظهار سطر العنوان والهاتف</label>
+                </>}
                 {sel === "stamp" && <div className="flex gap-1.5">
                   <label className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed p-2 hover:bg-muted"><Upload className="size-4" />{design.stamp ? "تغيير الصورة" : "رفع صورة الختم"}
                     <input type="file" accept="image/*" className="hidden" onChange={(e) => uploadStamp(e.target.files?.[0])} data-testid="card-stamp-file" /></label>
                   {design.stamp && <Button variant="ghost" onClick={() => set({ stamp: "" })}>إزالة</Button>}
                 </div>}
                 {sel !== "photo" && sel !== "stamp" && <>
-                  <RangeField label={`حجم الخط (${L[sel].fs.toFixed(1)})`} min={0.8} max={10} step={0.1} value={L[sel].fs} onChange={(fs) => edit({ fs })} testid="card-font-size" />
+                  <FontField value={L[sel].font ?? ""} auto={id ? "خط الهوية" : "خط الكارت"} onChange={(font) => edit({ font })} testid="card-block-font" />
+                  <RangeField label={`حجم الخط (${L[sel].fs.toFixed(1)})`} min={0.8} max={14} step={0.1} value={L[sel].fs} onChange={(fs) => edit({ fs })} testid="card-font-size" />
+                  {SECOND[sel] && !(sel === "footer" && size !== "idfront") && <AutoRange label={SECOND[sel][0]} value={L[sel].fs2} auto={SECOND[sel][1]} min={0.3} max={3} step={0.05} show={pct} onChange={(fs2) => edit({ fs2 })} testid="card-block-fs2" />}
                   <ColorField label="لون النص" value={L[sel].color ?? ""} auto="#0f172a" onChange={(color) => edit({ color })} testid="card-block-color" />
                   <label className="flex items-center gap-2"><Checkbox checked={!!L[sel].bold} onCheckedChange={(c: boolean) => edit({ bold: c })} data-testid="card-block-bold" />خط عريض</label>
                   {ALIGNABLE.includes(sel) && <div className="flex gap-1">{([["", "تلقائي"], ["start", "يمين"], ["center", "وسط"], ["end", "يسار"]] as const).map(([v, l]) => (
                     <button key={v} type="button" onClick={() => edit({ align: v })} data-testid={`card-block-align-${v || "auto"}`} className={cn(choice((L[sel].align ?? "") === v), "flex-1 text-center text-xs")}>{l}</button>
                   ))}</div>}
                 </>}
+                <div className="grid gap-3 border-t pt-3" data-testid="card-block-spacing">
+                  <p className="text-xs font-semibold text-muted-foreground">التباعد</p>
+                  {sel !== "photo" && sel !== "stamp" && <>
+                    <AutoRange label="بين الأسطر" value={L[sel].lh} auto={look.lh ?? 1.3} min={0.8} max={3} step={0.05} show={fixed} onChange={(lh) => edit({ lh })} testid="card-block-lh" />
+                    <AutoRange label="بين الحروف الإنجليزية والأرقام" value={L[sel].ls} auto={look.ls ?? 0} min={-0.1} max={1} step={0.01} show={fixed} onChange={(ls) => edit({ ls })} testid="card-block-ls" />
+                    <AutoRange label="بين الكلمات" value={L[sel].ws} auto={look.ws ?? 0} min={-0.2} max={3} step={0.05} show={fixed} onChange={(ws) => edit({ ws })} testid="card-block-ws" />
+                    {GAPS[sel] && <AutoRange label={GAPS[sel][0]} value={L[sel].gap} auto={GAPS[sel][1]} min={0} max={5} step={0.05} show={fixed} onChange={(gap) => edit({ gap })} testid="card-block-gap" />}
+                    {sel === "animal" && size === "idfront" && <AutoRange label="عرض أسماء الحقول" value={L.animal.lw} auto={22} min={5} max={80} step={1} show={(n) => `${n}%`} onChange={(lw) => edit({ lw })} testid="card-block-lw" />}
+                  </>}
+                  <AutoRange label="الهامش الداخلي من الحواف" value={L[sel].pad} auto={0} min={0} max={15} step={0.1} show={fixed} onChange={(pad) => edit({ pad })} testid="card-block-pad" />
+                  <p className="text-xs font-semibold text-muted-foreground">الإطار</p>
+                  <AutoRange label="السماكة" value={L[sel].bw} auto={0} min={0} max={5} step={0.1} show={fixed} onChange={(bw) => edit({ bw })} testid="card-block-bw" />
+                  {!!L[sel].bw && <ColorField label="لون الإطار" value={L[sel].bc ?? ""} auto={auto.frame} onChange={(bc) => edit({ bc })} testid="card-block-bc" />}
+                  <AutoRange label="استدارة الزوايا" value={L[sel].radius} auto={0} min={0} max={50} step={0.5} show={fixed} onChange={(radius) => edit({ radius })} testid="card-block-radius" />
+                </div>
                 <ColorField label="الخلفية" value={L[sel].bg ?? ""} auto="#ffffff" onChange={(bg) => edit({ bg })} testid="card-block-bg" />
                 <div className="grid grid-cols-4 gap-1.5">{([["x", "من اليسار"], ["y", "من الأعلى"], ["w", "العرض"], ["h", "الارتفاع"]] as const).map(([k, l]) => (
                   <Label key={k} className="grid gap-1 text-[11px]">{l}<Input type="number" step={0.5} className="h-8 px-1.5" value={L[sel][k]} onChange={(e) => place(k, e.target.valueAsNumber)} data-testid={`card-block-${k}`} /></Label>
@@ -210,8 +257,12 @@ export default function CardDesigner() {
 
           <div className="rounded-lg border p-3">
             <p className="mb-2 text-xs font-semibold text-muted-foreground">حقول بيانات الحيوان: الإظهار والاسم</p>
-            <FieldList fields={ANIMAL_FIELDS} {...fieldProps} testid="card-field" />
+            <FieldList fields={[...OTHER_FIELDS, ...ANIMAL_FIELDS]} {...fieldProps} testid="card-field" />
             <p className="mb-2 mt-3 text-xs font-semibold text-muted-foreground">أعمدة جدول اللقاحات: الإظهار والاسم</p>
+            <div className="mb-1.5 grid grid-cols-2 gap-1.5">{([["vaccine_name", "اللقاح"], ["sign", "توقيع الطبيب"]] as const).filter(([k]) => k !== "sign" || !id).map(([k, l]) => (
+              <Input key={k} className="h-8" maxLength={40} value={look.labels[k] ?? ""} placeholder={l} aria-label={`اسم ${l}`} data-testid={`card-word-${k}`}
+                onChange={(e) => { const { [k]: _old, ...rest } = look.labels; void _old; setLook({ labels: e.target.value ? { ...rest, [k]: e.target.value } : rest }); }} />
+            ))}</div>
             <FieldList fields={VAX_COLS} prefix="col_" {...fieldProps} testid="card-col" />
           </div>
           </>}
@@ -222,11 +273,12 @@ export default function CardDesigner() {
             : pub ? <PublicPagePreview design={design} sample={sample} /> : <>
           <p className="mb-2 flex items-center gap-1.5 text-xs text-muted-foreground"><Move className="size-3.5" />اسحب أي عنصر لتحريكه، واسحب المربع الأزرق في زاويته لتغيير حجمه. المعاينة ببيانات {sample.animal.name}.</p>
           <div className="rounded-xl bg-muted/60 p-4">
-            <div className={cn("mx-auto shadow-lg", PREVIEW_W[size])}>
+            <div ref={preview} className={cn("mx-auto shadow-lg", PREVIEW_W[size])}>
               <VaccineCardView design={design} size={size} data={sample} style={{ width: "100%" }} testid="card-preview" editor={{ selected: sel, onSelect: setSel, onChange: setBlock }} />
             </div>
           </div>
           </>}
+          {card && cut && <p className="mt-2 text-xs font-medium text-destructive" data-testid="card-cut">{cut}: المحتوى أكبر من المكان وسيُقص عند الطباعة. كبّر العنصر أو صغّر الخط أو التباعد.</p>}
           {card && qrCovered && <p className="mt-2 text-xs font-medium text-destructive" data-testid="card-qr-covered">{qrCovered}: فوق الباركود. أبعده حتى تستطيع الهواتف قراءته.</p>}
           {dirty && <p className="mt-2 text-xs text-amber-700" data-testid="card-design-unsaved">لديك تعديلات غير محفوظة</p>}
         </div>

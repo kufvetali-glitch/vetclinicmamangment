@@ -157,8 +157,17 @@ def test_element_and_theme_choices_are_saved(call):
     block = {"x": 1, "y": 2, "w": 30, "h": 10, "fs": 3, "show": True, "color": "#ff0000", "bg": "", "align": "end", "bold": True, "text": "نص"}
     assert _save(call, layouts={"idfront": {"text1": block}}, themes={"id": {"primary": "#123456"}}, labels={"code": "رقم"}) == 200
     card = call("vet", "GET", "/me").json()["clinic"]["vaccine_card"]
-    assert card["layouts"]["idfront"]["text1"] == block
+    assert card["layouts"]["idfront"]["text1"].items() >= block.items()
     assert (card["themes"]["id"]["primary"], card["themes"]["id"]["accent"], card["labels"]) == ("#123456", None, {"code": "رقم"})
+
+
+def test_text_and_spacing_choices_are_saved(call):
+    block = {"x": 1, "y": 2, "w": 30, "h": 10, "font": "reem", "fs2": 1.2, "lh": 1.5, "ls": 0.1, "ws": 0.5, "gap": 0.3, "lw": 35, "pad": 1, "radius": 2, "bw": 0.3, "bc": "#112233", "text2": "سطر"}
+    look = {"font": "amiri", "scale": 1.1, "lh": 1.4, "ls": 0, "ws": 0.2, "frame_w": 1, "corner": 8, "mark": False}
+    assert _save(call, layouts={"idfront": {"animal": block}}, themes={"id": look}) == 200
+    card = call("vet", "GET", "/me").json()["clinic"]["vaccine_card"]
+    assert card["layouts"]["idfront"]["animal"].items() >= block.items() and card["themes"]["id"].items() >= look.items()
+    assert _save(call, themes={"id": {"font": "comic"}}) == 422 and _save(call, themes={"id": {"scale": 9}}) == 422
 
 
 @pytest.mark.parametrize("bad", [

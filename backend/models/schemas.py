@@ -25,6 +25,24 @@ OptColor = Annotated[str, Field(pattern=r"^(#[0-9a-fA-F]{6})?$")]  # "" = the te
 FieldLabels = Annotated[dict[str, Annotated[str, Field(max_length=40)]], Field(max_length=40)]
 
 
+CardFont = Literal["", "plex", "arial", "readex", "ruqaa", "amiri", "reem"]
+LineHeight = Annotated[float, Field(ge=0.8, le=3)]
+LetterSpace = Annotated[float, Field(ge=-0.1, le=1)]  # em
+WordSpace = Annotated[float, Field(ge=-0.2, le=3)]  # em
+
+
+class CardType(BaseModel):
+    """Text and frame of a whole card or ID; None follows the template. An element's own choice wins."""
+    font: Optional[CardFont] = None
+    scale: Optional[float] = Field(default=None, ge=0.5, le=2)
+    lh: Optional[LineHeight] = None
+    ls: Optional[LetterSpace] = None
+    ws: Optional[WordSpace] = None
+    frame_w: Optional[float] = Field(default=None, ge=0, le=3)  # % of the page width
+    corner: Optional[float] = Field(default=None, ge=0, le=12)
+    mark: Optional[bool] = None  # the faint paw behind the ID
+
+
 class CardBlock(BaseModel):
     """One element of the vaccine card, positioned in % of the page; fs = font size in % of page width."""
     x: float
@@ -38,6 +56,18 @@ class CardBlock(BaseModel):
     align: Literal["", "start", "center", "end"] = ""
     bold: bool = False
     text: str = Field(default="", max_length=200)  # replaces the element's own wording
+    text2: str = Field(default="", max_length=200)  # the second line of the clinic's header
+    font: CardFont = ""
+    fs2: Optional[float] = Field(default=None, ge=0.3, le=3)  # the element's other text size, as a multiple of fs
+    lh: Optional[LineHeight] = None
+    ls: Optional[LetterSpace] = None
+    ws: Optional[WordSpace] = None
+    gap: Optional[float] = Field(default=None, ge=0, le=5)  # between the element's parts, em
+    lw: Optional[float] = Field(default=None, ge=5, le=80)  # width of the field names, %
+    pad: Optional[float] = Field(default=None, ge=0, le=15)  # inner margin, % of the page width
+    radius: Optional[float] = Field(default=None, ge=0, le=50)
+    bw: Optional[float] = Field(default=None, ge=0, le=5)
+    bc: OptColor = ""
 
 
 # every separately coloured part of the card; a missing key follows the template and the two main colours
@@ -45,7 +75,7 @@ CardColors = dict[Literal["text", "label", "frame", "header_bg", "header_text", 
                           "line", "next_bg", "next_text", "next_line", "footer_bg", "footer_text", "footer_line", "qr", "qr_text"], OptColor]
 
 
-class CardTheme(BaseModel):
+class CardTheme(CardType):
     """What the ID may set apart from the one-page card; a missing value follows the card."""
     template: Optional[Literal["classic", "modern", "minimal"]] = None
     primary: Optional[HexColor] = None
@@ -189,7 +219,7 @@ class LuxeDesign(BaseModel):
         return self
 
 
-class VaccineCardDesign(BaseModel):
+class VaccineCardDesign(CardType):
     template: Literal["classic", "modern", "minimal"] = "classic"
     primary: str = "#0f766e"
     accent: str = "#f59e0b"
