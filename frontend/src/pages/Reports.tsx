@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { BarChart3, FileSpreadsheet, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Empty, PageHeader, StatCard } from "@/components/kit";
+import { Empty, PageHeader, StackTable, StatCard } from "@/components/kit";
 import { useData } from "@/lib/hooks";
 import { useSession } from "@/lib/session";
 import { apiGet } from "@/lib/api";
@@ -96,10 +96,10 @@ export default function Reports() {
       )}
       <div className="overflow-x-auto rounded-xl border bg-card shadow-sm" data-testid="report-table">
         {type === "staff" && offline ? <Empty text="تقرير الموظفين يحتاج اتصالاً بالإنترنت" /> : rows.length ? (
-          <table className="w-full text-sm">
+          <StackTable>
             <thead className="bg-muted/60 text-xs text-muted-foreground"><tr>{cols.map((c) => <th key={c} className="whitespace-nowrap p-2.5 text-start font-medium">{c}</th>)}</tr></thead>
             <tbody>{rows.map((r, i) => <tr key={i} className="border-t" data-testid="report-row">{cols.map((c) => <td key={c} className={cn("p-2.5", isNum(r[c]) && "tnum")}>{isNum(r[c]) && money.includes(c) ? iqd(r[c] as number) : String(r[c] ?? "—")}</td>)}</tr>)}</tbody>
-          </table>
+          </StackTable>
         ) : <Empty text="لا توجد بيانات لهذه الفترة" testid="report-empty" />}
       </div>
       <p className="mt-2 text-xs text-muted-foreground" data-testid="report-count">{rows.length} سطر</p>

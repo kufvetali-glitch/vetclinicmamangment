@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogCancelButton, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { AnimalSelect, DataTable, OwnerSelect, PageHeader, PendingDot, Pill, type Column } from "@/components/kit";
+import { AnimalSelect, DataTable, OwnerSelect, PageHeader, PendingDot, Pill, StackTable, type Column } from "@/components/kit";
 import { INVOICE_TYPE, customerOf, invCode } from "@/components/Receipt";
 import { cn } from "@/lib/utils";
 import { useData } from "@/lib/hooks";
@@ -95,7 +95,7 @@ export function InvoiceDialog({ open, onOpenChange, initial, mode = "clinic" }: 
         </div>
         )}
         <div className="overflow-x-auto rounded-xl border">
-          <table className="w-full text-sm">
+          <StackTable>
             <thead className="bg-muted/60 text-xs text-muted-foreground"><tr><th className="p-2 text-start">النوع</th><th className="p-2 text-start">البند</th><th className="w-20 p-2 text-start">الكمية</th><th className="w-32 p-2 text-start">السعر</th><th className="w-32 p-2 text-start">المجموع</th><th className="w-10" /></tr></thead>
             <tbody>{lines.map((l, i) => (
               <tr key={i} className="border-t" data-testid="invoice-line">
@@ -117,7 +117,7 @@ export function InvoiceDialog({ open, onOpenChange, initial, mode = "clinic" }: 
                 <td className="p-1.5"><Button variant="ghost" size="icon-sm" onClick={() => setLines((s) => s.filter((_, j) => j !== i))} aria-label="حذف البند" data-testid={`invoice-line-${i}-remove`}><Trash2 className="size-4 text-destructive" /></Button></td>
               </tr>
             ))}</tbody>
-          </table>
+          </StackTable>
           <datalist id="invoice-products-list">{d.products.map((p) => <option key={p.id} value={p.name}>{`متوفر ${p.quantity ?? 0} · ${iqd(p.sale_price)}`}</option>)}</datalist>
           <div className="border-t p-2"><Button variant="ghost" size="sm" onClick={() => setLines((s) => [...s, blankLine(isP)])} data-testid="invoice-add-line"><Plus className="size-4" />إضافة بند</Button></div>
         </div>

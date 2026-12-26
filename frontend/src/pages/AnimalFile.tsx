@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Empty, FormDialog, PendingDot, Pill, useDialog } from "@/components/kit";
+import { Empty, FormDialog, PendingDot, Pill, StackTable, useDialog } from "@/components/kit";
 import { SpeciesTile } from "@/components/SpeciesTile";
 import { CommDialog } from "@/components/Comm";
 import { ShareWhatsAppButton, VaxCardButton } from "@/components/AnimalShare";
@@ -203,7 +203,7 @@ export default function AnimalFile() {
         <div className="rounded-xl border bg-card shadow-sm">
           <div className="flex justify-end border-b p-2"><Button size="sm" variant="ghost" onClick={() => openPrint(`/print/vaccines/${animal.id}`)} data-testid="animal-print-vaccines"><Printer className="size-4" />طباعة سجل التطعيم</Button></div>
           {mine.vaccinations.length ? (
-            <div className="overflow-x-auto"><table className="w-full text-sm" data-testid="animal-vaccines-table">
+            <div className="overflow-x-auto"><StackTable data-testid="animal-vaccines-table">
               <thead className="bg-muted/60 text-xs text-muted-foreground"><tr>{["اللقاح", "التاريخ", "الجرعة", "الطريقة", "التشغيلة", "الجرعة القادمة", ""].map((h) => <th key={h} className="p-2.5 text-start font-medium">{h}</th>)}</tr></thead>
               <tbody>{mine.vaccinations.map((v) => (
                 <tr key={v.id} className="border-t">
@@ -214,7 +214,7 @@ export default function AnimalFile() {
                   <td className="p-2.5">{can("edit") && <Button size="sm" variant="ghost" onClick={() => vaxDlg.show(v)} data-testid="vaccine-edit-button">تعديل</Button>}</td>
                 </tr>
               ))}</tbody>
-            </table></div>
+            </StackTable></div>
           ) : <Empty text="لا توجد لقاحات مسجلة" />}
         </div>
       )}

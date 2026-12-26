@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Empty, PageHeader, Pill } from "@/components/kit";
+import { Empty, PageHeader, Pill, StackTable } from "@/components/kit";
 import { apiGet, apiPatch, apiPost, errorText } from "@/lib/api";
 import { queryClient } from "@/lib/queryClient";
 import { useSession } from "@/lib/session";
@@ -42,7 +42,7 @@ export default function Staff() {
       <PageHeader title="الموظفون والصلاحيات" subtitle="أضف أطباء وموظفين لعيادتك وحدد ما يمكن لكل منهم فعله" icon={<UserCog className="size-5" />}
         actions={<Button onClick={() => setOpen(true)} data-testid="staff-invite-button"><UserPlus className="size-4" />إضافة موظف</Button>} />
       <div className="overflow-x-auto rounded-xl border bg-card shadow-sm" data-testid="staff-table">
-        <table className="w-full text-sm">
+        <StackTable>
           <thead className="bg-muted/60 text-xs text-muted-foreground"><tr><th className="p-2.5 text-start">الموظف</th><th className="p-2.5 text-start">الدور</th>{PERMS.map((p) => <th key={p} className="whitespace-nowrap p-2.5 text-center font-medium">{PERM_LABEL[p]}</th>)}<th className="p-2.5 text-start">الحالة</th></tr></thead>
           <tbody>{members.map((m) => {
             const isOwner = m.role === "owner";
@@ -68,7 +68,7 @@ export default function Staff() {
               </tr>
             );
           })}</tbody>
-        </table>
+        </StackTable>
         {!members.length && <Empty text={q.isLoading ? "جارٍ التحميل…" : "لا يوجد موظفون"} />}
       </div>
       <Dialog guarded open={open} onOpenChange={(o: boolean) => setOpen(o)}>

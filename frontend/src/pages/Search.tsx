@@ -57,7 +57,7 @@ export default function SearchPage() {
   return (
     <div>
       <PageHeader title="البحث المتقدم" subtitle="ابحث في كل سجلات العيادة مع فلاتر متعددة — يعمل دون اتصال" icon={<SearchIcon className="size-5" />} />
-      <div className="mb-4 grid gap-2 rounded-xl border bg-card p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-4 grid gap-2 *:min-w-0 rounded-xl border bg-card p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
         <Input autoFocus className="sm:col-span-2" value={q} onChange={(e) => setQ(e.target.value)} placeholder="رقم الحيوان، الاسم، الهاتف، البريد، الشريحة، رقم الفاتورة…" data-testid="search-query" />
         <select className="field" value={kind} onChange={(e) => setKind(e.target.value as Kind)} data-testid="search-kind">{Object.entries(KIND_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
         <select className="field" value={species} onChange={(e) => setSpecies(e.target.value)} data-testid="search-species"><option value="">كل الأنواع</option>{Object.entries(SPECIES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
@@ -65,10 +65,10 @@ export default function SearchPage() {
         <Input value={diagnosis} onChange={(e) => setDiagnosis(e.target.value)} placeholder="التشخيص / المرض" data-testid="search-diagnosis" />
         <Input value={drug} onChange={(e) => setDrug(e.target.value)} placeholder="الدواء" data-testid="search-drug" />
         <Input value={vaccine} onChange={(e) => setVaccine(e.target.value)} placeholder="اللقاح" data-testid="search-vaccine" />
-        <div className="flex items-center gap-1 text-xs text-muted-foreground sm:col-span-2">من<Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} data-testid="search-from" />إلى<Input type="date" value={to} onChange={(e) => setTo(e.target.value)} data-testid="search-to" /></div>
+        <div className="flex items-center gap-1 text-xs text-muted-foreground sm:col-span-2">من<Input type="date" className="min-w-0" value={from} onChange={(e) => setFrom(e.target.value)} data-testid="search-from" />إلى<Input type="date" className="min-w-0" value={to} onChange={(e) => setTo(e.target.value)} data-testid="search-to" /></div>
       </div>
       <p className="mb-3 text-sm text-muted-foreground" data-testid="search-total">{total} نتيجة</p>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 *:min-w-0 lg:grid-cols-2">
         {section("animals", res.animals, (a) => item(`/animals/${a.id}`, <><span className="font-mono text-xs">{a.code}</span> <span className="font-medium">{a.name}</span> <Pill className={SPECIES_BADGE[a.species]}>{SPECIES[a.species]}</Pill></>, om.get(a.owner_id)?.full_name, "search-animal-result", a.id))}
         {section("owners", res.owners, (o) => item(`/owners/${o.id}`, <span className="font-medium">{o.full_name}</span>, <span dir="ltr">{o.phone}</span>, "search-owner-result", o.id))}
         {section("visits", res.visits, (v) => item(`/animals/${v.animal_id}`, <>{am.get(v.animal_id)?.name} · {v.diagnosis || v.complaint}</>, fmtDateTime(v.visit_at), "search-visit-result", v.id))}
