@@ -124,6 +124,27 @@ export async function stampDataUrl(file: File, maxSize = 400): Promise<string> {
   return c.toDataURL("image/png");
 }
 
+export interface PagePicture { src: string; w: number; h: number; /** colour of its bottom edge */ edge: string }
+/** A page design or picture, as sharp as fits in the size a page may take; transparent files stay transparent. */
+export async function pagePicture(file: File, limit = 480_000): Promise<PagePicture> {
+  const img = await createImageBitmap(file);
+  const c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true })!;
+  c.width = c.height = 1;
+  g.drawImage(img, 0, img.height - 1, img.width, 1, 0, 0, 1, 1);
+  const edge = `#${[...g.getImageData(0, 0, 1, 1).data].slice(0, 3).map((n) => n.toString(16).padStart(2, "0")).join("")}`;
+  let max = 1800;
+  for (;;) {
+    const k = Math.min(1, max / Math.max(img.width, img.height));
+    c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+    g.drawImage(img, 0, 0, c.width, c.height);
+    const px = file.type === "image/jpeg" ? null : g.getImageData(0, 0, c.width, c.height).data;
+    let clear = false;
+    if (px) for (let i = 3; i < px.length && !clear; i += 4) clear = px[i] < 250;
+    for (const src of clear ? [c.toDataURL("image/png")] : [0.88, 0.78, 0.66].map((q) => c.toDataURL("image/jpeg", q))) if (src.length <= limit) return { src, w: img.width, h: img.height, edge };
+    max *= 0.8;
+  }
+}
+
 export async function exportXlsx(filename: string, rows: Record<string, unknown>[]) {
   const XLSX = await import("xlsx");
   const ws = XLSX.utils.json_to_sheet(rows);

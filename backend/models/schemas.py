@@ -1,6 +1,6 @@
 from typing import Annotated, Any, Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class Member(BaseModel):
@@ -40,6 +40,11 @@ class CardBlock(BaseModel):
     text: str = Field(default="", max_length=200)  # replaces the element's own wording
 
 
+# every separately coloured part of the card; a missing key follows the template and the two main colours
+CardColors = dict[Literal["text", "label", "frame", "header_bg", "header_text", "header_line", "title", "name", "photo_bg", "photo_icon", "head_bg", "head_text", "row_text", "row_bg", "row_alt",
+                          "line", "next_bg", "next_text", "next_line", "footer_bg", "footer_text", "footer_line", "qr", "qr_text"], OptColor]
+
+
 class CardTheme(BaseModel):
     """What the ID may set apart from the one-page card; a missing value follows the card."""
     template: Optional[Literal["classic", "modern", "minimal"]] = None
@@ -49,6 +54,7 @@ class CardTheme(BaseModel):
     show_logo: Optional[bool] = None
     hidden_fields: Optional[list[str]] = None
     labels: Optional[FieldLabels] = None
+    colors: Optional[CardColors] = None  # never follows the card: the ID has its own
 
 
 class PublicSection(BaseModel):
@@ -112,6 +118,8 @@ class LuxeEl(BaseModel):
     radius: float = Field(default=0, ge=0, le=50)
     bw: float = Field(default=0, ge=0, le=5)
     bc: PageColor = ""
+    opacity: float = Field(default=1, ge=0.05, le=1)
+    rot: Literal[0, 90, 180, 270] = 0
     cols: int = Field(default=1, ge=1, le=2)
     rows: list[LuxeRow] = Field(default=[], max_length=16)
 
@@ -140,6 +148,8 @@ class LuxeTable(BaseModel):
     rows: int = Field(default=4, ge=1, le=14)
     margin: list[Annotated[float, Field(ge=0, le=40)]] = Field(default=[], max_length=4)  # mm: top, right, bottom, left of the table as read; empty = automatic
     cols: list[LuxeCol] = Field(default=[], max_length=10)
+    art: Optional[LuxeEl] = None  # the clinic's own design or picture behind the table, placed in % of the page as the table is read
+    bare: bool = False  # print only that design, without the table
 
 
 class LuxeDesign(BaseModel):
@@ -166,6 +176,14 @@ class LuxeDesign(BaseModel):
     pages: dict[Literal["cover", "clinic", "animal", "cover_en"], LuxePage] = {}  # missing = the app's default page
     tables: list[LuxeTable] = Field(default=[], max_length=8)  # empty = the app's default tables
 
+    @model_validator(mode="after")
+    def _pictures_fit(self):
+        # the design travels with /me and is cached on the device, so all its pictures share one limit
+        els = [e for p in self.pages.values() for e in p.els] + [t.art for t in self.tables if t.art]
+        if len(self.logo) + sum(len(e.image) for e in els) > 3_200_000:
+            raise ValueError("صور الدفتر أكبر من الحد المسموح")
+        return self
+
 
 class VaccineCardDesign(BaseModel):
     template: Literal["classic", "modern", "minimal"] = "classic"
@@ -179,6 +197,7 @@ class VaccineCardDesign(BaseModel):
     layouts: dict[str, dict[str, CardBlock]] = {}  # size → block key → block (missing = default layout)
     bg: OptColor = ""
     labels: FieldLabels = {}  # field key → the clinic's own name for it
+    colors: CardColors = {}
     stamp: str = Field(default="", max_length=700_000, pattern=r"^(data:image/(png|jpeg);base64,[A-Za-z0-9+/=]+)?$")
     themes: dict[Literal["book", "id"], CardTheme] = {}  # "book" is only read from designs saved before the old booklet was removed
     public: Optional[PublicPageDesign] = None

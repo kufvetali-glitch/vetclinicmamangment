@@ -116,10 +116,11 @@ APK not buildable in this pod (aarch64; Android aapt2 is x86_64-only).
   in `lib/luxe.ts`; it is never sent to the public QR endpoints.
   The clinic page shows the clinic's own picture as its logo unless one is uploaded for the booklet (`luxe.logo`). A folded booklet gets extra pages of its first table up to a multiple of four. A table's title only names it in the designer unless `heading` is on.
   `LuxeStudio.tsx` is the same designer full screen (`/settings?tab=card&design=full`, Back closes it). Element sizes and edge distances are shown in mm but stored in % of the page; pictures have fit, crop, border and corner settings; each table has its own margins in mm.
+  The clinic can upload its own design for any page: element `design` on free pages (hides the others), `table.art` behind a table (`bare` drops the table). `pagePicture` shrinks each to 480k characters; all pictures together are limited to 3.2M because `/me` is cached in localStorage.
 - Bank-card size is a two-faced animal ID: face = information only, back = the QR only, which opens the public information and vaccine record (layouts `idfront` / `idback`; `/print/vaxcard/:id?size=card|cardA4`, also `/print/card/:id`; sheets use the front).
 - Every printed QR opens `/p/:token`, no login. Tokens: POST `/api/animals/shares {ids}` (`lib/share.ts`, cached on the device for offline printing).
   Without a token the QR is left out, a warning shows and auto-print is held.
 - GET `/api/public/animal/{token}` never returns the owner's address (strangers can scan it), and the phone only with `public.show_owner_phone`.
 - Designer (Settings → `card`): booklet, ID, card, QR page. Each block has place, size, colour, background, align, bold, own wording; extra blocks `text1-3`
-  and `stamp`. `themes.id` overrides the card's colours, fields and labels. `public` (PublicPageDesign, `components/PublicAnimalView.tsx`) sets
+  and `stamp`. `themes.id` overrides the card's colours, fields and labels. `colors` holds one colour per part (`CardColor`; missing = from the template), separate for the ID; a colour on an element of one page size wins over it. `public` (PublicPageDesign, `components/PublicAnimalView.tsx`) sets
   the QR page's sections, order, fields, colours; hidden fields are also stripped from the API response.

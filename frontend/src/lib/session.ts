@@ -23,7 +23,12 @@ export function useSession(): SessionCtx {
 
 const KEY = "vet.me";
 export function cacheMe(me: MeOut) {
-  localStorage.setItem(KEY, JSON.stringify(me));
+  try {
+    localStorage.setItem(KEY, JSON.stringify(me));
+  } catch { // the device's storage is full: keep the sign-in working offline without the booklet's pictures
+    const card = me.clinic?.vaccine_card;
+    try { localStorage.setItem(KEY, JSON.stringify(card ? { ...me, clinic: { ...me.clinic, vaccine_card: { ...card, luxe: null } } } : me)); } catch { localStorage.removeItem(KEY); }
+  }
 }
 export function cachedMe(): MeOut | null {
   try {

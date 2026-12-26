@@ -1,6 +1,6 @@
 // Designer of the bilingual booklet: paper, colours, clinic details, every page element, every list and column.
 import { useState } from "react";
-import { Copy, Plus, Printer, RotateCcw, Trash2, Upload } from "lucide-react";
+import { Copy, ImagePlus, Plus, Printer, RotateCcw, RotateCw, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { ColorField, MoveButtons, RangeField, moved } from "@/components/DesignFields";
 import { LuxeFreePage, LuxeTablePage, isPicture, tableMargin } from "@/components/LuxeBooklet";
@@ -10,15 +10,15 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { stampDataUrl } from "@/lib/format";
-import { DEFAULT_LUXE, LUXE_SIZES, SOURCES, clinicVars, el, luxeHow, luxeOf, luxePage, luxePages, newId, type LuxeData } from "@/lib/luxe";
+import { pagePicture, stampDataUrl, type PagePicture } from "@/lib/format";
+import { DEFAULT_LUXE, DEFAULT_PAGES, LUXE_SIZES, SOURCES, clinicVars, el, luxeHow, luxeOf, luxePage, luxePages, newId, type LuxeData } from "@/lib/luxe";
 import { cn } from "@/lib/utils";
 import type { Clinic, LuxeClinicKey, LuxeCol, LuxeDesign, LuxeEl, LuxePage, LuxePageKey, LuxeRow, LuxeTable } from "@/lib/types";
 
 const PAGES: [LuxePageKey, string][] = [["cover", "الغلاف العربي"], ["cover_en", "الغلاف الإنجليزي"], ["clinic", "صفحة العيادة"], ["animal", "معلومات الحيوان"]];
 const CLINIC: [LuxeClinicKey, string][] = [["name", "اسم العيادة"], ["name_en", "الاسم بالإنجليزي"], ["address", "العنوان"], ["address_en", "العنوان بالإنجليزي"], ["whatsapp", "رقم واتساب"], ["phone", "الهاتف"], ["facebook", "حساب الفيسبوك"], ["instagram", "حساب الانستقرام"]];
 const KINDS: Record<LuxeEl["kind"], string> = { text: "نص", list: "قائمة معلومات", emblem: "رسم أو شعار", image: "صورة", photo: "صورة الحيوان", qr: "الباركود", plumage: "نقش الريش", rule: "خط", box: "إطار" };
-const ELEMENT_NAMES: Record<string, string> = { title: "العنوان", subtitle: "العنوان الفرعي", clinic: "اسم العيادة", name: "اسم العيادة", name_en: "الاسم بالإنجليزي", contact: "معلومات التواصل", title_en: "العنوان بالإنجليزي", pet: "الرسم", qr_note: "النص تحت الباركود", details: "بيانات الحيوان" };
+const ELEMENT_NAMES: Record<string, string> = { title: "العنوان", subtitle: "العنوان الفرعي", clinic: "اسم العيادة", name: "اسم العيادة", name_en: "الاسم بالإنجليزي", contact: "معلومات التواصل", title_en: "العنوان بالإنجليزي", pet: "الرسم", qr_note: "النص تحت الباركود", details: "بيانات الحيوان", design: "التصميم المرفوع" };
 const FONT_NAMES: Record<LuxeEl["font"], string> = { "": "أريل (تلقائي)", ruqaa: "رقعة فخم", amiri: "نسخ أميري", reem: "كوفي حديث", cormorant: "إنجليزي كلاسيكي" };
 const VALUES: [string, string][] = [["", "سطر فارغ للكتابة"], ["{name}", "اسم الحيوان"], ["{code}", "رقم الملف"], ["{species}", "النوع"], ["{breed}", "السلالة"], ["{sex}", "الجنس"], ["{birth}", "تاريخ الميلاد"], ["{age}", "العمر"], ["{color}", "اللون"], ["{weight}", "الوزن"], ["{microchip}", "الشريحة"], ["{owner}", "المربي"], ["{owner_phone}", "هاتف المربي"],
   ["{clinic}", "اسم العيادة"], ["{clinic_en}", "اسم العيادة بالإنجليزي"], ["{address}", "عنوان العيادة"], ["{address_en}", "العنوان بالإنجليزي"], ["{phone}", "هاتف العيادة"], ["{whatsapp}", "واتساب"], ["{facebook}", "فيسبوك"], ["{instagram}", "انستقرام"]];
@@ -31,6 +31,18 @@ const Num = ({ label, value, min, max, step = 1, onChange, testid }: { label: st
   <Label className="grid gap-1 text-[11px]">{label}<Input key={value} type="number" step={step} className="h-8 px-1.5" defaultValue={value} data-testid={testid}
     onBlur={(e) => { const n = e.target.valueAsNumber; if (Number.isNaN(n)) e.target.value = String(value); else { const v = Math.min(max, Math.max(min, n)); e.target.value = String(v); if (v !== value) onChange(v); } }}
     onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} /></Label>
+);
+
+/** Reads a picked picture for the booklet, or says why it cannot be added. */
+async function readPicture(d: LuxeDesign, f: File): Promise<PagePicture | null> {
+  let p: PagePicture;
+  try { p = await pagePicture(f); } catch { toast.error("تعذرت قراءة الملف. ارفعه كصورة PNG أو JPG."); return null; }
+  if (JSON.stringify(d).length + p.src.length > 3_150_000) { toast.error("وصلت صور الدفتر إلى الحد الأقصى. احذف صورة ثم أعد المحاولة."); return null; }
+  return p;
+}
+const PickImage = ({ label, icon, onPick, testid }: { label: string; icon?: React.ReactNode; onPick: (f: File) => void; testid: string }) => (
+  <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed p-2 text-center hover:bg-muted">{icon ?? <Upload className="size-4 shrink-0" />}{label}
+    <input type="file" accept="image/*" className="hidden" onChange={(ev) => { const f = ev.target.files?.[0]; ev.target.value = ""; if (f) onPick(f); }} data-testid={testid} /></label>
 );
 
 export type LuxeView = LuxePageKey | `t:${string}`;
@@ -88,21 +100,37 @@ export function LuxeEditorPanel({ value, clinic, view, onView, sel, onSel, onCha
             onClick={() => { const t: LuxeTable = { id: newId(), title: "قائمة جديدة", title_en: "", source: "blank", fill: true, ltr: true, pages: 1, rows: 5, cols: [{ key: "", label: "التاريخ", label_en: "Date", w: 20 }, { key: "", label: "التفاصيل", label_en: "Details", w: 50 }, { key: "", label: "التوقيع", label_en: "Signature", w: 30 }] }; set({ tables: [...d.tables, t] }); onView(`t:${t.id}`); }}><Plus className="size-4" />قائمة جديدة</button>}
         </div>
       </div>
-      <div className={cn("grid", big && "-order-1")}>{table ? <TableEditor key={table.id} d={d} t={table} set={set} onView={onView} /> : !view.startsWith("t:") && <PageEditor d={d} k={view as LuxePageKey} sel={sel} onSel={onSel} set={set} clinicLogo={clinic?.logo ?? ""} />}</div>
+      <div className={cn("grid", big && "-order-1")}>{table ? <TableEditor key={table.id} d={d} t={table} set={set} onView={onView} onSel={onSel} /> : !view.startsWith("t:") && <PageEditor d={d} k={view as LuxePageKey} sel={sel} onSel={onSel} set={set} clinicLogo={clinic?.logo ?? ""} />}</div>
     </>
   );
 }
 
-function TableEditor({ d, t, set, onView }: { d: LuxeDesign; t: LuxeTable; set: (p: Partial<LuxeDesign>) => void; onView: (v: LuxeView) => void }) {
+function TableEditor({ d, t, set, onView, onSel }: { onSel: (id: string | null) => void; d: LuxeDesign; t: LuxeTable; set: (p: Partial<LuxeDesign>) => void; onView: (v: LuxeView) => void }) {
   const at = d.tables.indexOf(t);
   const edit = (p: Partial<LuxeTable>) => set({ tables: d.tables.map((x) => (x === t ? { ...t, ...p } : x)) });
   const setCol = (i: number, p: Partial<LuxeCol>) => edit({ cols: t.cols.map((c, k) => (k === i ? { ...c, ...p } : c)) });
-  const src = SOURCES[t.source], margin = tableMargin(d, t);
+  const src = SOURCES[t.source], margin = tableMargin(d, t), art = t.art;
+  const editArt = (p: Partial<LuxeEl>) => art && edit({ art: { ...art, ...p } });
+  const uploadArt = async (f: File) => {
+    const p = await readPicture(d, f);
+    if (!p) return;
+    // a portrait design is meant for the page as it is held, so it turns with the page and not with the table
+    const rot = d.landscape && p.h > p.w * 1.1 ? 270 : 0;
+    edit({ art: art ? { ...art, image: p.src, rot } : el("image", 0, 0, 100, 100, { id: "design", image: p.src, fit: "cover", rot }) }); onSel("design");
+  };
   return (
     <div className="grid gap-3 rounded-lg border p-3" data-testid="luxe-table-editor">
       <div className="flex items-center gap-1"><p className="flex-1 font-semibold">{t.title}</p>
         <MoveButtons index={at} count={d.tables.length} onMove={(by) => set({ tables: moved(d.tables, at, by) })} />
         <Button variant="ghost" size="icon-sm" disabled={d.tables.length === 1} aria-label="حذف القائمة" data-testid="luxe-table-remove" onClick={() => { set({ tables: d.tables.filter((x) => x !== t) }); onView("cover"); }}><Trash2 className="size-4" /></Button></div>
+      <div className="grid gap-3 border-b pb-3" data-testid="luxe-table-design">
+        <PickImage label={art ? "تغيير التصميم" : "رفع تصميم أو صورة لهذه الصفحات"} onPick={(f) => void uploadArt(f)} testid="luxe-table-art-file" />
+        {art ? <>
+          <label className="flex items-center gap-2"><Checkbox checked={!!t.bare} onCheckedChange={(c: boolean) => edit({ bare: c })} data-testid="luxe-table-bare" />تصميمي فيه خانات، أخفِ جدول التطبيق</label>
+          <Section title="موضع التصميم وحجمه وشفافيته" open><PictureFields e={art} edit={editArt} border={art.bc === "primary" || art.bc === "accent" ? d[art.bc] : art.bc ?? ""} auto={d.accent} /><BoxFields W={d.landscape ? d.page_h : d.page_w} H={d.landscape ? d.page_w : d.page_h} e={art} edit={editArt} /></Section>
+          <Button variant="ghost" size="sm" onClick={() => { edit({ art: null, bare: false }); onSel(null); }} data-testid="luxe-table-art-remove"><Trash2 className="size-4" />إزالة التصميم</Button>
+        </> : <p className="text-xs text-muted-foreground">يظهر خلف الجدول في كل صفحات هذه القائمة.</p>}
+      </div>
       <Label className="grid gap-1 text-xs">العنوان<Input maxLength={60} value={t.title} onChange={(e) => edit({ title: e.target.value })} data-testid="luxe-table-title" /></Label>
       <Label className="grid gap-1 text-xs">العنوان بالإنجليزي<Input dir="ltr" maxLength={60} value={t.title_en} onChange={(e) => edit({ title_en: e.target.value })} data-testid="luxe-table-title-en" /></Label>
       <label className="flex items-center gap-2"><Checkbox checked={!!t.heading} onCheckedChange={(c: boolean) => edit({ heading: c })} data-testid="luxe-table-heading" />طباعة العنوان فوق الجدول</label>
@@ -135,8 +163,8 @@ function TableEditor({ d, t, set, onView }: { d: LuxeDesign; t: LuxeTable; set: 
 }
 
 /** Size of an element and its distance from each side of the page, in millimetres. Moving one edge leaves the others in place. */
-function BoxFields({ d, e, edit }: { d: LuxeDesign; e: LuxeEl; edit: (p: Partial<LuxeEl>) => void }) {
-  const W = d.page_w, H = d.page_h, minH = e.kind === "rule" ? 0.2 : 1, right = e.x + e.w, bottom = e.y + e.h;
+function BoxFields({ W, H, e, edit }: { W: number; H: number; e: LuxeEl; edit: (p: Partial<LuxeEl>) => void }) {
+  const minH = e.kind === "rule" ? 0.2 : 1, right = e.x + e.w, bottom = e.y + e.h;
   const mm = (pct: number, side: number) => Math.round((pct * side) / 10) / 10, pct = (n: number, side: number) => (n / side) * 100;
   const fields: [string, string, number, number, number, (n: number) => Partial<LuxeEl>][] = [
     ["right", "يمين", mm(100 - right, W), 0, mm(98 - e.x, W), (n) => ({ w: Math.max(2, 100 - pct(n, W) - e.x) })],
@@ -166,6 +194,8 @@ function PictureFields({ e, edit, border, auto }: { e: LuxeEl; edit: (p: Partial
   const zoom = e.zoom ?? 1, px = e.px ?? 50, py = e.py ?? 50, pad = e.pad ?? 0, radius = e.radius ?? 0, bw = e.bw ?? 0;
   return (
     <div className="grid gap-3" data-testid="luxe-picture">
+      <RangeField label={`الشفافية (${Math.round((e.opacity ?? 1) * 100)}% ظاهر)`} min={0.05} max={1} step={0.05} value={e.opacity ?? 1} onChange={(v) => edit({ opacity: v })} testid="luxe-pic-opacity" />
+      <Button variant="outline" size="sm" onClick={() => edit({ rot: (((e.rot ?? 0) + 90) % 360) as LuxeEl["rot"] })} data-testid="luxe-pic-rot"><RotateCw className="size-4" />تدوير الصورة</Button>
       <p className="text-xs font-semibold text-muted-foreground">حواف الصورة وقصّها</p>
       <Label className="grid gap-1 text-xs">ملء المكان<select className="field" value={e.fit ?? ""} onChange={(ev) => edit({ fit: ev.target.value as LuxeEl["fit"] })} data-testid="luxe-pic-fit">{FITS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Label>
       <RangeField label={`التكبير وقص الأطراف (${Math.round(zoom * 100)}%)`} min={1} max={4} step={0.05} value={zoom} onChange={(v) => edit({ zoom: v })} testid="luxe-pic-zoom" />
@@ -199,7 +229,22 @@ function PageEditor({ d, k, sel, onSel, set, clinicLogo }: { clinicLogo: string;
     if (!f) return;
     try { const logo = await stampDataUrl(f); set({ logo, pages: { ...d.pages, [k]: { ...page, els: page.els.map((x) => (x.id === "emblem" ? { ...x, art: "logo", show: true } : x)) } } }); } catch { toast.error("تعذرت قراءة الصورة"); }
   };
-  const upload = async (f?: File) => { if (!f) return; try { edit({ image: await stampDataUrl(f, 500) }); } catch { toast.error("تعذرت قراءة الصورة"); } };
+  const upload = async (f: File) => { const p = await readPicture(d, f); if (p) edit({ image: p.src }); };
+  // a ready design takes the whole page: the other elements are hidden, and can be shown again over it
+  const whole = page.els.find((x) => x.id === "design");
+  const uploadDesign = async (f: File) => {
+    const p = await readPicture(d, f);
+    if (!p) return;
+    setPage(whole ? { bg: p.edge, els: page.els.map((x) => (x === whole ? { ...x, image: p.src, show: true } : x)) }
+      : { bg: p.edge, els: [el("image", 0, 0, 100, 100, { id: "design", image: p.src, fit: "cover" }), ...page.els.map((x) => ({ ...x, show: false }))] });
+    onSel("design");
+  };
+  const addPicture = async (f: File) => {
+    const p = await readPicture(d, f);
+    if (!p) return;
+    const h = Math.min(60, (50 * d.page_w * p.h) / (p.w * d.page_h)), n = el("image", 25, (100 - h) / 2, 50, h, { image: p.src });
+    setPage({ els: [...page.els, n] }); onSel(n.id);
+  };
   return (
     <div className="grid gap-3 rounded-lg border p-3" data-testid="luxe-page-editor">
       {k === "clinic" && <div className="grid gap-2 border-b pb-3">
@@ -212,6 +257,16 @@ function PageEditor({ d, k, sel, onSel, set, clinicLogo }: { clinicLogo: string;
         <p className="text-xs text-muted-foreground">{d.logo ? "هذا الشعار خاص بالدفتر." : clinicLogo ? "مأخوذ تلقائياً من صورة العيادة." : "لا توجد صورة في بيانات العيادة. ارفع الشعار هنا."}</p>
         {d.logo && <Button variant="ghost" size="sm" onClick={() => set({ logo: "" })} data-testid="luxe-logo-auto"><RotateCcw className="size-4" />{clinicLogo ? "الرجوع إلى صورة العيادة" : "إزالة الشعار"}</Button>}
       </div>}
+      <div className="grid gap-1.5 border-b pb-3">
+        <div className="grid grid-cols-2 gap-1.5">
+          <PickImage label={whole ? "تغيير التصميم" : "رفع تصميم للصفحة كاملة"} onPick={(f) => void uploadDesign(f)} testid="luxe-design-file" />
+          {page.els.length < 30 && <PickImage label="إضافة صورة فوق الصفحة" icon={<ImagePlus className="size-4 shrink-0" />} onPick={(f) => void addPicture(f)} testid="luxe-picture-file" />}
+        </div>
+        {whole ? <>
+          <p className="text-xs text-muted-foreground">العناصر الأصلية مخفية. فعّل ما تريد إظهاره فوق تصميمك من القائمة أدناه.</p>
+          <Button variant="ghost" size="sm" onClick={() => { setPage({ bg: DEFAULT_PAGES[k].bg, els: page.els.filter((x) => x !== whole).map((x) => ({ ...x, show: true })) }); onSel(null); }} data-testid="luxe-design-remove"><Trash2 className="size-4" />إزالة التصميم وإظهار العناصر</Button>
+        </> : <p className="text-xs text-muted-foreground">صورة PNG أو JPG. مقاس الصفحة {d.page_w} × {d.page_h} مم.</p>}
+      </div>
       <ColorField label="لون هذه الصفحة" value={shown(page.bg, "")} auto={cover ? d.primary : d.paper} onChange={(bg) => setPage({ bg })} testid="luxe-page-bg" />
       <p className="text-xs font-semibold text-muted-foreground">عناصر الصفحة</p>
       <div className="grid gap-1">{page.els.map((x) => (
@@ -242,7 +297,7 @@ function PageEditor({ d, k, sel, onSel, set, clinicLogo }: { clinicLogo: string;
             <div className="flex gap-1">{PET_PALETTE.map((c, n) => <Input key={n} type="color" className="h-9 flex-1 p-1" value={e.palette[n] || c} aria-label={`لون الرسم ${n + 1}`} data-testid={`luxe-pet-color-${n}`} onChange={(ev) => edit({ palette: PET_PALETTE.map((x, q) => (q === n ? ev.target.value : e.palette[q] || x)) })} />)}</div>
             {e.palette.length > 0 && <Button variant="ghost" size="sm" onClick={() => edit({ palette: [] })}><RotateCcw className="size-4" />الألوان الأصلية</Button>}
           </div>}
-          {e.kind === "image" && <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed p-2 hover:bg-muted"><Upload className="size-4" />{e.image ? "تغيير الصورة" : "رفع صورة"}<input type="file" accept="image/*" className="hidden" onChange={(ev) => upload(ev.target.files?.[0])} data-testid="luxe-el-image" /></label>}
+          {e.kind === "image" && <PickImage label={e.image ? "تغيير الصورة" : "رفع صورة"} onPick={(f) => void upload(f)} testid="luxe-el-image" />}
           {e.kind === "list" && <>
             <div className="flex gap-1">{[1, 2].map((n) => <button key={n} type="button" onClick={() => edit({ cols: n })} className={cn(choice(e.cols === n), "flex-1 text-center text-xs")} data-testid={`luxe-list-cols-${n}`}>{n === 1 ? "عمود واحد" : "عمودان"}</button>)}</div>
             {e.rows.map((r, n) => (
@@ -261,7 +316,7 @@ function PageEditor({ d, k, sel, onSel, set, clinicLogo }: { clinicLogo: string;
           {!pet && !["image", "photo", "qr"].includes(e.kind) && <ColorField label="اللون" value={shown(e.color, "")} auto={cover || !["text", "list"].includes(e.kind) ? d.accent : d.ink} onChange={(color) => edit({ color })} testid="luxe-el-color" />}
           <ColorField label="الخلفية" value={shown(e.bg, "")} auto="#ffffff" onChange={(bg) => edit({ bg })} testid="luxe-el-bg" />
           {isPicture(e) && <PictureFields e={e} edit={edit} border={shown(e.bc ?? "", "")} auto={d.accent} />}
-          <BoxFields d={d} e={e} edit={edit} />
+          <BoxFields W={d.page_w} H={d.page_h} e={e} edit={edit} />
         </div>
       ) : <p className="text-xs text-muted-foreground">اختر عنصراً، أو اضغط عليه في المعاينة، لتغيير نصه ولونه وحجمه ومكانه.</p>}
       <Button variant="ghost" size="sm" onClick={() => { const { [k]: _drop, ...rest } = d.pages; void _drop; set({ pages: rest }); onSel(null); }} data-testid="luxe-page-reset"><RotateCcw className="size-4" />إرجاع هذه الصفحة للأصل</Button>
@@ -284,7 +339,8 @@ export function LuxePreview({ zoom, design, data, view, sel, onSel, onChange }: 
   const fill = zoom ? { width: `calc(min(100cqw, 100cqh * ${ratio}) * ${zoom})` } : undefined;
   if (t) {
     const no = luxePages(d).findIndex((p) => p.kind === "table" && p.table.id === t.id) + 1;
-    return <div style={fill} className={cn("mx-auto shadow-lg", !zoom && (wide ? "max-w-[760px]" : "w-[30vh] max-w-[460px] xl:w-auto"))}><LuxeTablePage design={d} table={t} n={0} no={no} data={values} upright style={{ width: "100%", aspectRatio: d.landscape ? `${d.page_h} / ${d.page_w}` : `${d.page_w} / ${d.page_h}` }} /></div>;
+    return <div style={fill} className={cn("mx-auto shadow-lg", !zoom && (wide ? "max-w-[760px]" : "w-[30vh] max-w-[460px] xl:w-auto"))}><LuxeTablePage design={d} table={t} n={0} no={no} data={values} upright style={{ width: "100%", aspectRatio: d.landscape ? `${d.page_h} / ${d.page_w}` : `${d.page_w} / ${d.page_h}` }}
+      editor={{ selected: sel, onSelect: onSel, onChange: (_id, p) => onChange((x) => ({ ...x, tables: x.tables.map((q) => (q.id === t.id && q.art ? { ...q, art: { ...q.art, ...p } } : q)) })) }} /></div>;
   }
   if (view.startsWith("t:")) return null;
   return (

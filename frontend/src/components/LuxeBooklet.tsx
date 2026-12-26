@@ -1,5 +1,5 @@
 // Bilingual vaccine and check-up booklet. Everything is sized in % and cqw, so every paper size prints the same design.
-import { useRef, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { useRef, type CSSProperties, type PointerEvent, type ReactNode, type RefObject } from "react";
 import "@fontsource/aref-ruqaa/400.css";
 import "@fontsource/aref-ruqaa/700.css";
 import "@fontsource/amiri/400.css";
@@ -96,12 +96,15 @@ const radiusOf = (e: LuxeEl, ratio: number) => `${(((e.radius ?? 0) / 100) * Mat
 
 /** A picture's border, inner space and rounded corners; zooming crops it to the frame. */
 function Frame({ e, d, ratio, children }: { e: LuxeEl; d: LuxeDesign; ratio: number; children: ReactNode }) {
-  const r = radiusOf(e, ratio), bw = e.bw ?? 0, pad = e.pad ?? 0, zoom = e.zoom ?? 1;
-  if (!e.radius && !bw && !pad && zoom === 1) return children;
+  const r = radiusOf(e, ratio), bw = e.bw ?? 0, pad = e.pad ?? 0, zoom = e.zoom ?? 1, rot = e.rot ?? 0, opacity = e.opacity ?? 1;
+  if (!e.radius && !bw && !pad && zoom === 1 && !rot && opacity === 1) return children;
+  const side = rot === 90 || rot === 270;
   return (
-    <div className="size-full overflow-hidden" style={{ borderRadius: r, border: bw ? `${bw}cqw solid ${paint(d, e.bc ?? "") || d.accent}` : undefined, padding: `${pad}cqw` }}>
+    <div className="size-full overflow-hidden" style={{ borderRadius: r, border: bw ? `${bw}cqw solid ${paint(d, e.bc ?? "") || d.accent}` : undefined, padding: `${pad}cqw`, opacity }}>
       <div className="size-full overflow-hidden" style={{ borderRadius: `max(0px, ${r} - ${bw + pad}cqw)` }}>
-        <div className="size-full" style={zoom === 1 ? undefined : { transform: `scale(${zoom})`, transformOrigin: `${e.px ?? 50}% ${e.py ?? 50}%` }}>{children}</div>
+        <div className="size-full" style={zoom === 1 ? undefined : { transform: `scale(${zoom})`, transformOrigin: `${e.px ?? 50}% ${e.py ?? 50}%` }}>
+          {rot ? <div className="relative size-full" style={{ containerType: "size" }}><div className="absolute left-1/2 top-1/2" style={{ width: side ? "100cqh" : "100cqw", height: side ? "100cqw" : "100cqh", transform: `translate(-50%, -50%) rotate(${rot}deg)` }}>{children}</div></div> : children}
+        </div>
       </div>
     </div>
   );
@@ -129,31 +132,36 @@ function Element({ e, d, data, ratio, dark, ltr }: { ltr: boolean; e: LuxeEl; d:
 
 export interface LuxeEditor { selected: string | null; onSelect: (id: string) => void; onChange: (id: string, p: Partial<LuxeEl>) => void }
 
+/** Moving and resizing an element of the page in `box` with the pointer. */
+const dragger = (box: RefObject<HTMLDivElement | null>, editor?: LuxeEditor) => (e: LuxeEl, resize: boolean) => (ev: PointerEvent) => {
+  if (!editor || !box.current) return;
+  ev.preventDefault(); ev.stopPropagation(); editor.onSelect(e.id);
+  const r = box.current.getBoundingClientRect(), x0 = ev.clientX, y0 = ev.clientY;
+  const fit = (n: number, lo: number, hi: number) => Math.round(Math.min(hi, Math.max(lo, n)) * 2) / 2;
+  const move = (m: globalThis.PointerEvent) => {
+    const dx = ((m.clientX - x0) / r.width) * 100, dy = ((m.clientY - y0) / r.height) * 100;
+    editor.onChange(e.id, resize ? { w: fit(e.w + dx, 2, 100 - e.x), h: fit(e.h + dy, 0.5, 100 - e.y) } : { x: fit(e.x + dx, 0, 100 - e.w), y: fit(e.y + dy, 0, 100 - e.h) });
+  };
+  const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); };
+  window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
+};
+const Handle = ({ onPointerDown }: { onPointerDown: (ev: PointerEvent) => void }) => <span onPointerDown={onPointerDown} className="absolute bottom-0 right-0 size-4 cursor-nwse-resize touch-none rounded-sm bg-sky-500" data-testid="luxe-handle" />;
+const held = (editor: LuxeEditor | undefined, id: string) => (editor ? `absolute cursor-move touch-none ${editor.selected === id ? "outline-2 outline-sky-500" : "hover:outline hover:outline-sky-300"}` : "absolute");
+
 /** A freely designed page: covers, clinic and animal. */
 export function LuxeFreePage({ design: d, k, data, style, editor }: { design: LuxeDesign; k: LuxePageKey; data: LuxeData; style?: CSSProperties; editor?: LuxeEditor }) {
   const box = useRef<HTMLDivElement>(null);
   const page = luxePage(d, k);
   const bg = paint(d, page.bg) || (k === "cover" || k === "cover_en" ? d.primary : d.paper);
-  const drag = (e: LuxeEl, resize: boolean) => (ev: PointerEvent) => {
-    if (!editor || !box.current) return;
-    ev.preventDefault(); ev.stopPropagation(); editor.onSelect(e.id);
-    const r = box.current.getBoundingClientRect(), x0 = ev.clientX, y0 = ev.clientY;
-    const fit = (n: number, lo: number, hi: number) => Math.round(Math.min(hi, Math.max(lo, n)) * 2) / 2;
-    const move = (m: globalThis.PointerEvent) => {
-      const dx = ((m.clientX - x0) / r.width) * 100, dy = ((m.clientY - y0) / r.height) * 100;
-      editor.onChange(e.id, resize ? { w: fit(e.w + dx, 2, 100 - e.x), h: fit(e.h + dy, 0.5, 100 - e.y) } : { x: fit(e.x + dx, 0, 100 - e.w), y: fit(e.y + dy, 0, 100 - e.h) });
-    };
-    const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); };
-    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
-  };
+  const drag = dragger(box, editor);
   return (
     <div ref={box} dir={k === "cover_en" ? "ltr" : "rtl"} className="relative overflow-hidden" data-testid={`luxe-page-${k}`} style={{ containerType: "inline-size", background: bg, color: d.ink, ...EXACT, ...style }}>
       {page.els.filter((e) => e.show && (editor || data.qrUrl || e.id !== "qr_note")).map((e) => (
         <div key={e.id} data-testid={`luxe-el-${e.id}`} onPointerDown={editor && drag(e, false)}
-          className={editor ? `absolute cursor-move touch-none ${editor.selected === e.id ? "outline-2 outline-sky-500" : "hover:outline hover:outline-sky-300"}` : "absolute"}
+          className={held(editor, e.id)}
           style={{ left: `${e.x}%`, top: `${e.y}%`, width: `${e.w}%`, height: `${e.h}%`, fontSize: `${e.fs * d.scale}cqw`, color: paint(d, e.color) || (k === "cover" || k === "cover_en" ? d.accent : d.ink), background: paint(d, e.bg) || undefined, borderRadius: isPicture(e) && e.radius ? radiusOf(e, d.page_h / d.page_w) : undefined }}>
           {(() => { const x = <Element e={e} d={d} data={data} ratio={d.page_h / d.page_w} dark={paint(d, e.bg) || bg} ltr={k === "cover_en"} />; return isPicture(e) ? <Frame e={e} d={d} ratio={d.page_h / d.page_w}>{x}</Frame> : x; })()}
-          {editor?.selected === e.id && <span onPointerDown={drag(e, true)} className="absolute -bottom-1.5 -right-1.5 size-4 cursor-nwse-resize touch-none rounded-sm bg-sky-500" />}
+          {editor?.selected === e.id && <Handle onPointerDown={drag(e, true)} />}
         </div>
       ))}
     </div>
@@ -179,16 +187,22 @@ function Cell({ k, rec }: { k: string; rec?: Rec }) {
 }
 
 /** One ruled page. Wide tables are laid out on the page turned a quarter, so they keep the page's long side. */
-export function LuxeTablePage({ design: d, table: t, n, no, data, upright, style }: { design: LuxeDesign; table: LuxeTable; n: number; no: number; data: LuxeData; upright?: boolean; style?: CSSProperties }) {
+export function LuxeTablePage({ design: d, table: t, n, no, data, upright, style, editor }: { editor?: LuxeEditor; design: LuxeDesign; table: LuxeTable; n: number; no: number; data: LuxeData; upright?: boolean; style?: CSSProperties }) {
   const recs = t.fill && t.source !== "blank" ? data[t.source].slice(-t.rows * t.pages).slice(n * t.rows, (n + 1) * t.rows) : [];
   const line = `0.18cqw ${d.line} ${d.line_color || d.accent}`;
   const total = t.cols.reduce((s, c) => s + c.w, 0) || 1;
   const wide = d.landscape, turn = wide && !upright;
   const grid: CSSProperties = { display: "grid", gridTemplateColumns: t.cols.map((c) => `minmax(0, ${c.w}fr)`).join(" ") };
   const fs = (wide ? 2.6 : 2.9) * d.scale;
+  const box = useRef<HTMLDivElement>(null), art = t.art?.image ? t.art : null, drag = dragger(box, editor);
+  const ratio = wide ? d.page_w / d.page_h : d.page_h / d.page_w;
   const inner = (
-    <div dir={t.ltr ? "ltr" : "rtl"} className="flex size-full flex-col overflow-hidden" style={{ containerType: "inline-size" }}>
-      <div className="flex min-h-0 flex-1 flex-col" style={{ padding: tableMargin(d, t).map((n) => `${((n / (wide ? d.page_h : d.page_w)) * 100).toFixed(3)}cqw`).join(" "), fontSize: `${fs}cqw`, fontFamily: BODY, gap: "1.6cqw" }}>
+    <div ref={box} dir={t.ltr ? "ltr" : "rtl"} className="relative flex size-full flex-col overflow-hidden" style={{ containerType: "inline-size" }}>
+      {art && <div data-testid="luxe-table-art" className={held(editor, art.id)} onPointerDown={editor && drag(art, false)} style={{ left: `${art.x}%`, top: `${art.y}%`, width: `${art.w}%`, height: `${art.h}%` }}>
+        <Frame e={art} d={d} ratio={ratio}><img src={art.image} alt="" className="size-full" style={imgFit(art, "contain")} /></Frame>
+        {editor?.selected === art.id && <Handle onPointerDown={drag(art, true)} />}
+      </div>}
+      {!(t.bare && art) && <div className={`relative flex min-h-0 flex-1 flex-col ${editor ? "pointer-events-none" : ""}`} style={{ padding: tableMargin(d, t).map((n) => `${((n / (wide ? d.page_h : d.page_w)) * 100).toFixed(3)}cqw`).join(" "), fontSize: `${fs}cqw`, fontFamily: BODY, gap: "1.6cqw" }}>
         {(t.heading || d.plumage) && <div className="flex shrink-0 items-end justify-between gap-[3%]">
           {t.heading && <span className="shrink-0 leading-none" style={{ fontWeight: 700, fontSize: "1.75em", color: d.primary }}>{t.title}</span>}
           {d.plumage && <span className="min-w-0 flex-1 self-center" style={{ height: "3.1cqw" }}><Plumage color={d.accent} ratio={0.055} fade={false} /></span>}
@@ -210,7 +224,7 @@ export function LuxeTablePage({ design: d, table: t, n, no, data, upright, style
           ))}
         </div>
         {d.foot && <div className="flex shrink-0 justify-between leading-none" style={{ fontSize: "0.85em", color: d.accent }}><span>{data.vars.clinic}</span><span>{data.vars.name}</span><span dir="ltr">{no}</span></div>}
-      </div>
+      </div>}
     </div>
   );
   return (

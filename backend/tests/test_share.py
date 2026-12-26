@@ -84,6 +84,14 @@ def test_family_page_gives_each_animal_its_own_link(call):
     assert got == _tokens(call, "a1", "a2")
 
 
+def test_card_colours(call):
+    assert _save(call, colors={"head_bg": "#112233", "line": ""}, themes={"id": {"colors": {"name": "#445566"}}}) == 200
+    card = call("vet", "GET", "/me").json()["clinic"]["vaccine_card"]
+    assert card["colors"]["head_bg"] == "#112233" and card["themes"]["id"]["colors"]["name"] == "#445566"
+    assert _save(call, colors={"head_bg": "red;"}) == 422
+    assert _save(call, colors={"other": "#112233"}) == 422
+
+
 def test_luxe_booklet_is_saved_but_not_public(call):
     luxe = {"page_w": 120, "logo": "data:image/png;base64,AA", "clinic": {"facebook": "vet.page"}, "tables": [{"id": "t1", "title": "كشوفات", "source": "visits", "cols": [{"key": "diagnosis", "label": "التشخيص", "w": 40}]}],
             "pages": {"clinic": {"els": [{"id": "a", "kind": "list", "x": 5, "y": 5, "w": 90, "h": 40, "rows": [{"label": "العنوان", "value": "{address}"}]}]}}}
@@ -96,6 +104,15 @@ def test_luxe_booklet_is_saved_but_not_public(call):
     assert _save(call, luxe={"pages": {"cover": {"els": [{**pic, "fit": "cover", "zoom": 2, "radius": 50, "bw": 1, "bc": "accent"}]}}, "tables": [{"id": "t", "margin": [5, 6, 7, 8]}]}) == 200
     assert _save(call, luxe={"pages": {"cover": {"els": [{**pic, "bc": "red;"}]}}}) == 422
     assert _save(call, luxe={"tables": [{"id": "t", "margin": [-5, 6, 7, 8]}]}) == 422
+
+
+def test_own_design_on_booklet_pages(call):
+    def pic(n):
+        return {"id": "design", "kind": "image", "x": 0, "y": 0, "w": 100, "h": 100, "opacity": 0.4, "rot": 270, "image": "data:image/png;base64," + "A" * n}
+    assert _save(call, luxe={"tables": [{"id": "t", "bare": True, "art": pic(40)}]}) == 200
+    assert call("vet", "GET", "/me").json()["clinic"]["vaccine_card"]["luxe"]["tables"][0]["art"]["rot"] == 270
+    assert _save(call, luxe={"tables": [{"id": "t", "art": {**pic(4), "image": "https://example.com/a.png"}}]}) == 422
+    assert _save(call, luxe={"tables": [{"id": f"t{i}", "art": pic(600_000)} for i in range(6)]}) == 422  # all pictures share one limit
     assert _save(call, luxe={"logo": "https://example.com/a.png"}) == 422
 
 
