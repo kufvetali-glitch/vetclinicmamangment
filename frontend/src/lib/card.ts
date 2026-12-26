@@ -14,6 +14,11 @@ export function cardData(a: Rec, owners: Rec[], vaccinations: Rec[], clinic: Cli
   };
 }
 
+/** A card with nothing filled in, for writing by hand. */
+export function blankCard(clinic: Clinic | null | undefined, rows: number): CardData {
+  return { ...cardData({ id: "blank", version: 1 } as Rec, [], [], clinic, ""), blank: "all", rows };
+}
+
 /** Example animal shown in the designer when the clinic has no vaccinated animal yet. */
 export function sampleCard(clinic: Clinic | null | undefined): CardData {
   const d = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);

@@ -5,7 +5,9 @@ import { IdCard, Palette, Printer, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { CARD_SIZES, PrintableCard, designOf, isIdCard, type CardSize } from "@/components/VaccineCard";
+import { CARD_SIZES, PrintableCard, blankRows, designOf, isIdCard, type CardSize } from "@/components/VaccineCard";
+import { BlankRowsField } from "@/components/BlankCard";
+import { Checkbox } from "@/components/ui/checkbox";
 import { LuxeSheets } from "@/components/LuxeBooklet";
 import { luxeData, luxeHow, luxeOf } from "@/lib/luxe";
 import { apiPost, errorText } from "@/lib/api";
@@ -27,7 +29,10 @@ export function VaxCardButton({ animal }: { animal: Rec }) {
   const ids = useMemo(() => (open ? [animal.id] : []), [open, animal.id]);
   const share = useShareUrls(ids);
   const design = designOf(me.clinic?.vaccine_card), luxe = luxeOf(design.luxe);
-  const data = cardData(animal, d.owners, d.vaccinations, me.clinic, share.url(animal.id));
+  // the bank-card ID shows no vaccine table, so only the one-page card can leave it empty
+  const [empty, setEmpty] = useState(false), [lines, setLines] = useState(0);
+  const blank = kind === "card" && empty, rows = blankRows(size, lines);
+  const data = { ...cardData(animal, d.owners, d.vaccinations, me.clinic, share.url(animal.id)), ...(blank ? { blank: "table" as const, rows } : {}) };
   const choice = (on: boolean) => cn("rounded-lg border px-2 py-1.5 text-start text-sm transition-colors", on ? "border-primary bg-primary font-semibold text-primary-foreground" : "hover:bg-muted");
   const hint = (on: boolean) => cn("block text-[11px] font-normal", on ? "opacity-85" : "text-muted-foreground");
   return (
@@ -46,6 +51,10 @@ export function VaxCardButton({ animal }: { animal: Rec }) {
               </button>
             ))}</div>
           )}
+          {kind === "card" && <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+            <label className="flex items-center gap-2"><Checkbox checked={empty} onCheckedChange={(c: boolean) => setEmpty(c)} data-testid="vaxcard-empty" />جدول لقاحات فارغ للكتابة باليد</label>
+            {empty && <BlankRowsField size={size} value={rows} onChange={setLines} />}
+          </div>}
           {share.problem && <p className="text-xs text-destructive" data-testid="vaxcard-qr-problem">{share.problem}</p>}
           <div className="max-h-[45vh] overflow-auto rounded-xl bg-muted/60 p-3">
             {kind === "luxe" ? <LuxeSheets design={luxe} data={luxeData(luxe, me.clinic, animal, { ...d, qrUrl: share.url(animal.id) })} /> : (
@@ -56,7 +65,7 @@ export function VaxCardButton({ animal }: { animal: Rec }) {
           </div>
           <DialogFooter>
             {can("settings") && <Button variant="ghost" onClick={() => nav("/settings?tab=card")} data-testid="vaxcard-edit-design"><Palette className="size-4" />تعديل التصميم</Button>}
-            <Button onClick={() => window.open(kind === "luxe" ? `/print/luxe/${animal.id}` : `/print/vaxcard/${animal.id}?size=${size}`, "_blank")} data-testid="vaxcard-print"><Printer className="size-4" />طباعة</Button>
+            <Button onClick={() => window.open(kind === "luxe" ? `/print/luxe/${animal.id}` : `/print/vaxcard/${animal.id}?size=${size}${blank ? `&blank=1&rows=${rows}` : ""}`, "_blank")} data-testid="vaxcard-print"><Printer className="size-4" />طباعة</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

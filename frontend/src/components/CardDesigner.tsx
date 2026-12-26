@@ -13,6 +13,7 @@ import { ColorField, FieldList, MoveButtons, RangeField, moved } from "@/compone
 import { PublicPageEditor, PublicPagePreview } from "@/components/PublicPageDesigner";
 import { LuxeEditorPanel, LuxePreview, type LuxeView } from "@/components/LuxeDesigner";
 import { LuxeStudio } from "@/components/LuxeStudio";
+import { BlankCardButton } from "@/components/BlankCard";
 import { Panel } from "@/components/kit";
 import { ANIMAL_FIELDS, BLOCK_COLORS, BLOCKS, autoColors, qrReadable, CARD_SIZES, isIdCard, TEMPLATES, VAX_COLS, VaccineCardView, designOf, layoutFor, themeKey, themed, type BlockKey, type CardSize, type LayoutKey } from "@/components/VaccineCard";
 import { apiPut, errorText } from "@/lib/api";
@@ -134,6 +135,7 @@ export default function CardDesigner() {
           </div>
           {luxe ? luxePanel
             : pub ? <PublicPageEditor design={design} onChange={(p) => set({ public: p })} /> : <>
+          <BlankCardButton />
           <div>
             <p className="mb-1.5 text-xs font-semibold text-muted-foreground">{id ? "الجهة" : "حجم الطباعة"}</p>
             <div className="grid grid-cols-2 gap-1.5">
