@@ -1,5 +1,5 @@
 // Shared building blocks: page header, stat card, badge, data table, record form dialog.
-import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
 import { ArrowDownUp, Camera, Search, X } from "lucide-react";
 import { motion } from "motion/react";
 import { toast } from "sonner";
@@ -19,7 +19,7 @@ export function PageHeader({ title, subtitle, icon, actions }: { title: string; 
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3 no-print">
       <div className="flex items-center gap-3">
         {icon && <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground">{icon}</div>}
-        <div>
+        <div className="min-w-0">
           <h1 className="text-2xl font-semibold leading-snug sm:text-3xl" data-testid="page-title">{title}</h1>
           {subtitle && <p className="text-base text-muted-foreground">{subtitle}</p>}
         </div>
@@ -33,15 +33,29 @@ export function StatCard({ label, value, icon, tone = "primary", hint, testid, o
   const tones = { primary: "bg-primary text-primary-foreground", sky: "bg-[#2F5FE0] text-white", amber: "bg-[#FFC21F] text-[#3A2700]", rose: "bg-[#C62828] text-white", emerald: "bg-[#1F7A45] text-white", slate: "bg-[#3D4860] text-white" };
   return (
     <motion.button type="button" whileHover={{ y: -2 }} onClick={onClick} data-testid={testid}
-      className={cn("flex items-start justify-between gap-3 rounded-xl border bg-card p-4 text-start shadow-sm transition-shadow hover:shadow-md", !onClick && "cursor-default")}>
-      <div className="min-w-0">
-        <p className="text-sm font-medium text-muted-foreground">{label}</p>
-        <p className="tnum mt-1.5 truncate text-xl font-bold">{value}</p>
-        {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
+      className={cn("flex min-w-0 flex-col justify-between gap-1.5 rounded-xl border bg-card p-3 text-start sm:p-4 shadow-sm transition-shadow hover:shadow-md", !onClick && "cursor-default")}>
+      <div className="flex w-full items-start justify-between gap-2">
+        <p className="min-w-0 text-sm font-medium text-muted-foreground">{label}</p>
+        <div className={cn("grid size-9 shrink-0 place-items-center rounded-lg sm:size-10", tones[tone])}>{icon}</div>
       </div>
-      <div className={cn("grid size-10 shrink-0 place-items-center rounded-lg", tones[tone])}>{icon}</div>
+      {/* the figure has the card's whole width, so an amount is never cut off */}
+      <div className="w-full">
+        <p className="tnum text-lg font-bold leading-snug sm:text-xl">{value}</p>
+        {hint && <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>}
+      </div>
     </motion.button>
   );
+}
+
+/** A table whose rows turn into labelled blocks on phones; the labels are its own column headings. */
+export function StackTable({ className, ...props }: ComponentProps<"table">) {
+  const ref = useRef<HTMLTableElement>(null);
+  // after every render, since rows come and go
+  useLayoutEffect(() => {
+    const t = ref.current, heads = [...(t?.tHead?.rows[0]?.cells ?? [])].map((h) => h.textContent?.trim() ?? "");
+    for (const row of t?.tBodies[0]?.rows ?? []) [...row.cells].forEach((c, i) => { if (heads[i] && c.colSpan === 1) c.dataset.label = heads[i]; else delete c.dataset.label; });
+  });
+  return <table ref={ref} className={cn("stack-table w-full text-sm", className)} {...props} />;
 }
 
 export function Pill({ className, children, testid }: { className?: string; children: ReactNode; testid?: string }) {

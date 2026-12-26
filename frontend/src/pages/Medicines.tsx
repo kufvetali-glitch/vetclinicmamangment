@@ -59,7 +59,7 @@ export default function Medicines() {
           {can("settings") && <Button variant="outline" onClick={() => nav("/settings?tab=reminders")} data-testid="medicines-alert-settings"><BellRing className="size-4" />إعدادات التنبيه</Button>}
           {can("create") && <Button onClick={() => dlg.show({ category: "medicine", quantity: 0, min_stock: 5 })} data-testid="medicines-add-button"><Plus className="size-4" />دواء جديد</Button>}
         </>} />
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="أصناف الأدوية واللقاحات" value={meds.length} icon={<PillBottle className="size-5" />} testid="medicines-stat-total" />
         <StatCard label="منتهية الصلاحية (بالمخزون)" value={count("expired")} icon={<AlertTriangle className="size-5" />} testid="medicines-stat-expired" />
         <StatCard label={`تنتهي خلال ${days} يوماً`} value={count("soon")} icon={<BellRing className="size-5" />} testid="medicines-stat-soon" />

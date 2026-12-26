@@ -52,7 +52,7 @@ function Brand({ compact, testid }: { compact: boolean; testid: string }) {
   return (
     <div className={cn("flex min-w-0 items-center gap-3", compact && "justify-center")}>
       {c.logo ? <img src={c.logo} alt="" className="size-10 shrink-0 rounded-xl bg-white object-cover" /> : <Logo className="size-10" />}
-      {!compact && <p className="truncate font-heading text-base font-semibold" data-testid={testid}>{name}</p>}
+      {!compact && <p className="line-clamp-2 font-heading text-sm font-semibold leading-tight sm:line-clamp-1 sm:text-base" data-testid={testid}>{name}</p>}
     </div>
   );
 }

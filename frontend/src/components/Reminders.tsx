@@ -4,7 +4,7 @@ import { BellRing, CalendarDays, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Empty, Panel, Pill } from "@/components/kit";
+import { Empty, Panel, Pill, StackTable } from "@/components/kit";
 import { apiGet, apiPost, apiPut, errorText } from "@/lib/api";
 import { queryClient } from "@/lib/queryClient";
 import { useSession } from "@/lib/session";
@@ -96,7 +96,7 @@ export default function RemindersPanel() {
       </Panel>
       <Panel title="سجل التذكيرات المرسلة" testid="reminders-log-panel">
         {log.data?.length ? (
-          <div className="overflow-x-auto"><table className="w-full text-sm">
+          <div className="overflow-x-auto"><StackTable>
             <thead className="text-xs text-muted-foreground"><tr><th className="p-2 text-start">وقت الإرسال</th><th className="p-2 text-start">المربي</th><th className="p-2 text-start">الحيوان</th><th className="p-2 text-start">النوع</th><th className="p-2 text-start">الموعد</th><th className="p-2 text-start">الحالة</th><th className="p-2 text-start">رد المربي</th></tr></thead>
             <tbody>{log.data.map((r) => (
               <tr key={r.id} className="border-t" data-testid="reminder-log-row">
@@ -109,7 +109,7 @@ export default function RemindersPanel() {
                 <td className="p-2" data-testid="reminder-log-response"><Pill className={RESP[r.response][1]}>{RESP[r.response][0]}</Pill>{r.response_note && <span className="block text-xs text-muted-foreground">{r.response_note}</span>}</td>
               </tr>
             ))}</tbody>
-          </table></div>
+          </StackTable></div>
         ) : <Empty text={log.isLoading ? "جارٍ التحميل…" : "لم تُرسل تذكيرات بعد"} testid="reminders-log-empty" />}
       </Panel>
     </div>

@@ -70,7 +70,7 @@ export default function OwnerFile() {
         </div>
       </div>
       {can("invoices") && (
-        <div className="mb-4 grid grid-cols-3 gap-3">
+        <div className="mb-4 grid grid-cols-2 gap-3 *:first:col-span-2 sm:grid-cols-3 sm:*:first:col-span-1">
           <StatCard testid="owner-billed" label="إجمالي الفواتير" value={iqd(mine.billed)} icon={<Receipt className="size-5" />} tone="sky" />
           <StatCard testid="owner-paid" label="المدفوع" value={iqd(mine.paid)} icon={<Receipt className="size-5" />} tone="emerald" />
           <StatCard testid="owner-due" label="الرصيد المستحق" value={iqd(mine.due)} icon={<Receipt className="size-5" />} tone="rose" />

@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Pill } from "@/components/kit";
+import { Pill, StackTable } from "@/components/kit";
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut, errorText } from "@/lib/api";
 import { queryClient } from "@/lib/queryClient";
 import { PERM_LABEL, ROLE_LABEL, addDays, fmtDate, iqd, today } from "@/lib/format";
@@ -31,9 +31,12 @@ const onErr = (e: unknown) => toast.error(errorText(e));
 export function AdminStandalone({ email, onSignOut }: { email: string; onSignOut: () => void }) {
   return (
     <div className="min-h-dvh bg-background">
-      <header className="flex items-center justify-between border-b bg-card px-6 py-3">
-        <p className="flex items-center gap-2 font-heading font-semibold"><ShieldCheck className="size-5 text-primary" />إدارة المنصة — {APP_NAME}</p>
-        <div className="flex items-center gap-3 text-sm text-muted-foreground"><span dir="ltr">{email}</span><Button variant="outline" size="sm" onClick={onSignOut} data-testid="admin-signout"><LogOut className="size-4" />خروج</Button></div>
+      <header className="flex items-center justify-between gap-3 border-b bg-card px-4 py-3 sm:px-6">
+        <div className="flex min-w-0 items-center gap-2.5"><ShieldCheck className="size-6 shrink-0 text-primary" />
+          <div className="min-w-0"><p className="truncate font-heading font-semibold leading-tight">إدارة المنصة<span className="hidden md:inline"> — {APP_NAME}</span></p>
+            <p className="truncate text-start text-xs text-muted-foreground"><bdi dir="ltr">{email}</bdi></p></div>
+        </div>
+        <div className="shrink-0"><Button variant="outline" size="sm" onClick={onSignOut} data-testid="admin-signout"><LogOut className="size-4" />خروج</Button></div>
       </header>
       <main className="mx-auto max-w-6xl p-4 sm:p-6"><AdminPage /></main>
     </div>
@@ -53,8 +56,8 @@ export default function AdminPage() {
   const rows = d.clinics.filter((c) => !filter || (filter === "renewal" ? c.renewal_pending : c.state === filter));
   const sel = d.clinics.find((c) => c.id === open);
   const tabBtn = (id: typeof tab, label: string, icon: React.ReactNode, badge?: number) => (
-    <button type="button" onClick={() => setTab(id)} data-testid={`admin-tab-${id}`}
-      className={cn("flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors", tab === id ? "bg-card text-primary shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+    <button type="button" onClick={(e) => { setTab(id); e.currentTarget.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); }} data-testid={`admin-tab-${id}`}
+      aria-pressed={tab === id} className={cn("flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors", tab === id ? "bg-card text-primary shadow-sm" : "text-muted-foreground hover:text-foreground")}>
       {icon}{label}{badge ? <span className="rounded-full bg-amber-500 px-1.5 text-[11px] text-white">{badge}</span> : null}
     </button>
   );
@@ -64,7 +67,7 @@ export default function AdminPage() {
         <h1 className="flex items-center gap-2 font-heading text-2xl font-semibold"><ShieldCheck className="size-6 text-primary" />لوحة الأدمن</h1>
         <p className="text-sm text-muted-foreground">إدارة حسابات العيادات والاشتراكات والمميزات على مستوى المنصة — تظهر للأدمنية فقط.</p>
       </div>
-      <div className="mb-4 flex w-fit gap-1 rounded-xl bg-muted p-1">
+      <div className="mb-4 flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl bg-muted p-1 [scrollbar-width:none]" data-testid="admin-tabs">
         {tabBtn("summary", "الملخص والإيرادات", <BarChart3 className="size-4" />)}{tabBtn("clinics", "الحسابات", <Users className="size-4" />, pending + d.renewals.length)}{tabBtn("plans", "الباقات", <Package className="size-4" />)}{tabBtn("features", "المميزات", <Sparkles className="size-4" />)}{tabBtn("admins", "الأدمنية", <UserCog className="size-4" />)}{tabBtn("audit", "سجل النشاط", <History className="size-4" />)}
       </div>
 
@@ -83,7 +86,7 @@ export default function AdminPage() {
             </button>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm" data-testid="admin-clinics-table">
+            <StackTable data-testid="admin-clinics-table">
               <thead className="text-xs text-muted-foreground"><tr className="border-b">{["العيادة", "المالك", "التسجيل", "الحالة", "ينتهي في", "الحجم", ""].map((h) => <th key={h} className="px-3 py-2 text-start font-medium">{h}</th>)}</tr></thead>
               <tbody>{rows.map((c) => (
                 <tr key={c.id} className="border-b last:border-0 hover:bg-muted/40" data-testid="admin-clinic-row">
@@ -103,7 +106,7 @@ export default function AdminPage() {
                   </td>
                 </tr>
               ))}{!rows.length && <tr><td colSpan={7} className="py-10 text-center text-muted-foreground">لا توجد حسابات</td></tr>}</tbody>
-            </table>
+            </StackTable>
           </div>
         </div>
       )}
@@ -225,7 +228,7 @@ function FeaturesTab({ features }: { features: FeatureDef[] }) {
   const add = useMutation({ mutationFn: () => apiPost<FeatureDef>("/admin/features", v as never), onSuccess: () => { setV({ key: "", label: "", description: "" }); refresh(); toast.success("أُضيفت الميزة — فعّلها للحسابات المطلوبة من «إدارة»"); }, onError: onErr });
   const del = useMutation({ mutationFn: (k: string) => apiDelete<AdminOk>(`/admin/features/${k}`), onSuccess: () => refresh(), onError: onErr });
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
+    <div className="grid gap-4 *:min-w-0 lg:grid-cols-[1fr_340px]">
       <div className="rounded-2xl border bg-card p-4" data-testid="admin-features-list">
         {features.map((f) => (
           <div key={f.key} className="flex items-center justify-between gap-2 border-b py-2.5 last:border-0">
@@ -253,7 +256,7 @@ function AdminsTab({ admins, me }: { admins: AdminEntry[]; me: string }) {
   const add = useMutation({ mutationFn: () => apiPost<AdminEntry>("/admin/admins", { email } as never), onSuccess: () => { setEmail(""); refresh(); toast.success("تمت إضافة الأدمن"); }, onError: onErr });
   const del = useMutation({ mutationFn: (e: string) => apiDelete<AdminOk>(`/admin/admins/${encodeURIComponent(e)}`), onSuccess: () => refresh(), onError: onErr });
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
+    <div className="grid gap-4 *:min-w-0 lg:grid-cols-[1fr_340px]">
       <div className="rounded-2xl border bg-card p-4" data-testid="admin-admins-list">
         {admins.map((a) => (
           <div key={a.email} className="flex items-center justify-between gap-2 border-b py-2.5 last:border-0">
@@ -288,22 +291,22 @@ function AuditTab() {
   return (
     <div className="rounded-2xl border bg-card">
       <div className="flex items-center gap-2 border-b p-3">
-        <select className="field w-auto" value={who} onChange={(e) => setWho(e.target.value)} data-testid="admin-audit-filter"><option value="">كل الأدمنية</option>{admins.map((a) => <option key={a} value={a}>{a}</option>)}</select>
-        <span className="text-xs text-muted-foreground">{rows.length} إجراء</span>
+        <select className="field w-auto min-w-0 flex-1 sm:flex-none" value={who} onChange={(e) => setWho(e.target.value)} data-testid="admin-audit-filter"><option value="">كل الأدمنية</option>{admins.map((a) => <option key={a} value={a}>{a}</option>)}</select>
+        <span className="shrink-0 text-xs text-muted-foreground">{rows.length} إجراء</span>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm" data-testid="admin-audit-table">
+        <StackTable data-testid="admin-audit-table">
           <thead className="text-xs text-muted-foreground"><tr className="border-b">{["التاريخ", "الأدمن", "الإجراء", "الهدف", "التفاصيل"].map((h) => <th key={h} className="px-3 py-2 text-start font-medium">{h}</th>)}</tr></thead>
           <tbody>{rows.map((r) => (
             <tr key={r.id} className="border-b last:border-0" data-testid="admin-audit-row">
-              <td className="px-3 py-2 tnum whitespace-nowrap">{fmtDate(r.at.slice(0, 10))} {r.at.slice(11, 16)}</td>
-              <td className="px-3 py-2 text-xs" dir="ltr">{r.admin}</td>
+              <td className="px-3 py-2 tnum sm:whitespace-nowrap">{fmtDate(r.at.slice(0, 10))} {r.at.slice(11, 16)}</td>
+              <td className="px-3 py-2 text-xs"><bdi dir="ltr">{r.admin}</bdi></td>
               <td className="px-3 py-2">{ACTION[r.action] ?? r.action}</td>
               <td className="px-3 py-2">{r.target_name || <span className="font-mono text-xs text-muted-foreground">{r.target.slice(0, 24)}</span>}</td>
-              <td className="max-w-[320px] truncate px-3 py-2 text-xs text-muted-foreground" title={r.detail}>{r.detail}</td>
+              <td className="px-3 py-2 text-xs text-muted-foreground sm:max-w-[320px] sm:truncate" title={r.detail}>{r.detail}</td>
             </tr>
           ))}{!rows.length && <tr><td colSpan={5} className="py-10 text-center text-muted-foreground">{q.isLoading ? "جارٍ التحميل…" : "لا توجد إجراءات بعد"}</td></tr>}</tbody>
-        </table>
+        </StackTable>
       </div>
     </div>
   );
@@ -320,7 +323,7 @@ function PlansTab({ plans, features }: { plans: Plan[]; features: FeatureDef[] }
   const del = useMutation({ mutationFn: (id: string) => apiDelete<AdminOk>(`/admin/plans/${id}`), onSuccess: () => refresh(), onError: onErr });
   const label = (k: string) => features.find((f) => f.key === k)?.label ?? k;
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
+    <div className="grid gap-4 *:min-w-0 lg:grid-cols-[1fr_360px]">
       <div className="grid content-start gap-3 sm:grid-cols-2" data-testid="admin-plans-list">
         {plans.map((p) => (
           <div key={p.id} className="rounded-2xl border bg-card p-4" data-testid="admin-plan-card">
@@ -366,17 +369,17 @@ function SummaryTab({ onOpen }: { onOpen: (id: string) => void }) {
   const monthName = `${MONTHS[Number(s.month.slice(5, 7)) - 1]} ${s.month.slice(0, 4)}`;
   const maxPlan = Math.max(1, ...s.by_plan.map((p) => p.total));
   const card = (label: string, value: React.ReactNode, testid: string, tone = "") => (
-    <div className={cn("rounded-2xl border bg-card p-4", tone)} data-testid={testid}><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 text-2xl font-semibold tnum">{value}</p></div>
+    <div className={cn("flex min-w-0 flex-col justify-between rounded-2xl border bg-card p-3.5 sm:p-4", tone)} data-testid={testid}><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 text-xl sm:text-2xl font-semibold tnum">{value}</p></div>
   );
   return (
     <div className="grid gap-4" data-testid="admin-summary">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {card("إجمالي العيادات", s.total, "admin-stat-total")}
         {card("عيادات فعّالة", s.by_state.active ?? 0, "admin-stat-active")}
         {card("قيمة الاشتراكات الفعّالة", iqd(s.active_value), "admin-stat-value", "border-primary/30 bg-primary/15")}
         {card(`تسجيلات جديدة — ${monthName}`, s.new_this_month, "admin-stat-new")}
       </div>
-      <div className="grid gap-4 lg:grid-cols-[1fr_1.3fr]">
+      <div className="grid gap-4 *:min-w-0 lg:grid-cols-[1fr_1.3fr]">
         <section className="rounded-2xl border bg-card p-4">
           <p className="mb-3 font-semibold">العيادات حسب الباقة</p>
           <div className="grid gap-3" data-testid="admin-by-plan">{s.by_plan.map((p) => (
@@ -397,7 +400,7 @@ function SummaryTab({ onOpen }: { onOpen: (id: string) => void }) {
             <p className="text-xs text-muted-foreground"><span data-testid="admin-expiring-count">{s.expiring.length}</span> اشتراك · قيمة التجديد المتوقعة <b data-testid="admin-expiring-value">{iqd(s.expiring_value)}</b>{s.expired_this_month ? ` · انتهى ${s.expired_this_month} هذا الشهر` : ""}</p>
           </div>
           {s.expiring.length ? (
-            <table className="w-full text-sm" data-testid="admin-expiring-table">
+            <StackTable data-testid="admin-expiring-table">
               <thead className="text-xs text-muted-foreground"><tr className="border-b">{["العيادة", "الباقة", "تنتهي في", "المتبقي", ""].map((h) => <th key={h} className="px-2 py-1.5 text-start font-medium">{h}</th>)}</tr></thead>
               <tbody>{s.expiring.map((e) => (
                 <tr key={e.id} className="border-b last:border-0" data-testid="admin-expiring-row">
@@ -408,7 +411,7 @@ function SummaryTab({ onOpen }: { onOpen: (id: string) => void }) {
                   <td className="px-2 py-2 text-end"><Button size="sm" variant="outline" onClick={() => onOpen(e.id)} data-testid="admin-expiring-manage">تجديد</Button></td>
                 </tr>
               ))}</tbody>
-            </table>
+            </StackTable>
           ) : <p className="py-8 text-center text-sm text-muted-foreground">لا توجد اشتراكات تنتهي هذا الشهر</p>}
         </section>
       </div>

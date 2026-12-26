@@ -46,7 +46,7 @@ export default function Visits() {
           {can("create") && <Button onClick={() => nav("/visits/new")} data-testid="visits-add-button"><Plus className="size-4" />زيارة جديدة</Button>}
         </>} />
       <DataTable testid="visits-table" rows={rows} columns={cols} onRowClick={(v) => nav(`/animals/${v.animal_id}`)} searchPlaceholder="ابحث بالتشخيص، الحيوان، المربي…"
-        toolbar={<div className="flex items-center gap-1 text-xs text-muted-foreground">من<Input type="date" className="w-36" value={from} onChange={(e) => setFrom(e.target.value)} data-testid="visits-filter-from" />إلى<Input type="date" className="w-36" value={to} onChange={(e) => setTo(e.target.value)} data-testid="visits-filter-to" /></div>} />
+        toolbar={<div className="flex w-full items-center sm:w-auto gap-1 text-xs text-muted-foreground">من<Input type="date" className="min-w-0 flex-1 sm:w-36 sm:flex-none" value={from} onChange={(e) => setFrom(e.target.value)} data-testid="visits-filter-from" />إلى<Input type="date" className="min-w-0 flex-1 sm:w-36 sm:flex-none" value={to} onChange={(e) => setTo(e.target.value)} data-testid="visits-filter-to" /></div>} />
       <FormDialog testid="visit-form" title="زيارة / فحص جديد" open={dlg.open} onOpenChange={dlg.setOpen} initial={dlg.initial} fields={VISIT_FIELDS}
         onSubmit={async (v) => {
           await saveRecord("visits", v, "زيارة");

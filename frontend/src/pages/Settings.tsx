@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useLook } from "@/lib/look";
@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Empty, PageHeader, Panel } from "@/components/kit";
+import { Empty, PageHeader, Panel, StackTable } from "@/components/kit";
 import { apiDelete, apiGet, apiPatch, apiPost, errorText } from "@/lib/api";
 import { queryClient } from "@/lib/queryClient";
 import { useSession, cacheMe, DEFAULT_PREFS, applyPrefs } from "@/lib/session";
@@ -40,6 +40,16 @@ export default function Settings() {
   const [tab, setTab] = useState<Tab>(() => (new URLSearchParams(window.location.search).get("tab") as Tab) || "profile");
   const { manager } = useLook();
   const m = me.member!;
+  // on phones the tabs scroll sideways: keep the open one in sight
+  const nav = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const show = () => {
+      const n = nav.current, b = n?.querySelector<HTMLElement>("[aria-current]");
+      if (n && b) n.scrollBy({ left: b.getBoundingClientRect().left + b.offsetWidth / 2 - n.getBoundingClientRect().left - n.clientWidth / 2 });
+    };
+    show();
+    void document.fonts.ready.then(show); // the tabs change width when the font arrives
+  }, [tab]);
   const [profile, setProfile] = useState({ first_name: m.first_name, second_name: m.second_name, surname: m.surname, phone: m.phone, avatar: m.avatar });
   const c = me.clinic!;
   const [clinic, setClinic] = useState({ name: c.name, governorate: c.governorate, district: c.district, address: c.address, phone: c.phone, logo: c.logo });
@@ -87,10 +97,10 @@ export default function Settings() {
   return (
     <div>
       <PageHeader title="الإعدادات" subtitle="الحساب، العيادة، المظهر والبيانات" icon={<SettingsIcon className="size-5" />} />
-      <div className="grid gap-4 lg:grid-cols-[220px_1fr]">
-        <nav className="flex gap-1 overflow-x-auto lg:flex-col">
+      <div className="grid gap-4 *:min-w-0 lg:grid-cols-[220px_1fr]">
+        <nav ref={nav} className="flex gap-1 overflow-x-auto [scrollbar-width:none] lg:flex-col">
           {tabs.filter((t) => !t.hidden).map((t) => (
-            <button key={t.id} type="button" onClick={() => setTab(t.id)} data-testid={`settings-tab-${t.id}`}
+            <button key={t.id} type="button" aria-current={tab === t.id ? "page" : undefined} onClick={() => setTab(t.id)} data-testid={`settings-tab-${t.id}`}
               className={cn("flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm transition-colors", tab === t.id ? "bg-primary font-semibold text-primary-foreground" : "hover:bg-muted")}>{t.icon}{t.label}</button>
           ))}
         </nav>
@@ -168,10 +178,10 @@ export default function Settings() {
           {tab === "audit" && (
             <Panel title="سجل العمليات — من قام بماذا ومتى" testid="settings-audit-panel">
               {offline ? <Empty text="يحتاج اتصالاً" /> : audit.data?.length ? (
-                <div className="overflow-x-auto"><table className="w-full text-sm">
+                <div className="overflow-x-auto"><StackTable>
                   <thead className="text-xs text-muted-foreground"><tr><th className="p-2 text-start">الوقت</th><th className="p-2 text-start">المستخدم</th><th className="p-2 text-start">العملية</th><th className="p-2 text-start">السجل</th><th className="p-2 text-start">التفاصيل</th></tr></thead>
                   <tbody>{audit.data.map((a) => <tr key={a.id} className="border-t" data-testid="audit-row"><td className="p-2 tnum text-xs">{fmtDateTime(a.at)}</td><td className="p-2">{a.user_name}</td><td className="p-2">{ACTION[a.action] ?? a.action}</td><td className="p-2 text-xs">{a.collection} <span className="font-mono">{a.code}</span></td><td className="p-2 text-xs text-muted-foreground">{a.detail}</td></tr>)}</tbody>
-                </table></div>
+                </StackTable></div>
               ) : <Empty text={audit.isLoading ? "جارٍ التحميل…" : "لا توجد عمليات"} />}
             </Panel>
           )}
