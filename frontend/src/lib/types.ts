@@ -57,6 +57,17 @@ export interface CardBlock {
   pad?: number | null; radius?: number | null; bw?: number | null; bc?: string;
 }
 
+/** One piece of text inside an element: a field's name, its value, a column's heading… Missing, null or "" follows the element. */
+export interface PartStyle {
+  color?: string; bg?: string;
+  /** multiple of its usual size */
+  fs?: number | null;
+  bold?: boolean | null; font?: CardFont; align?: "" | "start" | "center" | "end";
+  lh?: number | null; ls?: number | null; ws?: number | null;
+  /** width of a table column, % */
+  w?: number | null;
+}
+
 /** Text and frame of a whole card or ID; null or missing follows the template. An element's own choice wins. */
 export interface CardType {
   font?: CardFont | null; scale?: number | null; lh?: number | null; ls?: number | null; ws?: number | null;
@@ -78,6 +89,7 @@ export interface CardTheme extends CardType {
   hidden_fields?: string[] | null;
   labels?: Record<string, string> | null;
   colors?: CardColors | null;
+  parts?: Record<string, PartStyle> | null;
 }
 
 export type PublicSectionKey = "clinic" | "photo" | "info" | "upcoming" | "vaccines" | "note" | "print";
@@ -99,7 +111,7 @@ export interface PublicPageDesign {
   sections: PublicSection[];
 }
 
-export interface LuxeRow { label: string; label_en: string; value: string; show: boolean }
+export interface LuxeRow { label: string; label_en: string; value: string; show: boolean; st?: Partial<Record<"label" | "en" | "value", PartStyle>> }
 export interface LuxeEl {
   id: string;
   kind: "text" | "emblem" | "plumage" | "rule" | "box" | "image" | "photo" | "qr" | "list";
@@ -122,11 +134,15 @@ export interface LuxeEl {
   fit?: "" | "contain" | "cover" | "fill"; zoom?: number; px?: number; py?: number; pad?: number; radius?: number; bw?: number; bc?: string; opacity?: number; rot?: 0 | 90 | 180 | 270;
   cols: number;
   rows: LuxeRow[];
+  lh?: number | null; ls?: number | null; ws?: number | null;
+  /** thickness of a list's lines or a box's border, and the space between a list's columns */
+  lw?: number | null; gap?: number | null;
 }
 export interface LuxePage { bg: string; els: LuxeEl[] }
-export interface LuxeCol { key: string; label: string; label_en: string; w: number; bg?: string; color?: string }
+export interface LuxeCol { key: string; label: string; label_en: string; w: number; bg?: string; color?: string; st?: Partial<Record<"head" | "en" | "cell", PartStyle>> }
 export type LuxeTableColor = "page" | "head_bg" | "head_text" | "head_text_en" | "row_bg" | "row_alt" | "text" | "line" | "title";
-export interface LuxeTable { id: string; title: string; title_en: string; source: "vaccines" | "visits" | "blank"; fill: boolean; ltr: boolean; heading?: boolean; pages: number; rows: number; margin?: number[]; cols: LuxeCol[]; colors?: Partial<Record<LuxeTableColor, string>>; /** the clinic's own design behind the table; `bare` prints it without the table */ art?: LuxeEl | null; bare?: boolean }
+export interface LuxeTable { id: string; title: string; title_en: string; source: "vaccines" | "visits" | "blank"; fill: boolean; ltr: boolean; heading?: boolean; pages: number; rows: number; margin?: number[]; cols: LuxeCol[]; colors?: Partial<Record<LuxeTableColor, string>>; /** the clinic's own design behind the table; `bare` prints it without the table */ art?: LuxeEl | null; bare?: boolean;
+  st?: Partial<Record<"title" | "title_en" | "foot", PartStyle>>; /** in % of the page's width */ line_w?: number | null; head_pad?: number | null; cell_pad?: number | null }
 export type LuxePageKey = "cover" | "clinic" | "animal" | "cover_en";
 export type LuxeClinicKey = "name" | "name_en" | "address" | "address_en" | "phone" | "whatsapp" | "facebook" | "instagram";
 /** Bilingual vaccine booklet; a missing page or an empty table list means the app's default. */
@@ -168,6 +184,7 @@ export interface VaccineCardDesign extends CardType {
   layouts: Record<string, Record<string, CardBlock>>;
   bg: string;
   colors: CardColors;
+  parts?: Record<string, PartStyle>;
   labels: Record<string, string>;
   stamp: string;
   themes: Partial<Record<"book" | "id", CardTheme>>;
