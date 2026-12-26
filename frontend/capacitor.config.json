@@ -1,6 +1,6 @@
 {
   "appId": "iq.vetpro.clinic",
-  "appName": "إدارة العيادة البيطرية الذكي",
+  "appName": "نظام إدارة العيادة البيطرية",
   "webDir": "dist",
   "server": {
     "url": "https://vetcare-pro-npvk.onrender.com",

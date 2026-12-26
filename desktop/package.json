@@ -1,10 +1,10 @@
 {
   "name": "vetcare-pro-desktop",
-  "productName": "إدارة العيادة البيطرية الذكي",
-  "version": "1.3.0",
-  "description": "VetCare Pro for Windows — syncs with the web app",
+  "productName": "نظام إدارة العيادة البيطرية",
+  "version": "1.4.0",
+  "description": "Veterinary Clinic Management System for Windows — syncs with the web app",
   "main": "main.js",
-  "author": "VetCare Pro",
+  "author": "Veterinary Clinic Management System",
   "license": "UNLICENSED",
   "private": true,
   "scripts": {
@@ -17,7 +17,7 @@
   },
   "build": {
     "appId": "iq.vetpro.clinic.desktop",
-    "productName": "VetCare Pro",
+    "productName": "Veterinary Clinic Management System",
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -37,11 +37,11 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "إدارة العيادة البيطرية الذكي",
-      "artifactName": "VetCare-Pro-Setup-${version}.${ext}"
+      "shortcutName": "نظام إدارة العيادة البيطرية",
+      "artifactName": "Veterinary-Clinic-Setup-${version}.${ext}"
     },
     "portable": {
-      "artifactName": "VetCare-Pro-Portable-${version}.${ext}"
+      "artifactName": "Veterinary-Clinic-Portable-${version}.${ext}"
     }
   }
 }

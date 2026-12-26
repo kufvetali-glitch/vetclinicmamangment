@@ -1,4 +1,4 @@
-// VetCare Pro for Windows: a desktop window around the live web app.
+// Veterinary Clinic Management System for Windows: a desktop window around the live web app.
 // Data lives in the app's IndexedDB and syncs with the server exactly as in the browser;
 // the service worker caches the app so it opens offline after the first run.
 const { app, BrowserWindow, shell, Menu, session } = require("electron");
@@ -27,6 +27,13 @@ const isInternal = (u) => {
   }
 };
 
+// Windows keeps the sign-in and any unsynced records in a folder named after the program,
+// so a computer that ran it under an earlier name goes on using that folder.
+const earlier = ["إدارة العيادة البيطرية الذكي", "VetCare Pro", "vetcare-pro-desktop"]
+  .map((name) => path.join(app.getPath("appData"), name))
+  .find((dir) => fs.existsSync(path.join(dir, "Partitions", "vetcare")));
+if (earlier) app.setPath("userData", earlier);
+
 if (!app.requestSingleInstanceLock()) app.quit();
 
 let win;
@@ -36,7 +43,7 @@ function createWindow() {
     height: 820,
     minWidth: 360,
     minHeight: 500,
-    title: "إدارة العيادة البيطرية الذكي",
+    title: "نظام إدارة العيادة البيطرية",
     icon: path.join(__dirname, "build", "icon.png"),
     backgroundColor: "#F3F5FA",
     autoHideMenuBar: true,
@@ -44,7 +51,7 @@ function createWindow() {
   });
 
   // Plain Chrome user agent so Google sign-in does not refuse the embedded window.
-  const ua = win.webContents.getUserAgent().replace(/\s*Electron\/\S+/, "").replace(/\s*vetcare-pro-desktop\/\S+/, "");
+  const ua = win.webContents.getUserAgent().replace(/\s*Electron\/\S+/, "").replace(/(like Gecko\)).*?(Chrome\/)/, "$1 $2");
   win.webContents.setUserAgent(ua);
 
   win.webContents.setWindowOpenHandler(({ url }) => {

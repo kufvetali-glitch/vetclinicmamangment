@@ -94,7 +94,7 @@ async def sync_clinic(clinic: dict) -> dict:
         if not all(c in "0123456789abcdefghijklmnopqrstuv" for c in event_id):
             event_id = "vetpro" + kind + rec["id"].encode().hex()
         body = {"summary": f"{what} — {animal.get('name', '')} ({animal.get('code', '')})",
-                "description": f"المربي: {owner.get('full_name', '')} {owner.get('phone', '')}\nالعيادة: {clinic.get('name', '')}\nأُضيف تلقائياً من إدارة العيادة البيطرية الذكي",
+                "description": f"المربي: {owner.get('full_name', '')} {owner.get('phone', '')}\nالعيادة: {clinic.get('name', '')}\nأُضيف تلقائياً من نظام إدارة العيادة البيطرية",
                 "start": {"date": day}, "end": {"date": (date.fromisoformat(day) + timedelta(days=1)).isoformat()},
                 "reminders": {"useDefault": True}}
         try:

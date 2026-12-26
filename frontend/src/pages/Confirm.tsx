@@ -1,4 +1,5 @@
 // Public page an owner opens from a reminder link — no login; the token in the URL is the only key.
+import { APP_NAME } from "@/lib/brand";
 import { Logo } from "@/components/Logo";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -29,7 +30,7 @@ export default function ConfirmPage({ token }: { token: string }) {
       <div className="w-full max-w-md rounded-2xl border bg-card p-6 shadow-sm animate-rise" data-testid="confirm-page">
         <div className="mb-4 flex items-center gap-3">
           <Logo className="size-11" />
-          <div><p className="font-heading font-semibold" data-testid="confirm-clinic">{d?.clinic_name ?? "إدارة العيادة البيطرية الذكي"}</p><p className="text-xs text-muted-foreground" dir="ltr">{d?.clinic_phone}</p></div>
+          <div><p className="font-heading font-semibold" data-testid="confirm-clinic">{d?.clinic_name ?? APP_NAME}</p><p className="text-xs text-muted-foreground" dir="ltr">{d?.clinic_phone}</p></div>
         </div>
         {q.isLoading && <p className="text-sm text-muted-foreground">جارٍ التحميل…</p>}
         {q.isError && <p className="text-sm text-rose-600" data-testid="confirm-invalid">الرابط غير صالح أو منتهي.</p>}

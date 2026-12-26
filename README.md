@@ -1,6 +1,6 @@
 <div dir="rtl">
 
-# إدارة العيادة البيطرية الذكي (VetCare Pro)
+# نظام إدارة العيادة البيطرية (Veterinary Clinic Management System)
 
 🌐 **الموقع:** https://vetcare-pro-npvk.onrender.com
 
@@ -9,7 +9,7 @@
 ## يعمل على جميع الأنظمة
 | النظام | طريقة الاستخدام |
 |---|---|
-| Windows (برنامج) | نزّل `VetCare-Pro-Setup.exe` من صفحة [Releases](https://github.com/kufvetali-glitch/vetclinicmamangment/releases) وثبّته؛ يتزامن تلقائياً مع الموقع ويعمل دون إنترنت بعد أول تشغيل |
+| Windows (برنامج) | نزّل `Veterinary-Clinic-Setup.exe` من صفحة [Releases](https://github.com/kufvetali-glitch/vetclinicmamangment/releases) وثبّته؛ يتزامن تلقائياً مع الموقع ويعمل دون إنترنت بعد أول تشغيل |
 | Windows / macOS / Linux | افتح الرابط في Chrome أو Edge أو Safari أو Firefox، ويمكن تثبيته كتطبيق من زر «تثبيت» في شريط العنوان |
 | Android | افتح الرابط في Chrome ← القائمة ← «إضافة إلى الشاشة الرئيسية» (أو ابنِ APK، انظر ANDROID.md) |
 | iPhone / iPad | افتح الرابط في Safari ← مشاركة ← «إضافة إلى الشاشة الرئيسية» |

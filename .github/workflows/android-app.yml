@@ -50,16 +50,16 @@ jobs:
               -Pandroid.injected.signing.store.password="$PASSWORD" \
               -Pandroid.injected.signing.key.alias=vetcare \
               -Pandroid.injected.signing.key.password="$PASSWORD"
-            cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/out/VetCare-Pro-$version.apk"
+            cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/out/Veterinary-Clinic-$version.apk"
             echo "signed=true" >> "$GITHUB_OUTPUT"
           else
             gradle --no-daemon assembleRelease
-            cp app/build/outputs/apk/release/app-release-unsigned.apk "$GITHUB_WORKSPACE/out/VetCare-Pro-$version-unsigned.apk"
+            cp app/build/outputs/apk/release/app-release-unsigned.apk "$GITHUB_WORKSPACE/out/Veterinary-Clinic-$version-unsigned.apk"
             echo "signed=false" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/upload-artifact@v4
         with:
-          name: VetCare-Pro-Android
+          name: Veterinary-Clinic-Android
           path: out/*.apk
       - name: Publish release
         if: github.event_name != 'pull_request'
@@ -67,8 +67,8 @@ jobs:
         with:
           tag_name: ${{ steps.apk.outputs.signed == 'true' && 'android-latest' || 'android-unsigned' }}
           draft: ${{ steps.apk.outputs.signed != 'true' }}
-          name: VetCare Pro for Android
+          name: Veterinary Clinic Management System for Android
           make_latest: false
           body: |
-            تطبيق أندرويد من «إدارة العيادة البيطرية الذكي»، يفتح الموقع https://vetcare-pro-npvk.onrender.com
+            تطبيق أندرويد من «نظام إدارة العيادة البيطرية»، يفتح الموقع https://vetcare-pro-npvk.onrender.com
           files: out/*.apk

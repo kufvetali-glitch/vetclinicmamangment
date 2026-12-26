@@ -62,7 +62,7 @@ def _email_html(clinic: dict, owner: dict, animal: dict, what: str, target: str,
         f'للحيوان <b>{escape(animal.get("name") or "")}</b> ({escape(animal.get("code") or "")}) '
         f'{_when(d)}، بتاريخ <b>{escape(target)}</b>.</p>' + button
         + (f'<p style="font-size:14px;color:#334155">للاستفسار: <a href="tel:{c["phone"]}" style="color:#0f766e">{c["phone"]}</a></p>' if c["phone"] else "")
-        + f'<p style="margin-top:24px;font-size:12px;color:#94a3b8">رسالة تذكير تلقائية من {c["name"]} عبر إدارة العيادة البيطرية الذكي. '
+        + f'<p style="margin-top:24px;font-size:12px;color:#94a3b8">رسالة تذكير تلقائية من {c["name"]} عبر نظام إدارة العيادة البيطرية. '
         'لا نطلب منكم أي كلمة مرور أو بيانات دفع عبر البريد.</p>'
         '</td></tr></table></td></tr></table>'
     )

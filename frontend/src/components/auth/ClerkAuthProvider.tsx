@@ -1,3 +1,4 @@
+import { APP_NAME } from "@/lib/brand";
 import { useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { ClerkProvider } from "@clerk/react";
@@ -55,7 +56,7 @@ export default function ClerkAuthProvider({ children, offlineFallback }: { child
   }, [offlineFallback]);
 
   if (notConfigured)
-    return <p dir="rtl" style={{ padding: 24 }}>إدارة العيادة البيطرية الذكي: تسجيل الدخول غير مُعدّ بعد. أضف CLERK_PUBLISHABLE_KEY و CLERK_SECRET_KEY في ملف backend/.env ثم أعد تشغيل التطبيق.</p>;
+    return <p dir="rtl" style={{ padding: 24 }}>{APP_NAME}: تسجيل الدخول غير مُعدّ بعد. أضف CLERK_PUBLISHABLE_KEY و CLERK_SECRET_KEY في ملف backend/.env ثم أعد تشغيل التطبيق.</p>;
   if (unavailable)
     return offlineFallback ? <>{offlineFallback}</> : <p style={{ padding: 24 }}>تسجيل الدخول غير متاح حالياً. أعد تحميل الصفحة للمحاولة مجدداً.</p>;
   if (!config) return null;
