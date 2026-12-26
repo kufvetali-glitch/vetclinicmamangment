@@ -106,6 +106,14 @@ def test_luxe_booklet_is_saved_but_not_public(call):
     assert _save(call, luxe={"tables": [{"id": "t", "margin": [-5, 6, 7, 8]}]}) == 422
 
 
+def test_booklet_table_colours(call):
+    t = {"id": "t", "colors": {"head_bg": "#112233", "line": ""}, "cols": [{"label": "التاريخ", "bg": "#fff4d6"}]}
+    assert _save(call, luxe={"tables": [t]}) == 200
+    got = call("vet", "GET", "/me").json()["clinic"]["vaccine_card"]["luxe"]["tables"][0]
+    assert (got["colors"]["head_bg"], got["cols"][0]["bg"]) == ("#112233", "#fff4d6")
+    assert _save(call, luxe={"tables": [{**t, "colors": {"head_bg": "red;"}}]}) == 422
+
+
 def test_own_design_on_booklet_pages(call):
     def pic(n):
         return {"id": "design", "kind": "image", "x": 0, "y": 0, "w": 100, "h": 100, "opacity": 0.4, "rot": 270, "image": "data:image/png;base64," + "A" * n}
