@@ -1,5 +1,5 @@
 import { canPrint, inWebView, printPage } from "@/lib/print";
-import { useEffect, useMemo } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { ArrowRight, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,23 @@ function PrintBar() {
       {!canPrint() && <p className="max-w-md rounded-lg border border-amber-300 bg-amber-50 p-3 text-center text-sm text-amber-900" data-testid="print-unsupported">هذا الإصدار من التطبيق لا يطبع. ثبّت الإصدار 1.5.0 أو أحدث، أو افتح الموقع في متصفح Chrome واطبع منه.</p>}
     </div>
   );
+}
+
+/** Shrinks a sheet wider than the phone's screen to fit it; on paper it keeps its real size. */
+function FitScreen({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const fit = () => {
+      const el = ref.current;
+      if (!el) return;
+      el.style.setProperty("--fit", "1");
+      el.style.setProperty("--fit", String(Math.min(1, (document.documentElement.clientWidth - 32) / el.offsetWidth)));
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  });
+  return <div ref={ref} className="mx-auto w-max bg-white shadow-lg [zoom:var(--fit)] print:shadow-none print:[zoom:1]">{children}</div>;
 }
 
 function InfoQr({ url }: { url: string }) {
@@ -79,7 +96,7 @@ export default function PrintPage() {
   const share = useShareUrls(ids);
   const auto = ready && share.ready && !share.problem;
   useEffect(() => { if (auto) { let on = true; const t = setTimeout(() => void document.fonts.ready.then(() => { if (on && canPrint()) printPage(); }), 900); return () => { on = false; clearTimeout(t); }; } }, [auto]);
-  let body: React.ReactNode = <Empty text="جارٍ التحميل…" />;
+  let body: ReactNode = <Empty text="جارٍ التحميل…" />;
   let how = "";
   let bare = false; // exact-size pages (vaccine card, receipts) print edge to edge
   if (kind === "vaxcard" || kind === "card") { // "card" = the animal file's ID button
@@ -135,11 +152,11 @@ export default function PrintPage() {
   }
   const problem = share.problem && <p className="no-print mx-auto mb-3 max-w-xl rounded-lg border border-rose-300 bg-rose-50 p-3 text-center text-sm text-rose-800" data-testid="print-qr-problem">{share.problem}</p>;
   if (bare) return (
-    <div className="min-h-dvh bg-slate-100 p-6 print:bg-white print:p-0" data-testid="print-page">
+    <div className="min-h-dvh overflow-x-clip bg-slate-100 p-4 sm:p-6 print:bg-white print:p-0" data-testid="print-page">
       <div className="mb-4 flex justify-center no-print"><PrintBar /></div>
       {how && <p className="no-print mx-auto mb-4 max-w-xl text-center text-sm text-slate-600" data-testid="print-how">{how}</p>}
       {problem}
-      <div className="mx-auto w-fit bg-white shadow-lg print:shadow-none">{body}</div>
+      <FitScreen>{body}</FitScreen>
     </div>
   );
   return (
