@@ -1,3 +1,4 @@
+import { APP_NAME, APP_NAME_EN } from "@/lib/brand";
 import { useState, type ReactNode } from "react";
 import { Logo } from "@/components/Logo";
 import { Link } from "react-router-dom";
@@ -22,8 +23,8 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         <div className="relative flex items-center gap-3">
           <Logo className="size-12 drop-shadow-lg" />
           <div>
-            <p className="font-heading text-xl font-semibold">إدارة العيادة البيطرية الذكي</p>
-            <p className="text-sm text-slate-400">نظام إدارة العيادات البيطرية في العراق</p>
+            <p className="font-heading text-xl font-semibold">{APP_NAME}</p>
+            <p dir="ltr" className="text-end text-sm text-slate-400">{APP_NAME_EN}</p>
           </div>
         </div>
         <div className="relative space-y-6">
@@ -35,7 +36,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
             <li className="flex items-center gap-3"><ShieldCheck className="size-5 text-[#FFC83D]" />بيانات كل عيادة معزولة تماماً مع صلاحيات للموظفين</li>
           </ul>
         </div>
-        <p className="relative text-xs text-slate-500">© إدارة العيادة البيطرية الذكي</p>
+        <p className="relative text-xs text-slate-500">© {APP_NAME}</p>
       </div>
     </div>
   );
@@ -48,7 +49,7 @@ export function AuthSwitch({ mode }: { mode: "sign-in" | "sign-up" }) {
   );
   return (
     <div className="mb-4 w-full max-w-[400px]" data-testid="auth-switch">
-      <div className="flex items-center gap-2 lg:hidden"><Logo className="size-9" /><p className="font-heading font-semibold">إدارة العيادة البيطرية الذكي</p></div>
+      <div className="flex items-center gap-2 lg:hidden"><Logo className="size-9" /><div><p className="font-heading font-semibold">{APP_NAME}</p><p dir="ltr" className="text-end text-xs text-muted-foreground">{APP_NAME_EN}</p></div></div>
       <div className="mt-3 flex gap-1 rounded-xl bg-muted p-1">{tab("sign-in", "تسجيل الدخول")}{tab("sign-up", "إنشاء حساب جديد")}</div>
       {mode === "sign-up" ? (
         <ol className="mt-3 grid gap-1 text-xs text-muted-foreground" data-testid="auth-signup-steps">

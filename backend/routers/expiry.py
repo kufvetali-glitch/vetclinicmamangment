@@ -46,7 +46,7 @@ def _html(clinic: dict, items: list[dict], today: str, days: int) -> str:
         '<th style="padding:6px;text-align:right">الدواء</th><th style="padding:6px;text-align:right">التشغيلة</th>'
         '<th style="padding:6px;text-align:right">الكمية</th><th style="padding:6px;text-align:right">الصلاحية</th></tr></thead>'
         f'<tbody>{rows}</tbody></table>'
-        '<p style="margin-top:20px;font-size:12px;color:#94a3b8">رسالة يومية تلقائية من إدارة العيادة البيطرية الذكي — يمكنك تغيير مدة التنبيه أو إيقاف البريد من الإعدادات.</p>'
+        '<p style="margin-top:20px;font-size:12px;color:#94a3b8">رسالة يومية تلقائية من نظام إدارة العيادة البيطرية — يمكنك تغيير مدة التنبيه أو إيقاف البريد من الإعدادات.</p>'
         '</div></div>'
     )
 

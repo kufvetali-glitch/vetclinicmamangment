@@ -1,5 +1,6 @@
 // Platform-admin console (separate from clinic roles): approve new clinics, subscription expiry, per-clinic features,
 // any clinic's members, account deletion (soft / permanent) and the list of platform admins. Online only.
+import { APP_NAME } from "@/lib/brand";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { BarChart3, Ban, CalendarClock, Check, History, LogOut, Package, Pencil, Plus, RotateCcw, ShieldCheck, Sparkles, Trash2, UserCog, Users } from "lucide-react";
@@ -31,7 +32,7 @@ export function AdminStandalone({ email, onSignOut }: { email: string; onSignOut
   return (
     <div className="min-h-dvh bg-background">
       <header className="flex items-center justify-between border-b bg-card px-6 py-3">
-        <p className="flex items-center gap-2 font-heading font-semibold"><ShieldCheck className="size-5 text-primary" />إدارة المنصة — إدارة العيادة البيطرية الذكي</p>
+        <p className="flex items-center gap-2 font-heading font-semibold"><ShieldCheck className="size-5 text-primary" />إدارة المنصة — {APP_NAME}</p>
         <div className="flex items-center gap-3 text-sm text-muted-foreground"><span dir="ltr">{email}</span><Button variant="outline" size="sm" onClick={onSignOut} data-testid="admin-signout"><LogOut className="size-4" />خروج</Button></div>
       </header>
       <main className="mx-auto max-w-6xl p-4 sm:p-6"><AdminPage /></main>

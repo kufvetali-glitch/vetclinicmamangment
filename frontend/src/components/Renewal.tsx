@@ -1,4 +1,5 @@
 // Renewal: in-app banner (last 7 days / expired screen) and the public page behind the email's "renew" button.
+import { APP_NAME } from "@/lib/brand";
 import { Logo } from "@/components/Logo";
 import { useMutation } from "@tanstack/react-query";
 import { CalendarClock, Send } from "lucide-react";
@@ -46,7 +47,7 @@ export default function RenewPage({ token }: { token: string }) {
         {m.isSuccess ? <p className="mt-3 text-sm text-emerald-700" data-testid="renew-done">{m.data.detail}. ستتواصل معك إدارة المنصة قريباً.</p>
           : m.isError ? <p className="mt-3 text-sm text-rose-600" data-testid="renew-error">{errorText(m.error)}</p>
           : <>
-            <p className="mt-2 text-sm text-muted-foreground">اضغط الزر لإرسال طلب تجديد الاشتراك إلى إدارة منصة إدارة العيادة البيطرية الذكي.</p>
+            <p className="mt-2 text-sm text-muted-foreground">اضغط الزر لإرسال طلب تجديد الاشتراك إلى إدارة منصة {APP_NAME}.</p>
             <Button className="mt-5 w-full" onClick={() => m.mutate()} disabled={m.isPending} data-testid="renew-submit"><Send className="size-4" />إرسال طلب التجديد</Button>
           </>}
       </div>

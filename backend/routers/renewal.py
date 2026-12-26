@@ -27,7 +27,7 @@ def _box(title: str, body: str, button: tuple[str, str] | None = None) -> str:
     return ('<div dir="rtl" style="direction:rtl;text-align:right;font-family:Tahoma,Arial,sans-serif;background:#f8fafc;padding:24px">'
             '<div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:24px">'
             f'<p style="margin:0 0 12px;color:#0f766e;font-size:18px;font-weight:bold">{escape(title)}</p>{body}{btn}'
-            '<p style="margin-top:20px;font-size:12px;color:#94a3b8">رسالة تلقائية من إدارة العيادة البيطرية الذكي</p></div></div>')
+            '<p style="margin-top:20px;font-size:12px;color:#94a3b8">رسالة تلقائية من نظام إدارة العيادة البيطرية</p></div></div>')
 
 
 async def admin_emails() -> list[str]:
