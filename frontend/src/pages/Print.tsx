@@ -3,12 +3,12 @@ import { useParams, useSearchParams } from "react-router-dom";
 import { Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/kit";
-import { CARD_SIZES, PageSize, PrintableCard, VaccineCardView, designOf, useQr, type CardSize, type CardVaccine } from "@/components/VaccineCard";
+import { CARD_SIZES, PageSize, PrintableCard, VaccineCardView, blankRows, designOf, useQr, type CardSize, type CardVaccine } from "@/components/VaccineCard";
 import { LuxeSheets } from "@/components/LuxeBooklet";
 import { luxeData, luxeHow, luxeOf } from "@/lib/luxe";
 import { ReceiptDoc } from "@/components/Receipt";
 import { FamilyCard, type FamilyAnimal } from "@/components/FamilyCard";
-import { cardData } from "@/lib/card";
+import { blankCard, cardData } from "@/lib/card";
 import { useData } from "@/lib/hooks";
 import { useShareUrls } from "@/lib/share";
 import { useSession } from "@/lib/session";
@@ -54,10 +54,10 @@ export default function PrintPage() {
   const size = sp.get("size") ?? "";
   const { me } = useSession();
   const d = useData();
-  const ready = (kind === "luxe" && id === "blank") || d.animals.length > 0 || d.invoices.length > 0;
+  const ready = ((kind === "luxe" || kind === "vaxcard") && id === "blank") || d.animals.length > 0 || d.invoices.length > 0;
   // animals whose public QR this page prints
   const ids = useMemo<string[]>(() => {
-    if (kind === "vaxcard" || (kind === "luxe" && id !== "blank") || kind === "info" || kind === "card") return id ? [id] : [];
+    if (((kind === "vaxcard" || kind === "luxe") && id !== "blank") || kind === "info" || kind === "card") return id ? [id] : [];
     if (kind === "cards") return JSON.parse(sessionStorage.getItem("vet.cards") || "[]");
     if (kind === "family") return d.animals.filter((a) => a.owner_id === id && a.status !== "archived").map((a) => a.id);
     return [];
@@ -73,7 +73,9 @@ export default function PrintPage() {
     const cs: CardSize = kind === "card" ? "card" : size in CARD_SIZES ? (size as CardSize) : "a4";
     const S = CARD_SIZES[cs];
     bare = true;
-    if (a) body = <><PageSize w={S.w} h={S.h} /><PrintableCard print design={designOf(me.clinic?.vaccine_card)} size={cs} data={cardData(a, d.owners, d.vaccinations, me.clinic, share.url(a.id))} testid="vaccine-card" /></>;
+    const rows = blankRows(cs, Number(sp.get("rows")));
+    const data = a ? cardData(a, d.owners, d.vaccinations, me.clinic, share.url(a.id)) : kind === "vaxcard" && id === "blank" ? blankCard(me.clinic, rows) : null;
+    if (data) body = <><PageSize w={S.w} h={S.h} /><PrintableCard print design={designOf(me.clinic?.vaccine_card)} size={cs} data={data} testid="vaccine-card" /></>;
   }
   if (kind === "luxe") {
     const a = d.animals.find((x) => x.id === id), design = luxeOf(me.clinic?.vaccine_card?.luxe);

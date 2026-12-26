@@ -5,11 +5,12 @@ import { IdCard, Palette, Printer, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { CARD_SIZES, PrintableCard, designOf, isIdCard, type CardSize } from "@/components/VaccineCard";
+import { CARD_SIZES, PrintableCard, blankRows, designOf, isIdCard, type CardSize } from "@/components/VaccineCard";
+import { BlankRowsField } from "@/components/BlankPrint";
 import { LuxeSheets } from "@/components/LuxeBooklet";
 import { luxeData, luxeHow, luxeOf } from "@/lib/luxe";
 import { apiPost, errorText } from "@/lib/api";
-import { cardData } from "@/lib/card";
+import { blankCard, cardData } from "@/lib/card";
 import { useData } from "@/lib/hooks";
 import { publicUrl, useShareUrls } from "@/lib/share";
 import { useSession } from "@/lib/session";
@@ -27,7 +28,10 @@ export function VaxCardButton({ animal }: { animal: Rec }) {
   const ids = useMemo(() => (open ? [animal.id] : []), [open, animal.id]);
   const share = useShareUrls(ids);
   const design = designOf(me.clinic?.vaccine_card), luxe = luxeOf(design.luxe);
-  const data = cardData(animal, d.owners, d.vaccinations, me.clinic, share.url(animal.id));
+  // printed with this animal's data, or as empty fields to fill in by hand
+  const [blank, setBlank] = useState(false), [lines, setLines] = useState(0);
+  const rows = blankRows(size, lines), target = blank ? "blank" : animal.id;
+  const data = blank ? blankCard(me.clinic, rows) : cardData(animal, d.owners, d.vaccinations, me.clinic, share.url(animal.id));
   const choice = (on: boolean) => cn("rounded-lg border px-2 py-1.5 text-start text-sm transition-colors", on ? "border-primary bg-primary font-semibold text-primary-foreground" : "hover:bg-muted");
   const hint = (on: boolean) => cn("block text-[11px] font-normal", on ? "opacity-85" : "text-muted-foreground");
   return (
@@ -39,6 +43,9 @@ export function VaxCardButton({ animal }: { animal: Rec }) {
           <div className="grid grid-cols-3 gap-1.5">{([["luxe", "دفتر اللقاحات"], ["id", "هوية (بطاقة بنكية)"], ["card", "كارت بصفحة واحدة"]] as const).map(([k, l]) => (
             <button key={k} type="button" onClick={() => { setKind(k); if (k === "id" || k === "card") setSize(k === "id" ? "card" : "a4"); }} data-testid={`vaxcard-kind-${k}`} className={cn(choice(kind === k), "flex-1 text-center")}>{l}</button>
           ))}</div>
+          <div className="grid grid-cols-2 gap-1.5">{([[false, "ببيانات الحيوان", `معلومات ${animal.name} ولقاحاته`], [true, "بدون بيانات", "خانات فارغة تُملأ يدوياً بعد الطباعة"]] as const).map(([v, l, h]) => (
+            <button key={l} type="button" onClick={() => setBlank(v)} data-testid={v ? "vaxcard-blank" : "vaxcard-filled"} className={choice(blank === v)}>{l}<span className={hint(blank === v)}>{h}</span></button>
+          ))}</div>
           {kind === "luxe" ? <p className="text-xs text-muted-foreground" data-testid="luxe-dialog-how">{luxeHow(luxe)}</p> : (
             <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">{(Object.keys(CARD_SIZES) as CardSize[]).filter((k) => isIdCard(k) === (kind === "id")).map((k) => (
               <button key={k} type="button" onClick={() => setSize(k)} data-testid={`vaxcard-size-${k}`} className={choice(size === k)}>
@@ -46,9 +53,10 @@ export function VaxCardButton({ animal }: { animal: Rec }) {
               </button>
             ))}</div>
           )}
-          {share.problem && <p className="text-xs text-destructive" data-testid="vaxcard-qr-problem">{share.problem}</p>}
-          <div className="max-h-[45vh] overflow-auto rounded-xl bg-muted/60 p-3">
-            {kind === "luxe" ? <LuxeSheets design={luxe} data={luxeData(luxe, me.clinic, animal, { ...d, qrUrl: share.url(animal.id) })} /> : (
+          {blank && kind !== "luxe" && <BlankRowsField size={size} value={rows} onChange={setLines} />}
+          {!blank && share.problem && <p className="text-xs text-destructive" data-testid="vaxcard-qr-problem">{share.problem}</p>}
+          <div className="max-h-[25vh] overflow-auto sm:max-h-[45vh] rounded-xl bg-muted/60 p-3">
+            {kind === "luxe" ? <LuxeSheets design={luxe} data={luxeData(luxe, me.clinic, blank ? undefined : animal, { ...d, qrUrl: blank ? "" : share.url(animal.id) })} /> : (
               <div className={cn("mx-auto", size !== "card" && "shadow", size === "a6" ? "max-w-[600px]" : size === "card" ? "max-w-[440px]" : "max-w-[340px]")}>
                 <PrintableCard design={design} size={size} data={data} testid="vaxcard-preview" />
               </div>
@@ -56,7 +64,7 @@ export function VaxCardButton({ animal }: { animal: Rec }) {
           </div>
           <DialogFooter>
             {can("settings") && <Button variant="ghost" onClick={() => nav("/settings?tab=card")} data-testid="vaxcard-edit-design"><Palette className="size-4" />تعديل التصميم</Button>}
-            <Button onClick={() => window.open(kind === "luxe" ? `/print/luxe/${animal.id}` : `/print/vaxcard/${animal.id}?size=${size}`, "_blank")} data-testid="vaxcard-print"><Printer className="size-4" />طباعة</Button>
+            <Button onClick={() => window.open(kind === "luxe" ? `/print/luxe/${target}` : `/print/vaxcard/${target}?size=${size}${blank ? `&rows=${rows}` : ""}`, "_blank")} data-testid="vaxcard-print"><Printer className="size-4" />طباعة</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

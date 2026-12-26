@@ -1,6 +1,6 @@
 // Designer of the bilingual booklet: paper, colours, clinic details, every page element, every list and column.
 import { useState } from "react";
-import { Copy, ImagePlus, Plus, Printer, RotateCcw, RotateCw, Trash2, Upload } from "lucide-react";
+import { Copy, ImagePlus, Plus, RotateCcw, RotateCw, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { ColorField, MoveButtons, RangeField, moved } from "@/components/DesignFields";
 import { LuxeFreePage, LuxeTablePage, isPicture, tableMargin } from "@/components/LuxeBooklet";
@@ -71,7 +71,6 @@ export function LuxeEditorPanel({ value, clinic, view, onView, sel, onSel, onCha
         <label className="flex items-center gap-2"><Checkbox checked={d.fold} onCheckedChange={(c: boolean) => set({ fold: c })} data-testid="luxe-fold" />دفتر مطوي من المنتصف</label>
         <label className="flex items-center gap-2"><Checkbox checked={d.landscape} onCheckedChange={(c: boolean) => set({ landscape: c })} data-testid="luxe-landscape" />الجداول بالعرض</label>
         <p className="text-xs text-muted-foreground" data-testid="luxe-how">{count} صفحة{d.fold && `، ${count / 4} أوراق`}. {luxeHow(d)}</p>
-        <Button variant="outline" size="sm" onClick={() => window.open("/print/luxe/blank", "_blank")} data-testid="luxe-print-blank"><Printer className="size-4" />طباعة دفتر فارغ بالتصميم المحفوظ</Button>
       </Section>
       <Section title="بيانات العيادة في الدفتر" open={!big}>
         {CLINIC.map(([k, l]) => <Label key={k} className="grid gap-1 text-xs">{l}<Input maxLength={160} value={d.clinic[k] ?? ""} placeholder={auto[k]} dir="auto" onChange={(e) => set({ clinic: { ...d.clinic, [k]: e.target.value } })} data-testid={`luxe-clinic-${k}`} /></Label>)}

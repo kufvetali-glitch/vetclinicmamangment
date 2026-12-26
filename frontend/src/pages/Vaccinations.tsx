@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { MessageCircle, Plus, Syringe } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { BlankBookletButton } from "@/components/BlankPrint";
 import { DataTable, FormDialog, PageHeader, PendingDot, Pill, useDialog, type Column } from "@/components/kit";
 import { CommDialog } from "@/components/Comm";
 import { useData } from "@/lib/hooks";
@@ -54,6 +55,7 @@ export default function Vaccinations() {
     <div>
       <PageHeader title={name("vax", "اللقاحات والتطعيمات")} subtitle="الجدولة، التذكير والتنبيه بالجرعات المتأخرة" icon={<Syringe className="size-5" />}
         actions={<>
+          <BlankBookletButton />
           <Button variant="outline" data-testid="vaccinations-export-button" onClick={() => exportXlsx("اللقاحات", rows.map((v) => ({ الحيوان: am.get(v.animal_id)?.name, الرقم: am.get(v.animal_id)?.code, المربي: om.get(am.get(v.animal_id)?.owner_id)?.full_name, اللقاح: v.vaccine_name, الشركة: v.manufacturer, التشغيلة: v.batch, التاريخ: v.given_date, الجرعة: v.dose, القادمة: v.next_due })))}>Excel</Button>
           {can("create") && <Button onClick={() => dlg.show({ given_date: t, route: "SC" })} data-testid="vaccinations-add-button"><Plus className="size-4" />تسجيل لقاح</Button>}
         </>} />
